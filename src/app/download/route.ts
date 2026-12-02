@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { S3Client, GetObjectCommand } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -6,44 +8,62 @@ export const dynamic = "force-dynamic";
 /**
  * /download — the single link every user is given.
  *
- * It does not serve bytes itself. It redirects (302, so no browser caches a stale
- * build) to the current APK in the Cloudflare R2 bucket, and it reads the version
- * from one environment variable so shipping a new build is an env change, not a
+ * The APK lives in a private R2 bucket, so a plain `Location:` to the object
+ * would hand the user a 400. Instead we sign a short-lived GET and redirect to
+ * that: the bytes stream straight from R2 to the phone, the bucket stays private,
+ * and the link cannot be hot-linked indefinitely.
+ *
+ * Version comes from APK_VERSION so shipping a build is an env change, not a
  * redeploy of the app.
- *
- *   APK_VERSION=1.0.0
- *
- * If APK_VERSION is unset the route still answers honestly instead of 404ing in
- * a way that looks like the app is broken.
  */
-export async function GET(req: Request) {
-  const version = (process.env.APK_VERSION ?? "").trim();
-  const bucket = process.env.R2_PUBLIC_BASE?.trim();
-  const key = process.env.APK_KEY?.trim() || "scraypr/releases/scraypr.apk";
-
-  const base =
-    bucket ||
-    (process.env.R2_ACCOUNT_ID && process.env.R2_BUCKET
-      ? `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com/${process.env.R2_BUCKET}`
-      : "");
-
-  if (req.method === "HEAD") {
-    return new NextResponse(null, {
-      status: version ? 200 : 404,
-      headers: version ? { "x-apk-version": version } : {},
-    });
-  }
-
-  if (!base || !version) {
-    const fallback = new URL("/download/status", req.url);
-    return NextResponse.redirect(fallback, 302);
-  }
-
-  const target = `${base.replace(/\/$/, "")}/${key.replace(/^\//, "")}?v=${encodeURIComponent(version)}`;
-  return NextResponse.redirect(target, 302);
+function r2(): S3Client | null {
+  const accountId = process.env.R2_ACCOUNT_ID;
+  const accessKeyId = process.env.R2_ACCESS_KEY_ID;
+  const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
+  if (!accountId || !accessKeyId || !secretAccessKey) return null;
+  return new S3Client({
+    region: "auto",
+    endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
+    credentials: { accessKeyId, secretAccessKey },
+    requestChecksumCalculation: "WHEN_REQUIRED",
+    responseChecksumValidation: "WHEN_REQUIRED",
+  });
 }
 
-/** Kept for the update check: HEAD /download reports the published version. */
+export async function GET(req: Request) {
+  const version = (process.env.APK_VERSION ?? "").trim();
+  const bucket = process.env.R2_BUCKET?.trim() || "holupp-media";
+  const key = process.env.APK_KEY?.trim() || "scraypr/releases/scraypr.apk";
+
+  if (!version) {
+    // Nothing published yet — say so honestly instead of a broken redirect.
+    return NextResponse.redirect(new URL("/download/status", req.url), 302);
+  }
+
+  const client = r2();
+  if (!client) {
+    return NextResponse.redirect(new URL("/download/status", req.url), 302);
+  }
+
+  try {
+    // 10 minutes is plenty for a phone to start the transfer.
+    const signed = await getSignedUrl(
+      client,
+      new GetObjectCommand({
+        Bucket: bucket,
+        Key: key,
+        ResponseContentDisposition: `attachment; filename="scraypr-${version}.apk"`,
+        ResponseContentType: "application/vnd.android.package-archive",
+      }),
+      { expiresIn: 600 }
+    );
+    return NextResponse.redirect(signed, 302);
+  } catch {
+    return NextResponse.redirect(new URL("/download/status", req.url), 302);
+  }
+}
+
+/** Update check: HEAD /download reports the published version. */
 export async function HEAD() {
   const version = (process.env.APK_VERSION ?? "").trim();
   return new NextResponse(null, {
