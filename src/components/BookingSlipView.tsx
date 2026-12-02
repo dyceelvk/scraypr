@@ -1,0 +1,1584 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  ChevronRight,
+  ClipboardCheck,
+  Copy,
+  Info,
+  Loader2,
+  Lock,
+  Plus,
+  Scissors,
+  Share2,
+  SlidersHorizontal,
+  Sparkles,
+  Ticket,
+  Trash2,
+  TrendingUp,
+  Radio,
+  TriangleAlert,
+  FileText,
+  RotateCcw,
+} from "lucide-react";
+import { ScrayprLogo, TeamCrest } from "./ScrayprGraphics";
+import { SCRAYPR_MATCHES, MatchData } from "@/lib/scraypr-data";
+import {
+  MARKET_BY_ID,
+  SELECTION_MARKETS,
+  SelectionMarketId,
+  formatAmount,
+  formatOdds,
+  marketOffersForMatch,
+  riskBandClasses,
+} from "@/lib/booking-slip";
+import { analyseSelection, SlipAnalysis } from "@/lib/booking-analysis";
+import {
+  BookingSlipController,
+  LiveLegMeta,
+  SavedSlip,
+} from "@/lib/use-booking-slip";
+import { LiveFixturesPanel } from "./LiveFixturesPanel";
+
+type SlipTab = "live" | "builder" | "saved" | "code";
+
+export function BookingSlipView({
+  slip,
+  onBack,
+  onOpenFixtures,
+  onOpenMatch,
+  showToast,
+}: {
+  slip: BookingSlipController;
+  /** @deprecated the Slip has no back button any more; kept for call-site compatibility. */
+  onBack?: () => void;
+  onOpenFixtures: () => void;
+  onOpenMatch: (match: MatchData) => void;
+  showToast: (message: string) => void;
+}) {
+  const [tab, setTab] = useState<SlipTab>("builder");
+  const [leagueFilter, setLeagueFilter] = useState<string>("all");
+  const [expandedMatchId, setExpandedMatchId] = useState<string | null>(null);
+
+  const {
+    legs,
+    stake,
+    setStake,
+    analysis,
+    toggleMarket,
+    removeLeg,
+    clear,
+    savedSlips,
+    savedLoading,
+    savedError,
+    loadSaved,
+    saveSlip,
+    duplicateSlip,
+    deleteSlip,
+    renameSlip,
+    reopenSlip,
+    live,
+    liveLegCount,
+    bookingLegs,
+    selectLiveMarket,
+  } = slip;
+
+  const [serverAnalysis, setServerAnalysis] = useState<SlipAnalysis | null>(null);
+  const [analysing, setAnalysing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [busySlipId, setBusySlipId] = useState<number | null>(null);
+  const [showAnalysis, setShowAnalysis] = useState(false);
+  const [bookingState, setBookingState] = useState<
+    | { status: "idle" }
+    | { status: "working" }
+    | { status: "done"; code: string; shareUrl: string; expiresAt: number; legs: number }
+    | { status: "error"; message: string; hint?: string }
+  >({ status: "idle" });
+
+  const liveSelectionMap = useMemo(() => {
+    const map: Record<string, SelectionMarketId> = {};
+    for (const leg of legs) {
+      if (live[leg.matchId]) map[leg.matchId] = leg.market;
+    }
+    return map;
+  }, [legs, live]);
+
+  const shownAnalysis = serverAnalysis ?? analysis;
+
+  const leagues = useMemo(() => {
+    const seen = new Map<string, string>();
+    SCRAYPR_MATCHES.forEach((m) => seen.set(m.leagueId, m.leagueName));
+    return Array.from(seen.entries());
+  }, []);
+
+  const visibleMatches = useMemo(
+    () =>
+      leagueFilter === "all"
+        ? SCRAYPR_MATCHES
+        : SCRAYPR_MATCHES.filter((m) => m.leagueId === leagueFilter),
+    [leagueFilter]
+  );
+
+  /** Matches the model rates most highly — a starting point, not a guarantee. */
+  const modelPicks = useMemo(
+    () =>
+      SCRAYPR_MATCHES.map((match) => {
+        const best = SELECTION_MARKETS.map((def) => ({
+          def,
+          priced: analyseSelection({ matchId: match.id, market: def.id }),
+        }))
+          .filter((entry) => entry.priced)
+          .sort(
+            (a, b) =>
+              (b.priced?.confidencePercent ?? 0) -
+              (a.priced?.confidencePercent ?? 0)
+          )[0];
+        return best ? { match, selection: best.priced! } : null;
+      })
+        .filter((x): x is { match: MatchData; selection: NonNullable<ReturnType<typeof analyseSelection>> } => x !== null)
+        .sort((a, b) => b.selection.confidencePercent - a.selection.confidencePercent)
+        .slice(0, 3),
+    []
+  );
+
+  const legMatchIds = new Set(legs.map((l) => l.matchId));
+
+  async function handleAnalyse() {
+    if (legs.length === 0) {
+      showToast("Add at least one selection to analyse your slip.");
+      return;
+    }
+    setAnalysing(true);
+    try {
+      const res = await fetch("/api/booking-slips", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "analyse",
+          selections: legs,
+          stake,
+        }),
+      });
+      const data = await res.json();
+      if (data.status === "ok" && data.analysis) {
+        setServerAnalysis(data.analysis);
+        setShowAnalysis(true);
+        showToast("Slip analysed by the Scraypr model.");
+      } else {
+        setServerAnalysis(null);
+        setShowAnalysis(true);
+        showToast("Analysed locally — server unavailable.");
+      }
+    } catch {
+      setServerAnalysis(null);
+      setShowAnalysis(true);
+      showToast("Analysed locally — server unavailable.");
+    } finally {
+      setAnalysing(false);
+    }
+  }
+
+  async function handleSave() {
+    if (legs.length === 0) {
+      showToast("Add selections before saving.");
+      return;
+    }
+    setSaving(true);
+    try {
+      const saved = await saveSlip();
+      setServerAnalysis(null);
+      showToast(`Slip ${saved.reference} saved.`);
+      setTab("saved");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Could not save the slip.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  /** Save-then-share so a shareable URL always exists for the slip. */
+  async function handleShareCurrent() {
+    if (legs.length === 0) {
+      showToast("Add selections before sharing.");
+      return;
+    }
+    try {
+      const saved = await saveSlip();
+      const url = `${window.location.origin}/slip/${saved.shareToken}`;
+      const text = buildShareText(saved);
+      await performShare(url, text);
+      showToast("Share link ready.");
+      setTab("saved");
+      // Sharing a slip is a rewarded action (server decides the amount).
+      void fetch("/api/points", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "slip_shared" }),
+      }).catch(() => {
+        /* points are a bonus, never a blocker */
+      });
+    } catch (error) {
+      showToast(
+        error instanceof Error ? error.message : "Could not share the slip."
+      );
+    }
+  }
+
+  async function performShare(url: string, text: string) {
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({ title: "Scraypr Booking Slip", text, url });
+        return;
+      } catch {
+        // User dismissed the native sheet — fall through to clipboard.
+      }
+    }
+    const payload = `${text}\n\n${url}`;
+    try {
+      await navigator.clipboard.writeText(payload);
+    } catch {
+      window.prompt("Copy this share link:", url);
+    }
+  }
+
+  function buildShareText(s: SavedSlip): string {
+    const lines = s.selections.map(
+      (sel, i) =>
+        `${i + 1}. ${sel.homeTeam} vs ${sel.awayTeam} — ${sel.marketLabel} @ ${formatOdds(sel.odds)}`
+    );
+    return [
+      `${s.title} • Scraypr Booking Slip`,
+      `Ref ${s.reference}`,
+      ...lines,
+      `Selections: ${s.selectionCount} • Combined odds: ${formatOdds(s.totalOdds)}`,
+      `Stake ${formatAmount(s.stake)} → Returns ${formatAmount(s.potentialReturn)}`,
+      `Estimated hit chance ${s.combinedProbability}% (${s.riskBand} risk)`,
+      `Predict • Win • Enjoy`,
+    ].join("\n");
+  }
+
+  const risk = riskBandClasses(shownAnalysis.riskBand);
+
+  return (
+    <div className="flex flex-col pb-24 px-4 pt-4 space-y-4">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <span
+          aria-hidden="true"
+          className="w-10 h-10 rounded-xl scraypr-glass-pill flex items-center justify-center text-[11px] font-extrabold text-cyan-300"
+        >
+          {legs.length}
+        </span>
+        <div className="text-center">
+          <h1 className="text-lg font-extrabold text-white tracking-tight">
+            Booking Slip
+          </h1>
+          <p className="text-[10px] font-semibold text-cyan-300">
+            Multi-match predictor
+          </p>
+        </div>
+        <div className="relative">
+          <span
+            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold ${
+              legs.length > 0
+                ? "bg-gradient-to-r from-cyan-500 to-purple-600 text-white"
+                : "bg-[#101836] text-slate-400"
+            }`}
+          >
+            <Ticket className="w-3.5 h-3.5" />
+            {legs.length}
+          </span>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="grid grid-cols-4 gap-1 p-1 rounded-2xl bg-[#0C1230] border border-white/10">
+        {(
+          [
+            { id: "live", label: "Live", icon: Radio },
+            { id: "builder", label: "Build", icon: Plus },
+            { id: "saved", label: `Saved${savedSlips.length ? ` (${savedSlips.length})` : ""}`, icon: FileText },
+            { id: "code", label: "Code", icon: Lock },
+          ] as const
+        ).map((t) => {
+          const Icon = t.icon;
+          const active = tab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={`py-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                active
+                  ? "bg-gradient-to-r from-cyan-500/90 to-purple-600/90 text-white shadow-[0_0_12px_rgba(59,130,246,0.35)]"
+                  : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ============================== LIVE TAB ============================== */}
+      {tab === "live" && (
+        <div className="space-y-3">
+          <div className="p-3 rounded-2xl bg-gradient-to-r from-emerald-500/10 to-cyan-500/10 border border-emerald-400/25">
+            <p className="text-[11px] leading-relaxed text-slate-200">
+              <strong className="text-emerald-300">Real fixtures, real odds.</strong>{" "}
+              Selections made here use SportyBet&apos;s live prices and can
+              generate a genuine booking code.
+            </p>
+          </div>
+
+          <LiveFixturesPanel
+            selected={liveSelectionMap}
+            onSelect={(meta, market) => {
+              const wasSelected = liveSelectionMap[meta.eventId] === market;
+              selectLiveMarket(meta, market);
+              showToast(
+                wasSelected
+                  ? "Removed from slip"
+                  : `${meta.marketLabel} added — ${formatOdds(meta.odds)}`
+              );
+            }}
+            showToast={showToast}
+          />
+
+          {liveLegCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setTab("builder")}
+              className="w-full py-3 rounded-2xl font-bold text-sm text-white scraypr-btn-gradient cursor-pointer"
+            >
+              Review slip ({liveLegCount} live leg
+              {liveLegCount === 1 ? "" : "s"}) →
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* ============================== BUILD TAB ============================== */}
+      {tab === "builder" && (
+        <div className="space-y-4">
+          {/* Empty state */}
+          {legs.length === 0 && (
+            <div className="scraypr-glass-card rounded-3xl p-6 text-center space-y-3 border border-cyan-400/25">
+              <div className="mx-auto w-12 h-12 rounded-2xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center">
+                <Ticket className="w-6 h-6 text-cyan-300" />
+              </div>
+              <p className="text-sm font-bold text-white">Your slip is empty</p>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Tap any market below to add a leg. Pick one outcome per match to
+                build a valid accumulator.
+              </p>
+              <button
+                type="button"
+                onClick={onOpenFixtures}
+                className="w-full py-2.5 rounded-2xl text-xs font-bold text-white scraypr-btn-gradient cursor-pointer"
+              >
+                Browse all fixtures
+              </button>
+            </div>
+          )}
+
+          {/* Model start points — only when slip is empty */}
+          {legs.length === 0 && (
+            <div className="space-y-2">
+              <div className="flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+                <h2 className="text-xs font-extrabold text-white">
+                  Highest model probability
+                </h2>
+              </div>
+              <div className="space-y-2">
+                {modelPicks.map(({ match, selection }) => (
+                  <button
+                    key={match.id}
+                    type="button"
+                    onClick={() => toggleMarket(match.id, selection.market)}
+                    className="w-full p-3 rounded-2xl scraypr-glass-card flex items-center justify-between gap-2 text-left hover:border-cyan-400/50 cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <TeamCrest code={match.homeCode} size={28} />
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-white truncate">
+                          {match.homeTeam} vs {match.awayTeam}
+                        </div>
+                        <div className="text-[10px] text-cyan-300">
+                          {selection.marketLabel} • {selection.confidencePercent}% model
+                        </div>
+                      </div>
+                    </div>
+                    <span className="text-sm font-extrabold text-white shrink-0">
+                      {formatOdds(selection.odds)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* League filter */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setLeagueFilter("all")}
+              className={`px-3 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap cursor-pointer ${
+                leagueFilter === "all"
+                  ? "bg-cyan-500/25 text-cyan-200 border border-cyan-400/50"
+                  : "bg-[#101836] text-slate-400"
+              }`}
+            >
+              All Leagues
+            </button>
+            {leagues.map(([id, name]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setLeagueFilter(id)}
+                className={`px-3 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap cursor-pointer ${
+                  leagueFilter === id
+                    ? "bg-cyan-500/25 text-cyan-200 border border-cyan-400/50"
+                    : "bg-[#101836] text-slate-400"
+                }`}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+
+          {/* Match list with market chips */}
+          <div className="space-y-2.5">
+            {visibleMatches.map((match) => {
+              const activeLeg = legs.find((l) => l.matchId === match.id);
+              const offers = marketOffersForMatch(match);
+              const expanded = expandedMatchId === match.id || !!activeLeg;
+              return (
+                <div
+                  key={match.id}
+                  className={`rounded-2xl p-3 space-y-2.5 transition-all ${
+                    activeLeg
+                      ? "scraypr-glass-card border-cyan-400/55"
+                      : "scraypr-glass-card hover:border-cyan-400/35"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExpandedMatchId(expandedMatchId === match.id ? null : match.id)
+                    }
+                    className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
+                  >
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <TeamCrest code={match.homeCode} size={24} />
+                      <div className="min-w-0">
+                        <div className="text-[10px] font-bold text-cyan-300 uppercase tracking-wider truncate">
+                          {match.leagueName} • {match.kickoff}
+                        </div>
+                        <div className="text-xs font-extrabold text-white truncate">
+                          {match.homeShort} vs {match.awayShort}
+                        </div>
+                      </div>
+                      <TeamCrest code={match.awayCode} size={24} />
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {activeLeg && (
+                        <span className="px-1.5 py-0.5 rounded-md bg-cyan-500/20 border border-cyan-400/40 text-[9px] font-bold text-cyan-200">
+                          ADDED
+                        </span>
+                      )}
+                      <ChevronRight
+                        className={`w-3.5 h-3.5 text-slate-400 transition-transform ${
+                          expanded ? "rotate-90" : ""
+                        }`}
+                      />
+                    </div>
+                  </button>
+
+                  {expanded && (
+                    <>
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {offers
+                          .filter((o) => MARKET_BY_ID[o.market]?.group === "1X2")
+                          .map((offer) => (
+                            <MarketChip
+                              key={offer.market}
+                              label={MARKET_BY_ID[offer.market].short}
+                              odds={offer.odds}
+                              available={offer.available}
+                              selected={activeLeg?.market === offer.market}
+                              onClick={() => toggleMarket(match.id, offer.market)}
+                            />
+                          ))}
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {offers
+                          .filter((o) => MARKET_BY_ID[o.market]?.group === "Goals")
+                          .map((offer) => (
+                            <MarketChip
+                              key={offer.market}
+                              label={MARKET_BY_ID[offer.market].short}
+                              odds={offer.odds}
+                              available={offer.available}
+                              selected={activeLeg?.market === offer.market}
+                              derived={offer.isDerived}
+                              onClick={() => toggleMarket(match.id, offer.market)}
+                            />
+                          ))}
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {offers
+                          .filter((o) => MARKET_BY_ID[o.market]?.group === "Both Teams")
+                          .map((offer) => (
+                            <MarketChip
+                              key={offer.market}
+                              label={MARKET_BY_ID[offer.market].short}
+                              odds={offer.odds}
+                              available={offer.available}
+                              selected={activeLeg?.market === offer.market}
+                              derived={offer.isDerived}
+                              onClick={() => toggleMarket(match.id, offer.market)}
+                            />
+                          ))}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onOpenMatch(match)}
+                        className="w-full text-[10px] font-semibold text-slate-400 hover:text-cyan-300 flex items-center justify-center gap-1 cursor-pointer pt-0.5"
+                      >
+                        <Info className="w-3 h-3" />
+                        Full match analysis
+                      </button>
+                    </>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Slip summary */}
+          <SlipSummaryCard
+            analysis={shownAnalysis}
+            stake={stake}
+            onStakeChange={setStake}
+            onRemove={removeLeg}
+            onClear={() => {
+              clear();
+              setServerAnalysis(null);
+              setShowAnalysis(false);
+              showToast("Slip cleared.");
+            }}
+            onAnalyse={handleAnalyse}
+            onSave={handleSave}
+            onShare={handleShareCurrent}
+            analysing={analysing}
+            saving={saving}
+            showAnalysis={showAnalysis}
+            onToggleAnalysis={() => setShowAnalysis((v) => !v)}
+            hasConflicts={shownAnalysis.conflicts.length > 0}
+            conflicts={shownAnalysis.conflicts}
+            liveLegCount={liveLegCount}
+            onOpenCodeTab={() => setTab("code")}
+          />
+        </div>
+      )}
+
+      {/* ============================== SAVED TAB ============================== */}
+      {tab === "saved" && (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-extrabold text-white">
+              Saved Slips
+            </h2>
+            <button
+              type="button"
+              onClick={() => loadSaved()}
+              className="text-[11px] font-semibold text-cyan-300 flex items-center gap-1 cursor-pointer"
+            >
+              <RotateCcw className="w-3 h-3" />
+              Refresh
+            </button>
+          </div>
+
+          {savedLoading && (
+            <div className="scraypr-glass-card rounded-2xl p-6 flex items-center justify-center gap-2">
+              <Loader2 className="w-4 h-4 text-cyan-400 animate-spin" />
+              <span className="text-xs text-slate-300">Loading saved slips…</span>
+            </div>
+          )}
+
+          {savedError && !savedLoading && (
+            <div className="scraypr-glass-card rounded-2xl p-4 flex items-start gap-2 border border-rose-400/40">
+              <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+              <span className="text-xs text-rose-200">{savedError}</span>
+            </div>
+          )}
+
+          {!savedLoading && savedSlips.length === 0 && !savedError && (
+            <div className="scraypr-glass-card rounded-3xl p-6 text-center space-y-2">
+              <ClipboardCheck className="w-6 h-6 text-cyan-300 mx-auto" />
+              <p className="text-sm font-bold text-white">No saved slips yet</p>
+              <p className="text-xs text-slate-300">
+                Build a slip in the Build tab and tap Save Slip — it will appear
+                here with its odds frozen at the time you saved it.
+              </p>
+            </div>
+          )}
+
+          {savedSlips.map((s) => (
+            <SavedSlipCard
+              key={s.id}
+              slip={s}
+              busy={busySlipId === s.id}
+              onReopen={() => {
+                reopenSlip(s);
+                setServerAnalysis(null);
+                setShowAnalysis(false);
+                setTab("builder");
+                showToast(`Loaded ${s.reference} into the builder.`);
+              }}
+              onDuplicate={async () => {
+                setBusySlipId(s.id);
+                try {
+                  const copy = await duplicateSlip(s.id);
+                  showToast(`Duplicated as ${copy.reference}.`);
+                } catch (error) {
+                  showToast(
+                    error instanceof Error ? error.message : "Could not duplicate."
+                  );
+                } finally {
+                  setBusySlipId(null);
+                }
+              }}
+              onDelete={async () => {
+                setBusySlipId(s.id);
+                try {
+                  await deleteSlip(s.id);
+                  showToast(`Deleted ${s.reference}.`);
+                } catch (error) {
+                  showToast(
+                    error instanceof Error ? error.message : "Could not delete."
+                  );
+                } finally {
+                  setBusySlipId(null);
+                }
+              }}
+              onRename={async (title) => {
+                setBusySlipId(s.id);
+                try {
+                  await renameSlip(s.id, title);
+                  showToast("Slip renamed.");
+                } catch (error) {
+                  showToast(
+                    error instanceof Error ? error.message : "Could not rename."
+                  );
+                } finally {
+                  setBusySlipId(null);
+                }
+              }}
+              onShare={() =>
+                performShare(
+                  `${window.location.origin}/slip/${s.shareToken}`,
+                  buildShareText(s)
+                ).then(() => showToast("Share link ready."))
+              }
+            />
+          ))}
+        </div>
+      )}
+
+      {/* ============================ CODE TAB ============================ */}
+      {tab === "code" && (
+        <div className="space-y-3">
+          <div className="scraypr-glass-card rounded-3xl p-5 space-y-3 border border-emerald-400/30">
+            <div className="flex items-start gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center shrink-0">
+                <Ticket className="w-4 h-4 text-emerald-300" />
+              </div>
+              <div>
+                <h2 className="text-sm font-extrabold text-white">
+                  Generate a real SportyBet booking code
+                </h2>
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
+                  Scraypr sends your live selections to SportyBet and returns the
+                  code SportyBet issues. The code loads in the SportyBet app so you
+                  can review it and place the bet yourself — Scraypr never stakes
+                  anything.
+                </p>
+              </div>
+            </div>
+
+            {/* Leg readiness */}
+            <div className="p-3 rounded-2xl bg-[#0D142E] border border-white/10 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  Bookable legs
+                </span>
+                <span
+                  className={`text-xs font-extrabold ${
+                    liveLegCount > 0 ? "text-emerald-300" : "text-amber-300"
+                  }`}
+                >
+                  {liveLegCount} / {legs.length}
+                </span>
+              </div>
+              {liveLegCount < legs.length && (
+                <p className="text-[10px] leading-relaxed text-amber-200/90">
+                  {legs.length - liveLegCount} leg
+                  {legs.length - liveLegCount === 1 ? "" : "s"} came from the model
+                  data (Build tab) and have no SportyBet selection behind them, so
+                  they cannot be booked. Add live matches in the Live tab to book
+                  them.
+                </p>
+              )}
+              {legs.length === 0 && (
+                <p className="text-[10px] leading-relaxed text-slate-400">
+                  Your slip is empty. Add live matches first.
+                </p>
+              )}
+            </div>
+
+            <button
+              type="button"
+              disabled={liveLegCount === 0 || bookingState.status === "working"}
+              onClick={async () => {
+                setBookingState({ status: "working" });
+                try {
+                  const res = await fetch("/api/booking-slips", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      action: "generate_booking_code",
+                      legs: bookingLegs,
+                    }),
+                  });
+                  const data = await res.json();
+                  if (data.status === "ok" && data.booking?.code) {
+                    setBookingState({
+                      status: "done",
+                      code: data.booking.code,
+                      shareUrl: data.booking.shareUrl,
+                      expiresAt: data.booking.expiresAt,
+                      legs: data.booking.legs?.length ?? liveLegCount,
+                    });
+                    showToast("Booking code created.");
+                  } else {
+                    setBookingState({
+                      status: "error",
+                      message: data.message || "Could not create a booking code.",
+                      hint: data.hint,
+                    });
+                  }
+                } catch {
+                  setBookingState({
+                    status: "error",
+                    message: "Network error while contacting SportyBet.",
+                  });
+                }
+              }}
+              className={`w-full py-3 rounded-2xl font-bold text-sm text-white transition-all flex items-center justify-center gap-2 ${
+                liveLegCount === 0 || bookingState.status === "working"
+                  ? "bg-[#151F42] text-slate-500 cursor-not-allowed"
+                  : "scraypr-btn-gradient cursor-pointer active:scale-[0.99]"
+              }`}
+            >
+              {bookingState.status === "working" ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Ticket className="w-4 h-4" />
+              )}
+              {bookingState.status === "working"
+                ? "Contacting SportyBet…"
+                : `Generate Booking Code (${liveLegCount} leg${liveLegCount === 1 ? "" : "s"})`}
+            </button>
+
+            {/* Result: a real code */}
+            {bookingState.status === "done" && (
+              <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-400/40 space-y-2.5">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  <span className="text-xs font-bold text-emerald-200">
+                    Booking code issued by SportyBet
+                  </span>
+                </div>
+                <div className="p-3 rounded-xl bg-[#04121F] border border-emerald-400/30 text-center">
+                  <div className="text-[9px] uppercase tracking-widest text-emerald-300/70">
+                    Booking code
+                  </div>
+                  <div className="text-2xl font-extrabold tracking-[0.2em] text-white">
+                    {bookingState.code}
+                  </div>
+                </div>
+                <p className="text-[10px] text-slate-300 leading-relaxed">
+                  {bookingState.legs} leg{bookingState.legs === 1 ? "" : "s"} ·{" "}
+                  {bookingState.expiresAt
+                    ? `expires ${new Date(bookingState.expiresAt).toLocaleString()}`
+                    : "no expiry returned"}
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(bookingState.code);
+                        showToast("Code copied.");
+                      } catch {
+                        window.prompt("Copy this code:", bookingState.code);
+                      }
+                    }}
+                    className="py-2 rounded-xl bg-[#151F42] border border-blue-400/30 text-[11px] font-bold text-slate-100 flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Copy className="w-3 h-3" />
+                    Copy code
+                  </button>
+                  <a
+                    href={bookingState.shareUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-[11px] font-bold text-emerald-200 flex items-center justify-center gap-1.5"
+                  >
+                    <Share2 className="w-3 h-3" />
+                    Open in SportyBet
+                  </a>
+                </div>
+              </div>
+            )}
+
+            {/* Result: honest failure */}
+            {bookingState.status === "error" && (
+              <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-400/40 space-y-1">
+                <div className="flex items-start gap-1.5">
+                  <AlertCircle className="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5" />
+                  <span className="text-[11px] font-bold text-rose-200">
+                    {bookingState.message}
+                  </span>
+                </div>
+                {bookingState.hint && (
+                  <p className="text-[10px] text-rose-200/80 leading-relaxed pl-5">
+                    {bookingState.hint}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setBookingState({ status: "idle" })}
+                  className="ml-5 text-[10px] font-bold text-cyan-300 cursor-pointer"
+                >
+                  Try again
+                </button>
+              </div>
+            )}
+
+            <p className="text-[9px] leading-relaxed text-slate-500">
+              Codes are created by SportyBet&apos;s own booking service from the
+              selections above. Scraypr cannot place, confirm or stake a bet — you
+              finish in the SportyBet app. 18+ · Bet responsibly.
+            </p>
+          </div>
+
+          {/* Check an existing code */}
+          <div className="scraypr-glass-card rounded-3xl p-5 space-y-2.5">
+            <h3 className="text-xs font-extrabold text-white">
+              Check a booking code
+            </h3>
+            <div className="flex items-center gap-2">
+              <input
+                placeholder="e.g. MSD9Z2"
+                id="code-lookup"
+                className="flex-1 px-3 py-2 rounded-xl scraypr-input text-xs text-white uppercase tracking-wider focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={async () => {
+                  const el = document.getElementById(
+                    "code-lookup"
+                  ) as HTMLInputElement | null;
+                  const code = el?.value?.trim().toUpperCase();
+                  if (!code) return;
+                  setBookingState({ status: "working" });
+                  try {
+                    const res = await fetch("/api/booking-slips", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ action: "check_booking_code", code }),
+                    });
+                    const data = await res.json();
+                    if (data.status === "ok" && data.booking) {
+                      setBookingState({
+                        status: "done",
+                        code: data.booking.code,
+                        shareUrl: data.booking.shareUrl,
+                        expiresAt: data.booking.expiresAt,
+                        legs: data.booking.legs?.length ?? 0,
+                      });
+                    } else {
+                      setBookingState({
+                        status: "error",
+                        message: data.message || "Code not found.",
+                      });
+                    }
+                  } catch {
+                    setBookingState({
+                      status: "error",
+                      message: "Network error while checking the code.",
+                    });
+                  }
+                }}
+                className="px-3 py-2 rounded-xl bg-[#151F42] border border-blue-400/30 text-[11px] font-bold text-slate-100 cursor-pointer"
+              >
+                Check
+              </button>
+            </div>
+            <p className="text-[9px] text-slate-500 leading-relaxed">
+              Reads a code straight from SportyBet — nothing is stored.
+            </p>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}
+
+/* ------------------------------ Sub-components ------------------------------ */
+
+function MarketChip({
+  label,
+  odds,
+  available,
+  selected,
+  derived,
+  onClick,
+}: {
+  label: string;
+  odds: number;
+  available: boolean;
+  selected: boolean;
+  derived?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={!available}
+      className={`px-2 py-2 rounded-xl text-center transition-all border ${
+        selected
+          ? "bg-gradient-to-b from-cyan-500/40 to-blue-600/30 border-cyan-400/70 shadow-[0_0_12px_rgba(34,211,238,0.3)]"
+          : available
+          ? "bg-[#101836] border-white/10 hover:border-cyan-400/40"
+          : "bg-[#0B1029] border-white/5 opacity-50"
+      } ${available ? "cursor-pointer" : "cursor-not-allowed"}`}
+      title={derived ? "Price estimated from the model — no stored price for this market" : undefined}
+    >
+      <div
+        className={`text-[10px] font-bold truncate ${
+          selected ? "text-white" : "text-slate-300"
+        }`}
+      >
+        {label}
+        {derived && <span className="text-cyan-300/70"> *</span>}
+      </div>
+      <div
+        className={`text-xs font-extrabold ${
+          selected ? "text-cyan-100" : "text-white"
+        }`}
+      >
+        {formatOdds(odds)}
+      </div>
+    </button>
+  );
+}
+
+function SlipSummaryCard({
+  analysis,
+  stake,
+  onStakeChange,
+  onRemove,
+  onClear,
+  onAnalyse,
+  onSave,
+  onShare,
+  analysing,
+  saving,
+  showAnalysis,
+  onToggleAnalysis,
+  hasConflicts,
+  conflicts,
+  liveLegCount,
+  onOpenCodeTab,
+}: {
+  analysis: SlipAnalysis;
+  stake: number;
+  onStakeChange: (v: number) => void;
+  onRemove: (matchId: string) => void;
+  onClear: () => void;
+  onAnalyse: () => void;
+  onSave: () => void;
+  onShare: () => void;
+  analysing: boolean;
+  saving: boolean;
+  showAnalysis: boolean;
+  onToggleAnalysis: () => void;
+  hasConflicts: boolean;
+  conflicts: string[];
+  liveLegCount: number;
+  onOpenCodeTab: () => void;
+}) {
+  const risk = riskBandClasses(analysis.riskBand);
+  const empty = analysis.selectionCount === 0;
+
+  return (
+    <div className="scraypr-glass-card rounded-3xl p-4 space-y-3 border border-cyan-400/30">
+      <div className="flex items-center justify-between">
+        <h2 className="text-sm font-extrabold text-white flex items-center gap-1.5">
+          <Ticket className="w-4 h-4 text-cyan-400" />
+          My Slip
+        </h2>
+        {!empty && (
+          <button
+            type="button"
+            onClick={onClear}
+            className="text-[10px] font-bold text-rose-300 hover:text-rose-200 flex items-center gap-1 cursor-pointer"
+          >
+            <Trash2 className="w-3 h-3" />
+            Clear slip
+          </button>
+        )}
+      </div>
+
+      {hasConflicts && (
+        <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-400/40 space-y-1">
+          {conflicts.map((c) => (
+            <p key={c} className="text-[10px] text-rose-200 leading-relaxed">
+              {c}
+            </p>
+          ))}
+        </div>
+      )}
+
+      {empty ? (
+        <p className="text-[11px] text-slate-400 leading-relaxed">
+          No selections yet. Tap a market above to add your first leg.
+        </p>
+      ) : (
+        <div className="space-y-2">
+          {analysis.selections.map((sel, index) => (
+            <div
+              key={sel.matchId}
+              className="p-2.5 rounded-2xl bg-[#0D142E] border border-white/10 space-y-1.5"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0 flex-1">
+                  <div className="text-[9px] font-bold uppercase tracking-wider text-cyan-300">
+                    {index + 1}. {sel.leagueName} • {sel.kickoff}
+                  </div>
+                  <div className="text-[11px] font-extrabold text-white truncate">
+                    {sel.homeTeam} vs {sel.awayTeam}
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span className="text-xs font-extrabold text-white">
+                    {formatOdds(sel.odds)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onRemove(sel.matchId)}
+                    className="w-6 h-6 rounded-lg bg-rose-500/15 border border-rose-400/30 flex items-center justify-center text-rose-300 hover:bg-rose-500/25 cursor-pointer"
+                    aria-label={`Remove ${sel.matchTitle}`}
+                  >
+                    <Scissors className="w-3 h-3" />
+                  </button>
+                </div>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="px-1.5 py-0.5 rounded-md bg-cyan-500/15 border border-cyan-400/30 text-[9px] font-bold text-cyan-200">
+                  {sel.marketLabel}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[9px] text-slate-400">
+                    {sel.confidencePercent}% model
+                  </span>
+                  <span
+                    className={`px-1.5 py-0.5 rounded-md text-[8px] font-bold border ${riskBandClasses(sel.riskBand).bg} ${riskBandClasses(sel.riskBand).text} ${riskBandClasses(sel.riskBand).border}`}
+                  >
+                    {sel.riskBand}
+                  </span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Totals */}
+      <div className="grid grid-cols-2 gap-2">
+        <div className="p-2.5 rounded-2xl bg-[#101836] border border-white/10 text-center">
+          <div className="text-[9px] uppercase tracking-wide text-slate-400">
+            Selections
+          </div>
+          <div className="text-lg font-extrabold text-white">
+            {analysis.selectionCount}
+          </div>
+        </div>
+        <div className="p-2.5 rounded-2xl bg-cyan-500/15 border border-cyan-400/40 text-center">
+          <div className="text-[9px] uppercase tracking-wide text-cyan-300/80">
+            Combined odds
+          </div>
+          <div className="text-lg font-extrabold text-cyan-100">
+            {formatOdds(analysis.totalOdds)}
+          </div>
+        </div>
+      </div>
+
+      {/* Stake + returns */}
+      <div className="p-2.5 rounded-2xl bg-[#0D142E] border border-white/10 space-y-2">
+        <label className="flex items-center justify-between gap-2">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            Stake
+          </span>
+          <span className="flex items-center gap-1.5 px-2 py-1 rounded-lg scraypr-input">
+            <input
+              type="number"
+              min={1}
+              step={10}
+              value={Number.isFinite(stake) ? stake : 0}
+              onChange={(e) => onStakeChange(Number(e.target.value))}
+              className="w-20 bg-transparent text-right text-xs font-bold text-white focus:outline-none"
+              aria-label="Stake amount"
+            />
+            <span className="text-[9px] font-bold text-slate-400">PTS</span>
+          </span>
+        </label>
+        <div className="flex items-center justify-between pt-1 border-t border-white/10">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-200/80">
+            Potential return
+          </span>
+          <span className="text-base font-extrabold text-emerald-300">
+            {formatAmount(analysis.potentialReturn)}
+          </span>
+        </div>
+        {analysis.potentialProfit > 0 && (
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] text-slate-400">Profit</span>
+            <span className="text-xs font-bold text-emerald-200">
+              +{formatAmount(analysis.potentialProfit)}
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Risk strip */}
+      {!empty && (
+        <div
+          className={`flex items-center justify-between p-2.5 rounded-2xl border ${risk.bg} ${risk.border}`}
+        >
+          <div>
+            <div className="text-[9px] uppercase tracking-wide text-slate-300">
+              Combined risk
+            </div>
+            <div className={`text-xs font-extrabold ${risk.text}`}>
+              {analysis.riskBand}
+            </div>
+          </div>
+          <div className="text-right">
+            <div className="text-[9px] uppercase tracking-wide text-slate-300">
+              Est. hit chance
+            </div>
+            <div className="text-xs font-extrabold text-white">
+              {analysis.combinedProbability}%
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showAnalysis && !empty && (
+        <SlipAnalysisPanel analysis={analysis} onClose={onToggleAnalysis} />
+      )}
+
+      {/* Actions */}
+      <div className="space-y-2 pt-1">
+        <button
+          type="button"
+          onClick={onAnalyse}
+          disabled={empty || analysing}
+          className={`w-full py-3 rounded-2xl font-bold text-sm text-white transition-all flex items-center justify-center gap-2 ${
+            empty || analysing
+              ? "bg-[#151F42] text-slate-500 cursor-not-allowed"
+              : "scraypr-btn-gradient cursor-pointer active:scale-[0.99]"
+          }`}
+        >
+          {analysing ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <SlidersHorizontal className="w-4 h-4" />
+          )}
+          {analysing ? "Analysing…" : showAnalysis ? "Refresh Analysis" : "Analyze Slip"}
+        </button>
+
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={onSave}
+            disabled={empty || saving}
+            className={`py-2.5 rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 border transition-all ${
+              empty || saving
+                ? "bg-[#101836] text-slate-500 border-white/10 cursor-not-allowed"
+                : "bg-[#151F42] text-slate-100 border-blue-400/30 hover:border-cyan-400/50 cursor-pointer"
+            }`}
+          >
+            {saving ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <FileText className="w-3.5 h-3.5" />
+            )}
+            Save Slip
+          </button>
+          <button
+            type="button"
+            onClick={onShare}
+            disabled={empty}
+            className={`py-2.5 rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 border transition-all ${
+              empty
+                ? "bg-[#101836] text-slate-500 border-white/10 cursor-not-allowed"
+                : "bg-[#151F42] text-slate-100 border-blue-400/30 hover:border-cyan-400/50 cursor-pointer"
+            }`}
+          >
+            <Share2 className="w-3.5 h-3.5" />
+            Share Slip
+          </button>
+        </div>
+
+        <div
+          className={`p-2.5 rounded-2xl border flex items-start gap-2 ${
+            liveLegCount > 0
+              ? "bg-emerald-500/10 border-emerald-400/30"
+              : "bg-cyan-500/10 border-cyan-400/25"
+          }`}
+        >
+          {liveLegCount > 0 ? (
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+          ) : (
+            <Ticket className="w-3.5 h-3.5 text-cyan-300 shrink-0 mt-0.5" />
+          )}
+          <p
+            className={`text-[10px] leading-relaxed ${
+              liveLegCount > 0 ? "text-emerald-200/90" : "text-cyan-200/85"
+            }`}
+          >
+            {liveLegCount > 0 ? (
+              <>
+                {liveLegCount} live leg{liveLegCount === 1 ? "" : "s"} ready — the{" "}
+                <strong>Code</strong> tab will issue a genuine SportyBet booking
+                code.{" "}
+                <button
+                  type="button"
+                  onClick={onOpenCodeTab}
+                  className="font-bold underline underline-offset-2 cursor-pointer"
+                >
+                  Get the code →
+                </button>
+              </>
+            ) : (
+              <>
+                SportyBet booking codes are live. Add a match from the{" "}
+                <strong>Live</strong> tab, or let{" "}
+                <strong>AI Picks</strong> build one for you in a single tap.
+              </>
+            )}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SlipAnalysisPanel({
+  analysis,
+  onClose,
+}: {
+  analysis: SlipAnalysis;
+  onClose: () => void;
+}) {
+  const risk = riskBandClasses(analysis.riskBand);
+
+  return (
+    <div className="p-3 rounded-2xl bg-[#0B1230] border border-cyan-400/25 space-y-3">
+      <div className="flex items-center justify-between">
+        <h3 className="text-xs font-extrabold text-white flex items-center gap-1.5">
+          <TrendingUp className="w-3.5 h-3.5 text-cyan-400" />
+          Prediction Analysis
+        </h3>
+        <button
+          type="button"
+          onClick={onClose}
+          className="text-[10px] font-semibold text-slate-400 hover:text-white cursor-pointer"
+        >
+          Hide
+        </button>
+      </div>
+
+      <p className="text-[11px] leading-relaxed text-slate-200">
+        {analysis.summary}
+      </p>
+
+      <div className="grid grid-cols-2 gap-2">
+        <Metric label="Est. hit chance" value={`${analysis.combinedProbability}%`} />
+        <Metric label="Avg confidence" value={`${analysis.averageConfidence}%`} />
+        <Metric
+          label="Avg model edge"
+          value={`${analysis.averageEdge > 0 ? "+" : ""}${analysis.averageEdge}%`}
+          accent={analysis.averageEdge > 0 ? "text-emerald-300" : "text-rose-300"}
+        />
+        <Metric
+          label="Risk"
+          value={analysis.riskBand}
+          accent={risk.text}
+        />
+      </div>
+
+      {analysis.warnings.length > 0 && (
+        <div className="space-y-1.5">
+          {analysis.warnings.map((w) => (
+            <div
+              key={w}
+              className="flex items-start gap-1.5 p-2 rounded-xl bg-amber-500/10 border border-amber-400/25"
+            >
+              <TriangleAlert className="w-3 h-3 text-amber-300 shrink-0 mt-0.5" />
+              <span className="text-[10px] leading-relaxed text-amber-100/90">{w}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="space-y-2">
+        {analysis.selections.map((sel, i) => (
+          <div key={sel.matchId} className="p-2 rounded-xl bg-[#0D142E] border border-white/10 space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10px] font-bold text-white truncate">
+                {i + 1}. {sel.homeTeam} vs {sel.awayTeam}
+              </span>
+              <span
+                className={`px-1.5 py-0.5 rounded-md text-[8px] font-bold border shrink-0 ${
+                  riskBandClasses(sel.riskBand).bg
+                } ${riskBandClasses(sel.riskBand).text} ${riskBandClasses(sel.riskBand).border}`}
+              >
+                {sel.confidenceLabel} • {sel.confidencePercent}%
+              </span>
+            </div>
+            <ul className="space-y-0.5">
+              {sel.insights.slice(0, 3).map((insight) => (
+                <li
+                  key={insight}
+                  className="text-[10px] leading-relaxed text-slate-400 flex items-start gap-1"
+                >
+                  <span className="text-cyan-500">•</span>
+                  {insight}
+                </li>
+              ))}
+            </ul>
+            <div className="flex items-center justify-between pt-0.5">
+              <span className="text-[9px] text-slate-500">
+                Fair price {formatOdds(sel.fairOdds)} • offered {formatOdds(sel.odds)}
+              </span>
+              <span
+                className={`text-[9px] font-bold ${
+                  sel.hasValue ? "text-emerald-300" : "text-rose-300"
+                }`}
+              >
+                {sel.edgePercent > 0 ? "+" : ""}
+                {sel.edgePercent}% edge
+              </span>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <p className="text-[9px] leading-relaxed text-slate-500">
+        Verified data: model probabilities, xG, form and stored 1X2 / Over 2.5 /
+        BTTS prices shown on each match. Estimated data: combined hit chance,
+        average edge, and any price marked with an asterisk (derived from the
+        model where no stored price exists).
+      </p>
+    </div>
+  );
+}
+
+function Metric({
+  label,
+  value,
+  accent = "text-white",
+}: {
+  label: string;
+  value: string;
+  accent?: string;
+}) {
+  return (
+    <div className="p-2 rounded-xl bg-[#101836] border border-white/10">
+      <div className="text-[9px] uppercase tracking-wide text-slate-400">
+        {label}
+      </div>
+      <div className={`text-sm font-extrabold ${accent}`}>{value}</div>
+    </div>
+  );
+}
+
+function SavedSlipCard({
+  slip,
+  busy,
+  onReopen,
+  onDuplicate,
+  onDelete,
+  onRename,
+  onShare,
+}: {
+  slip: SavedSlip;
+  busy: boolean;
+  onReopen: () => void;
+  onDuplicate: () => void;
+  onDelete: () => void;
+  onRename: (title: string) => void;
+  onShare: () => void;
+}) {
+  const [renaming, setRenaming] = useState(false);
+  const [title, setTitle] = useState(slip.title);
+  const risk = riskBandClasses(slip.riskBand as SlipAnalysis["riskBand"]);
+
+  return (
+    <div className="scraypr-glass-card rounded-2xl p-4 space-y-2.5 border border-cyan-400/20">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          {renaming ? (
+            <div className="flex items-center gap-1.5">
+              <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                className="flex-1 px-2 py-1 rounded-lg scraypr-input text-xs text-white focus:outline-none"
+                autoFocus
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  onRename(title);
+                  setRenaming(false);
+                }}
+                className="text-[10px] font-bold text-cyan-300 cursor-pointer"
+              >
+                Save
+              </button>
+            </div>
+          ) : (
+            <h3 className="text-sm font-extrabold text-white truncate">
+              {slip.title}
+            </h3>
+          )}
+          <p className="mt-0.5 text-[10px] text-slate-400">
+            {slip.reference} •{" "}
+            {new Date(slip.createdAt).toLocaleDateString("en-US", {
+              day: "numeric",
+              month: "short",
+            })}{" "}
+            • {slip.selectionCount} leg{slip.selectionCount === 1 ? "" : "s"}
+          </p>
+        </div>
+        <span
+          className={`px-2 py-0.5 rounded-full text-[9px] font-bold border shrink-0 ${risk.bg} ${risk.text} ${risk.border}`}
+        >
+          {slip.riskBand}
+        </span>
+      </div>
+
+      <div className="flex flex-wrap gap-1.5">
+        {slip.selections.slice(0, 4).map((sel) => (
+          <span
+            key={sel.matchId}
+            className="px-1.5 py-0.5 rounded-md bg-[#101836] border border-white/10 text-[9px] font-semibold text-slate-300"
+          >
+            {sel.homeTeam} · {MARKET_BY_ID[sel.market]?.short ?? sel.market}
+          </span>
+        ))}
+        {slip.selections.length > 4 && (
+          <span className="px-1.5 py-0.5 rounded-md bg-[#101836] border border-white/10 text-[9px] text-slate-400">
+            +{slip.selections.length - 4} more
+          </span>
+        )}
+      </div>
+
+      <div className="grid grid-cols-3 gap-1.5">
+        <div className="p-2 rounded-xl bg-[#0D142E] border border-white/10 text-center">
+          <div className="text-[8px] uppercase tracking-wide text-slate-500">
+            Odds
+          </div>
+          <div className="text-xs font-extrabold text-cyan-200">
+            {formatOdds(slip.totalOdds)}
+          </div>
+        </div>
+        <div className="p-2 rounded-xl bg-[#0D142E] border border-white/10 text-center">
+          <div className="text-[8px] uppercase tracking-wide text-slate-500">
+            Stake
+          </div>
+          <div className="text-xs font-extrabold text-white">
+            {formatAmount(slip.stake)}
+          </div>
+        </div>
+        <div className="p-2 rounded-xl bg-[#0D142E] border border-white/10 text-center">
+          <div className="text-[8px] uppercase tracking-wide text-slate-500">
+            Returns
+          </div>
+          <div className="text-xs font-extrabold text-emerald-300">
+            {formatAmount(slip.potentialReturn)}
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-4 gap-1.5">
+        <ActionButton icon={Plus} label="Reopen" onClick={onReopen} disabled={busy} />
+        <ActionButton icon={Copy} label="Copy" onClick={onDuplicate} disabled={busy} />
+        <ActionButton icon={Share2} label="Share" onClick={onShare} disabled={busy} />
+        <ActionButton
+          icon={renaming ? CheckCircle2 : FileText}
+          label={renaming ? "Done" : "Rename"}
+          onClick={() => setRenaming((v) => !v)}
+          disabled={busy}
+        />
+      </div>
+
+      <button
+        type="button"
+        onClick={onDelete}
+        disabled={busy}
+        className="w-full py-1.5 rounded-xl bg-rose-500/10 border border-rose-400/30 text-[10px] font-bold text-rose-300 hover:bg-rose-500/20 flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+      >
+        <Trash2 className="w-3 h-3" />
+        Delete slip
+      </button>
+    </div>
+  );
+}
+
+function ActionButton({
+  icon: Icon,
+  label,
+  onClick,
+  disabled,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="py-2 rounded-xl bg-[#151F42] border border-blue-400/25 text-[9px] font-bold text-slate-200 hover:border-cyan-400/50 flex flex-col items-center gap-1 cursor-pointer disabled:opacity-50"
+    >
+      <Icon className="w-3.5 h-3.5" />
+      {label}
+    </button>
+  );
+}

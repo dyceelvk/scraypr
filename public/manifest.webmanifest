@@ -1,0 +1,24 @@
+{
+  "name": "Scraypr \u2014 AI Betting Predictions",
+  "short_name": "Scraypr",
+  "description": "AI predicts the games, builds the code, and hands you the SportyBet booking code.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#040714",
+  "theme_color": "#060919",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/scraypr-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

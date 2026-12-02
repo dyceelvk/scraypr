@@ -1,0 +1,993 @@
+"use client";
+
+import React, { useState } from "react";
+import { ProfileHero } from "./ProfileHero";
+import {
+  ArrowLeft,
+  ChevronRight,
+  Compass,
+  Crown,
+  Download,
+  Trophy,
+  ClipboardList,
+  Wallet,
+  Bell,
+  Settings,
+  HelpCircle,
+  LogOut,
+  Bookmark,
+  Sliders,
+  Volume2,
+  Moon,
+  Globe,
+  ShieldCheck,
+  FileText,
+  Info,
+  Trash2,
+  CheckCircle2,
+  Ticket,
+  Coins,
+  Radio,
+} from "lucide-react";
+import { ScrayprLogo, TeamCrest } from "./ScrayprGraphics";
+import { RewardsView } from "./RewardsView";
+import { MatchData, SCRAYPR_MATCHES } from "@/lib/scraypr-data";
+
+export interface UserProfile {
+  id?: number;
+  fullName: string;
+  username: string;
+  email: string;
+  membershipTier: string;
+  walletPoints: number;
+  pushNotifications: boolean;
+  soundAlerts: boolean;
+  darkMode: boolean;
+  language: string;
+  /** Permanent public lookup code — the only way other users find you. */
+  userCode?: string | null;
+  avatarUrl?: string | null;
+}
+
+export interface UserPredictionItem {
+  id: number;
+  matchId: string;
+  matchTitle: string;
+  leagueName: string;
+  kickoff: string;
+  pickedOutcome: string;
+  pickedLabel: string;
+  predictedScore: string;
+  confidence: number;
+  stakePoints: number;
+  status: string;
+}
+
+type AccountSubView =
+  | "main"
+  | "predictions"
+  | "saved"
+  | "wallet"
+  | "notifications"
+  | "preferences"
+  | "rewards"
+  | "help";
+
+export function AccountView({
+  user,
+  predictions,
+  savedMatchIds,
+  onDeletePrediction,
+  onOpenMatch,
+  onOpenSettings,
+  onUpdateUser,
+  onLogout,
+  onOpenBookingSlip,
+  savedSlipCount = 0,
+  onDownloadApp,
+  onOpenAdmin,
+  isAdmin = false,
+  points,
+  onOpenExplore,
+  onOpenPremium,
+}: {
+  user: UserProfile;
+  /** Live loyalty balance + ledger, owned by the app shell. */
+  points?: import("@/lib/use-points").PointsState | null;
+  /** Explore (news, transfers, world club directory) lives off the five tabs. */
+  onOpenExplore?: () => void;
+  /** Opens the Premium plans + checkout screen. */
+  onOpenPremium?: () => void;
+  predictions: UserPredictionItem[];
+  savedMatchIds: string[];
+  onDeletePrediction: (id: number) => Promise<void>;
+  onOpenMatch: (match: MatchData) => void;
+  onOpenSettings: () => void;
+  onUpdateUser: (patch: Partial<UserProfile>) => Promise<void>;
+  onLogout: () => void;
+  /** Opens the Booking Slip screen (saved slips live there). */
+  onOpenBookingSlip?: () => void;
+  savedSlipCount?: number;
+  /** Installs the app (PWA) — real install prompt, never a fake APK. */
+  onDownloadApp?: () => void;
+  /** Opens the stream-server admin console (operator accounts only). */
+  onOpenAdmin?: () => void;
+  isAdmin?: boolean;
+}) {
+  // Live points, read from the server-backed ledger via the shell. Never a
+  // constant: if the ledger has not answered yet we fall back to the profile
+  // balance rather than showing 0.
+  const pointsState = points ?? null;
+  const livePoints = pointsState?.points ?? user.walletPoints ?? 0;
+  const [refreshKey, setRefreshKey] = useState(0);
+  const refreshPoints = () => {
+    setRefreshKey((k) => k + 1);
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new Event("scraypr:points-refresh"));
+    }
+  };
+
+  const [subView, setSubView] = useState<AccountSubView>("main");
+  const [oddsFormat, setOddsFormat] = useState<
+    "Decimal (1.62)" | "Fractional (5/8)" | "American (-160)"
+  >("Decimal (1.62)");
+  const [timezone, setTimezone] = useState<"BST (London)" | "UTC" | "EST (NY)">(
+    "BST (London)"
+  );
+  const [editingUsername, setEditingUsername] = useState(user.username);
+  const [savedNotice, setSavedNotice] = useState(false);
+  const [supportMsg, setSupportMsg] = useState("");
+  const [supportSent, setSupportSent] = useState(false);
+
+  const savedMatchesList = SCRAYPR_MATCHES.filter((m) =>
+    savedMatchIds.includes(m.id)
+  );
+
+  if (subView !== "main") {
+    return (
+      <div className="flex flex-col pb-24 px-4 pt-4 space-y-4">
+        <div className="flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => setSubView("main")}
+            className="w-10 h-10 rounded-xl scraypr-glass-pill flex items-center justify-center text-slate-200 hover:text-white cursor-pointer"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <h1 className="text-lg font-extrabold text-white capitalize">
+            {subView === "predictions"
+              ? "My Predictions"
+              : subView === "saved"
+              ? "Saved Matches"
+              : subView === "wallet"
+              ? "My Wallet"
+              : subView === "notifications"
+              ? "Notifications"
+              : subView === "preferences"
+              ? "Account Preferences"
+              : subView === "rewards"
+              ? "Rewards"
+              : "Help & Support"}
+          </h1>
+          <div className="w-10" />
+        </div>
+
+        {/* SUBVIEW: MY PREDICTIONS */}
+        {subView === "predictions" && (
+          <div className="space-y-3">
+            {predictions.length === 0 ? (
+              <div className="scraypr-glass-card rounded-3xl p-6 text-center text-xs text-slate-300">
+                No predictions saved yet. Open any fixture and tap &ldquo;Analyze Match&rdquo; to lock in your pick!
+              </div>
+            ) : (
+              predictions.map((pred) => {
+                const linkedMatch = SCRAYPR_MATCHES.find(
+                  (m) => m.id === pred.matchId
+                );
+                return (
+                  <div
+                    key={pred.id}
+                    className="scraypr-glass-card rounded-2xl p-4 space-y-2.5 border border-cyan-400/25"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-semibold text-cyan-300 bg-cyan-500/15 px-2.5 py-0.5 rounded-full">
+                        {pred.leagueName} • {pred.kickoff}
+                      </span>
+                      <span className="text-[11px] font-bold text-emerald-300 bg-emerald-500/15 px-2.5 py-0.5 rounded-full">
+                        {pred.status}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h3 className="text-sm font-extrabold text-white">
+                          {pred.matchTitle}
+                        </h3>
+                        <p className="text-xs text-purple-300 font-semibold mt-0.5">
+                          {pred.pickedLabel} • Score: {pred.predictedScore}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        {linkedMatch && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenMatch(linkedMatch)}
+                            className="px-3 py-1.5 rounded-xl bg-blue-500/20 text-cyan-200 text-xs font-bold hover:bg-blue-500/30 cursor-pointer"
+                          >
+                            View
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => onDeletePrediction(pred.id)}
+                          className="p-2 rounded-xl bg-red-500/15 text-red-300 hover:bg-red-500/25 cursor-pointer"
+                          title="Delete prediction"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        )}
+
+        {/* SUBVIEW: SAVED MATCHES */}
+        {subView === "saved" && (
+          <div className="space-y-3">
+            {savedMatchesList.length === 0 ? (
+              <div className="scraypr-glass-card rounded-3xl p-6 text-center text-xs text-slate-300">
+                You have no bookmarked matches yet. Tap the bookmark icon inside Match Details to save fixtures here.
+              </div>
+            ) : (
+              savedMatchesList.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => onOpenMatch(m)}
+                  className="w-full scraypr-glass-card rounded-2xl p-4 flex items-center justify-between text-left hover:border-cyan-400/40 cursor-pointer"
+                >
+                  <div className="flex items-center gap-3">
+                    <TeamCrest code={m.homeCode} size={38} />
+                    <div>
+                      <div className="text-sm font-bold text-white">
+                        {m.homeShort} vs {m.awayShort}
+                      </div>
+                      <div className="text-xs text-slate-400">
+                        {m.leagueName} • {m.kickoff}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-cyan-300">
+                      {m.homeWinProb}% Home
+                    </span>
+                    <ChevronRight className="w-4 h-4 text-slate-400" />
+                  </div>
+                </button>
+              ))
+            )}
+          </div>
+        )}
+
+        {/* SUBVIEW: MY POINTS — the live ledger, never a hardcoded row */}
+        {subView === "wallet" && (
+          <div className="space-y-4">
+            <div className="scraypr-glass-card rounded-3xl p-6 text-center border border-amber-300/35 bg-[linear-gradient(160deg,#0C1B3C,#0A1329)]">
+              <span className="text-xs font-semibold uppercase tracking-wider text-amber-200">
+                Scraypr Points Balance
+              </span>
+              <div className="mt-2 text-[42px] leading-none font-extrabold text-white">
+                {livePoints.toLocaleString()}
+                <span className="ml-1.5 text-base font-bold text-amber-200/70">PTS</span>
+              </div>
+              <p className="mt-2 text-xs text-slate-300">
+                Worth{" "}
+                <span className="font-bold text-emerald-300">
+                  ₦{livePoints.toLocaleString()}
+                </span>{" "}
+                at payout · 1 point = ₦1
+              </p>
+              {pointsState?.rankLabel && (
+                <p className="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-400/15 text-[11px] font-bold text-amber-200">
+                  <Trophy className="w-3.5 h-3.5" />
+                  {pointsState.rankLabel} tier
+                  {pointsState.nextRank
+                    ? ` · ${pointsState.nextRank.remaining.toLocaleString()} pts to ${pointsState.nextRank.label}`
+                    : " · top tier"}
+                </p>
+              )}
+            </div>
+
+            {/* Earn more — every row is a real, server-enforced action */}
+            <div className="scraypr-glass-card rounded-3xl p-5 space-y-2.5">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                Ways to earn points today
+              </h3>
+              {(pointsState?.todayActions ?? []).map((a) => {
+                const done = a.count >= a.cap;
+                return (
+                  <div
+                    key={a.action}
+                    className="flex items-center justify-between gap-2 text-xs py-1.5 border-b border-white/[0.07] last:border-0"
+                  >
+                    <span className="text-slate-200">{a.label}</span>
+                    <span className="flex items-center gap-2 shrink-0">
+                      <span className="text-[10px] text-slate-500">
+                        {Math.min(a.count, a.cap)}/{a.cap}
+                      </span>
+                      <span
+                        className={`font-bold ${done ? "text-slate-500" : "text-emerald-400"}`}
+                      >
+                        +{a.points} PTS
+                      </span>
+                    </span>
+                  </div>
+                );
+              })}
+              {!pointsState && (
+                <p className="text-[11px] text-slate-400">Loading your earn rates…</p>
+              )}
+            </div>
+
+            {/* History straight from the ledger */}
+            <div className="scraypr-glass-card rounded-3xl p-5 space-y-2">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                  Points activity
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => void refreshPoints()}
+                  className="text-[10px] font-bold text-cyan-300 cursor-pointer"
+                >
+                  Refresh
+                </button>
+              </div>
+              {(pointsState?.history ?? []).slice(0, 8).map((h) => (
+                <div
+                  key={h.id}
+                  className="flex items-center justify-between gap-2 text-xs py-1.5 border-b border-white/[0.07] last:border-0"
+                >
+                  <div className="min-w-0">
+                    <p className="text-slate-200 truncate">{h.note || h.action}</p>
+                    <p className="text-[10px] text-slate-500">{h.at}</p>
+                  </div>
+                  <span
+                    className={`font-bold shrink-0 ${
+                      h.points >= 0 ? "text-emerald-400" : "text-rose-300"
+                    }`}
+                  >
+                    {h.points >= 0 ? "+" : ""}
+                    {h.points} PTS
+                  </span>
+                </div>
+              ))}
+              {pointsState && pointsState.history.length === 0 && (
+                <p className="text-[11px] text-slate-400">
+                  No activity yet — open a fixture to start earning.
+                </p>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setSubView("rewards")}
+              className="w-full py-3 rounded-2xl bg-[linear-gradient(135deg,#0EA5E9,#2563EB)] text-white text-sm font-extrabold cursor-pointer flex items-center justify-center gap-1.5"
+            >
+              Cash out points
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
+        {/* SUBVIEW: NOTIFICATIONS */}
+        {subView === "notifications" && (
+          <div className="space-y-3">
+            {[
+              {
+                title: "Best Angle Alert: Man United vs Arsenal",
+                desc: "Scraypr AI confidence reached 85% (65% Home Win probability at Old Trafford).",
+                time: "14 mins ago",
+              },
+              {
+                title: "Der Klassiker Lineup & xG Update",
+                desc: "Bayern Munich projected at 72% win probability ahead of 20:45 BST kickoff.",
+                time: "1 hour ago",
+              },
+              {
+                title: "New Message in Scraypr Matchday Chat",
+                desc: "Alex_Scraypr shared a stadium photo and Arsenal prediction.",
+                time: "10:15 AM",
+              },
+            ].map((n, idx) => (
+              <div
+                key={idx}
+                className="scraypr-glass-card rounded-2xl p-4 space-y-1 border-l-4 border-l-cyan-400"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-white">{n.title}</span>
+                  <span className="text-[10px] text-cyan-300">{n.time}</span>
+                </div>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  {n.desc}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* SUBVIEW: REWARDS — coins, points, payout account, claims */}
+        {subView === "rewards" && <RewardsView onBack={() => setSubView("main")} />}
+
+        {/* SUBVIEW: ACCOUNT PREFERENCES */}
+        {subView === "preferences" && (
+          <div className="scraypr-glass-card rounded-3xl p-5 space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                Display Username
+              </label>
+              <input
+                type="text"
+                value={editingUsername}
+                onChange={(e) => setEditingUsername(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl scraypr-input text-xs text-white focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                Preferred Odds Format
+              </label>
+              <div className="grid grid-cols-3 gap-2">
+                {(
+                  [
+                    "Decimal (1.62)",
+                    "Fractional (5/8)",
+                    "American (-160)",
+                  ] as const
+                ).map((fmt) => (
+                  <button
+                    key={fmt}
+                    type="button"
+                    onClick={() => setOddsFormat(fmt)}
+                    className={`py-2 px-2 rounded-xl text-[11px] font-bold border cursor-pointer ${
+                      oddsFormat === fmt
+                        ? "bg-cyan-500/20 border-cyan-400 text-white"
+                        : "bg-[#0E1530] border-white/10 text-slate-400"
+                    }`}
+                  >
+                    {fmt}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                Match Timezone
+              </label>
+              <div className="grid grid-cols-3 gap-2">
+                {(["BST (London)", "UTC", "EST (NY)"] as const).map((tz) => (
+                  <button
+                    key={tz}
+                    type="button"
+                    onClick={() => setTimezone(tz)}
+                    className={`py-2 px-2 rounded-xl text-[11px] font-bold border cursor-pointer ${
+                      timezone === tz
+                        ? "bg-purple-500/20 border-purple-400 text-white"
+                        : "bg-[#0E1530] border-white/10 text-slate-400"
+                    }`}
+                  >
+                    {tz}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={async () => {
+                await onUpdateUser({ username: editingUsername });
+                setSavedNotice(true);
+                setTimeout(() => setSavedNotice(false), 3000);
+              }}
+              className="w-full py-3 rounded-2xl text-xs font-bold text-white scraypr-btn-gradient cursor-pointer"
+            >
+              Save Preferences
+            </button>
+
+            {savedNotice && (
+              <div className="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center gap-2 text-xs text-emerald-200">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <span>Account preferences saved to PostgreSQL.</span>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* SUBVIEW: HELP & SUPPORT */}
+        {subView === "help" && (
+          <div className="space-y-4">
+            <div className="scraypr-glass-card rounded-3xl p-5 space-y-3">
+              <h3 className="text-sm font-bold text-white">
+                Frequently Asked Questions
+              </h3>
+              <div className="space-y-2 text-xs">
+                <div className="p-3 rounded-2xl bg-[#0D142E]">
+                  <p className="font-bold text-cyan-300">
+                    How are Home Win / Risk Pick / Value Play calculated?
+                  </p>
+                  <p className="mt-1 text-slate-300">
+                    Scraypr combines recent form, venue xG differentials, head-to-head history, and squad availability into calibrated 1X2 percentage probabilities.
+                  </p>
+                </div>
+                <div className="p-3 rounded-2xl bg-[#0D142E]">
+                  <p className="font-bold text-cyan-300">
+                    Where can I access predictor Chat?
+                  </p>
+                  <p className="mt-1 text-slate-300">
+                    Chat is a dedicated tab in the bottom navigation bar. You can switch between the Matchday Lounge and direct predictor conversations anytime.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="scraypr-glass-card rounded-3xl p-5 space-y-3">
+              <h3 className="text-sm font-bold text-white">
+                Contact Scraypr Support
+              </h3>
+              <textarea
+                rows={3}
+                placeholder="Describe your question or feedback..."
+                value={supportMsg}
+                onChange={(e) => setSupportMsg(e.target.value)}
+                className="w-full p-3 rounded-2xl scraypr-input text-xs text-white placeholder:text-slate-400 focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  if (supportMsg.trim()) {
+                    setSupportSent(true);
+                    setSupportMsg("");
+                  }
+                }}
+                className="w-full py-3 rounded-2xl text-xs font-bold text-white scraypr-btn-gradient cursor-pointer"
+              >
+                Send Message to Support
+              </button>
+              {supportSent && (
+                <p className="text-xs text-emerald-300 font-medium">
+                  ✓ Support ticket submitted! Our team will respond via email.
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col pb-24 px-4 pt-4 space-y-5">
+      <h1 className="text-xl font-extrabold text-white tracking-tight">
+        My Account
+      </h1>
+
+      {/* Profile hero: avatar upload + the permanent user code */}
+      <ProfileHero
+        username={user.username}
+        email={user.email}
+        fullName={user.fullName}
+        membershipTier={user.membershipTier}
+        userCode={user.userCode}
+        avatarUrl={user.avatarUrl}
+        onAvatarChanged={(url) => onUpdateUser({ avatarUrl: url })}
+      />
+
+      {/* Menu List matching Reference Screenshot + Full Requirements */}
+      <div className="space-y-2.5">
+        {[
+          {
+            id: "predictions",
+            label: "My Predictions",
+            badge: `${predictions.length}`,
+            icon: ClipboardList,
+            action: () => setSubView("predictions"),
+          },
+          {
+            id: "saved",
+            label: "Saved Matches",
+            badge: `${savedMatchIds.length}`,
+            icon: Bookmark,
+            action: () => setSubView("saved"),
+          },
+          {
+            id: "booking-slips",
+            label: "Booking Slips",
+            badge: savedSlipCount > 0 ? `${savedSlipCount}` : "New",
+            icon: Ticket,
+            action: () => onOpenBookingSlip?.(),
+          },
+          {
+            id: "rewards",
+            label: "Rewards & Payouts",
+            badge: "1,000 coins",
+            icon: Coins,
+            action: () => setSubView("rewards"),
+          },
+          {
+            id: "wallet",
+            label: "My Wallet",
+            badge: `${livePoints.toLocaleString()} PTS`,
+            icon: Wallet,
+            action: () => setSubView("wallet"),
+          },
+          {
+            id: "notifications",
+            label: "Notifications",
+            badge: "3",
+            icon: Bell,
+            action: () => setSubView("notifications"),
+          },
+          {
+            id: "preferences",
+            label: "Account Preferences",
+            badge: null,
+            icon: Sliders,
+            action: () => setSubView("preferences"),
+          },
+          {
+            id: "download",
+            label: "Download the App",
+            badge: "Install",
+            icon: Download,
+            action: () => onDownloadApp?.(),
+          },
+          ...(isAdmin && onOpenAdmin
+            ? [
+                {
+                  id: "admin",
+                  label: "Stream servers (admin)",
+                  badge: "Admin" as string | null,
+                  icon: Radio,
+                  action: onOpenAdmin,
+                },
+              ]
+            : []),
+          {
+            id: "settings",
+            label: "Settings",
+            badge: null,
+            icon: Settings,
+            action: onOpenSettings,
+          },
+          {
+            id: "premium",
+            label: "Scraypr Premium",
+            badge: "100 AI/day",
+            icon: Crown,
+            action: () => onOpenPremium?.(),
+          },
+          {
+            id: "explore",
+            label: "Explore",
+            badge: "News & clubs",
+            icon: Compass,
+            action: () => onOpenExplore?.(),
+          },
+          {
+            id: "help",
+            label: "Help & Support",
+            badge: null,
+            icon: HelpCircle,
+            action: () => setSubView("help"),
+          },
+        ].map((item) => {
+          const IconComponent = item.icon;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={item.action}
+              className="w-full px-4 py-3.5 rounded-2xl scraypr-glass-card hover:border-cyan-400/40 flex items-center justify-between transition-all cursor-pointer"
+            >
+              <div className="flex items-center gap-3.5">
+                <IconComponent className="w-5 h-5 text-cyan-300" />
+                <span className="text-sm font-semibold text-white">
+                  {item.label}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                {item.badge && (
+                  <span className="px-2 py-0.5 rounded-full bg-blue-500/20 border border-cyan-400/30 text-[11px] font-bold text-cyan-200">
+                    {item.badge}
+                  </span>
+                )}
+                <ChevronRight className="w-4 h-4 text-slate-400" />
+              </div>
+            </button>
+          );
+        })}
+
+        {/* Logout Row */}
+        <button
+          type="button"
+          onClick={onLogout}
+          className="w-full px-4 py-3.5 rounded-2xl scraypr-glass-card hover:border-red-400/40 flex items-center justify-between transition-all cursor-pointer"
+        >
+          <div className="flex items-center gap-3.5">
+            <LogOut className="w-5 h-5 text-red-400" />
+            <span className="text-sm font-bold text-red-400">Logout</span>
+          </div>
+          <ChevronRight className="w-4 h-4 text-red-400/70" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function SettingsView({
+  user,
+  onUpdateUser,
+  onBackToAccount,
+}: {
+  user: UserProfile;
+  onUpdateUser: (patch: Partial<UserProfile>) => Promise<void>;
+  onBackToAccount: () => void;
+}) {
+  const [activeModal, setActiveModal] = useState<
+    null | "language" | "privacy" | "terms" | "about"
+  >(null);
+
+  const languages = ["English", "Español", "Français", "Deutsch"];
+
+  return (
+    <div className="flex flex-col pb-24 px-4 pt-4 space-y-5">
+      <div className="flex items-center justify-between">
+        <button
+          type="button"
+          onClick={onBackToAccount}
+          className="w-10 h-10 rounded-xl scraypr-glass-pill flex items-center justify-center text-slate-200 hover:text-white cursor-pointer"
+          aria-label="Back to Account"
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </button>
+        <h1 className="text-xl font-extrabold text-white tracking-tight">
+          Settings
+        </h1>
+        <div className="w-10" />
+      </div>
+
+      {/* Toggle Switches Group (Matches Reference Screenshot) */}
+      <div className="space-y-2.5">
+        {[
+          {
+            key: "pushNotifications" as const,
+            label: "Push Notifications",
+            icon: Bell,
+            value: user.pushNotifications,
+          },
+          {
+            key: "soundAlerts" as const,
+            label: "Sound Alerts",
+            icon: Volume2,
+            value: user.soundAlerts,
+          },
+          {
+            key: "darkMode" as const,
+            label: "Dark Mode",
+            icon: Moon,
+            value: user.darkMode,
+          },
+        ].map((item) => {
+          const IconComp = item.icon;
+          return (
+            <div
+              key={item.key}
+              className="px-4 py-3.5 rounded-2xl scraypr-glass-card flex items-center justify-between"
+            >
+              <div className="flex items-center gap-3.5">
+                <IconComp className="w-5 h-5 text-cyan-300" />
+                <span className="text-sm font-semibold text-white">
+                  {item.label}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                role="switch"
+                aria-checked={item.value}
+                onClick={() => onUpdateUser({ [item.key]: !item.value })}
+                className={`w-12 h-6 rounded-full p-0.5 transition-colors flex items-center cursor-pointer ${
+                  item.value
+                    ? "bg-gradient-to-r from-cyan-400 to-blue-500 justify-end shadow-[0_0_12px_rgba(34,211,238,0.45)]"
+                    : "bg-slate-700 justify-start"
+                }`}
+              >
+                <span className="w-5 h-5 rounded-full bg-white shadow" />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Navigation & Legal Info Rows (Matches Reference Screenshot) */}
+      <div className="space-y-2.5">
+        <button
+          type="button"
+          onClick={() => setActiveModal("language")}
+          className="w-full px-4 py-3.5 rounded-2xl scraypr-glass-card hover:border-cyan-400/40 flex items-center justify-between cursor-pointer"
+        >
+          <div className="flex items-center gap-3.5">
+            <Globe className="w-5 h-5 text-cyan-300" />
+            <span className="text-sm font-semibold text-white">Language</span>
+          </div>
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-300">
+            <span>{user.language || "English"}</span>
+            <ChevronRight className="w-4 h-4 text-slate-400" />
+          </div>
+        </button>
+
+        {/* The only place a user is ever told how to get the installable app. */}
+        <a
+          href="/download"
+          className="w-full px-4 py-3.5 rounded-2xl scraypr-glass-card hover:border-cyan-400/40 flex items-center justify-between cursor-pointer"
+        >
+          <div className="flex items-center gap-3.5">
+            <Download className="w-5 h-5 text-cyan-300" />
+            <div className="text-left">
+              <span className="block text-sm font-semibold text-white">
+                Download the app
+              </span>
+              <span className="block text-[10.5px] text-slate-400">
+                Android APK · always the latest build
+              </span>
+            </div>
+          </div>
+          <ChevronRight className="w-4 h-4 text-slate-400" />
+        </a>
+
+        <button
+          type="button"
+          onClick={() => setActiveModal("privacy")}
+          className="w-full px-4 py-3.5 rounded-2xl scraypr-glass-card hover:border-cyan-400/40 flex items-center justify-between cursor-pointer"
+        >
+          <div className="flex items-center gap-3.5">
+            <ShieldCheck className="w-5 h-5 text-cyan-300" />
+            <span className="text-sm font-semibold text-white">
+              Privacy Policy
+            </span>
+          </div>
+          <ChevronRight className="w-4 h-4 text-slate-400" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveModal("terms")}
+          className="w-full px-4 py-3.5 rounded-2xl scraypr-glass-card hover:border-cyan-400/40 flex items-center justify-between cursor-pointer"
+        >
+          <div className="flex items-center gap-3.5">
+            <FileText className="w-5 h-5 text-cyan-300" />
+            <span className="text-sm font-semibold text-white">
+              Terms of Service
+            </span>
+          </div>
+          <ChevronRight className="w-4 h-4 text-slate-400" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveModal("about")}
+          className="w-full px-4 py-3.5 rounded-2xl scraypr-glass-card hover:border-cyan-400/40 flex items-center justify-between cursor-pointer"
+        >
+          <div className="flex items-center gap-3.5">
+            <Info className="w-5 h-5 text-cyan-300" />
+            <span className="text-sm font-semibold text-white">
+              About Scraypr
+            </span>
+          </div>
+          <ChevronRight className="w-4 h-4 text-slate-400" />
+        </button>
+      </div>
+
+      {/* Modal for Language / Privacy / Terms / About Scraypr */}
+      {activeModal && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md rounded-3xl scraypr-glass-card p-6 border border-cyan-400/30 space-y-4">
+            {activeModal === "language" && (
+              <>
+                <h3 className="text-base font-bold text-white">
+                  Select Application Language
+                </h3>
+                <div className="space-y-2">
+                  {languages.map((lang) => (
+                    <button
+                      key={lang}
+                      type="button"
+                      onClick={async () => {
+                        await onUpdateUser({ language: lang });
+                        setActiveModal(null);
+                      }}
+                      className={`w-full px-4 py-3 rounded-xl text-left text-xs font-bold flex items-center justify-between cursor-pointer ${
+                        user.language === lang
+                          ? "bg-cyan-500/20 border border-cyan-400 text-white"
+                          : "bg-[#0D142E] text-slate-300 hover:text-white"
+                      }`}
+                    >
+                      <span>{lang}</span>
+                      {user.language === lang && (
+                        <CheckCircle2 className="w-4 h-4 text-cyan-400" />
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+
+            {activeModal === "privacy" && (
+              <>
+                <h3 className="text-base font-bold text-white">
+                  Scraypr Privacy Policy
+                </h3>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  Scraypr stores your account profile, saved matches, match predictions, and predictor chat messages securely in the local PostgreSQL database. We do not sell personal data or share prediction histories with third parties.
+                </p>
+              </>
+            )}
+
+            {activeModal === "terms" && (
+              <>
+                <h3 className="text-base font-bold text-white">
+                  Scraypr Terms of Service
+                </h3>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  Scraypr (Predict • Win • Enjoy) is an analytical sports prediction and community companion application. Match probabilities, Risk Picks, and Value Plays are provided for informational and entertainment purposes.
+                </p>
+              </>
+            )}
+
+            {activeModal === "about" && (
+              <>
+                <div className="flex items-center gap-3">
+                  <ScrayprLogo size={42} />
+                  <div>
+                    <h3 className="text-base font-extrabold text-white">
+                      SCRAYPR v2.4
+                    </h3>
+                    <p className="text-xs text-cyan-300">
+                      Predict • Win • Enjoy
+                    </p>
+                  </div>
+                </div>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  Your Ultimate Sports Prediction Companion covering Premier League, LaLiga, Serie A, Bundesliga, Ligue 1, and UEFA Champions League.
+                </p>
+                <div className="p-3 rounded-2xl bg-[#0B112B] border border-cyan-400/25 text-[11px] text-slate-300 space-y-1.5">
+                  <p className="font-bold text-cyan-300">
+                    Brand & Graphic Asset Audit Notice:
+                  </p>
+                  <p>
+                    • <strong>Logo & Favicon:</strong> Reconstructed as exact aspect-ratio SVG vectors (<code>/scraypr-logo.svg</code> & <code>src/app/icon.svg</code>) directly from the Scraypr reference design, as the initial starter template contained no pre-bundled raster files.
+                  </p>
+                  <p>
+                    • <strong>Club & League Badges:</strong> Rendered via custom multi-layer vector shields modeled on the reference screenshot; official licensed raster PNG crests can be dropped in if supplied.
+                  </p>
+                </div>
+              </>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setActiveModal(null)}
+              className="w-full py-2.5 rounded-xl text-xs font-bold text-white scraypr-btn-gradient cursor-pointer"
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

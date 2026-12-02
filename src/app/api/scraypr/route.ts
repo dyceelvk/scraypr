@@ -1,0 +1,724 @@
+import { NextRequest, NextResponse } from "next/server";
+import crypto from "crypto";
+import {
+  createSessionToken,
+  getSession,
+  SESSION_COOKIE,
+  sessionCookieOptions,
+} from "@/lib/session";
+import { db } from "@/db";
+import {
+  users,
+  userPredictions,
+  savedMatches,
+  chatConversations,
+  chatMessages,
+} from "@/db/schema";
+import { eq, desc, asc } from "drizzle-orm";
+import { sql } from "drizzle-orm";
+import { isAdmin } from "@/lib/admin";
+import { adjustPoints, earnPoints, pointsFor } from "@/lib/points";
+import {
+  INITIAL_CHAT_CONVERSATIONS,
+  INITIAL_CHAT_MESSAGES,
+} from "@/lib/scraypr-data";
+import {
+  ensureAvatarColumn,
+  ensureUserCode,
+  profileFor,
+  setAvatar,
+  readAiQuota,
+} from "@/lib/social";
+
+let initialized = false;
+
+/**
+ * Passwords are stored as `salt:hex(scrypt)` so raw credentials never touch the database.
+ * Legacy plaintext hashes are still accepted for backwards compatibility with older seeds.
+ */
+function hashPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString("hex");
+  const derived = crypto.scryptSync(password, salt, 64).toString("hex");
+  return `${salt}:${derived}`;
+}
+
+function verifyPassword(password: string, stored: string): boolean {
+  if (!stored) return false;
+  const [salt, hash] = stored.split(":");
+  if (!salt || !hash) {
+    // Legacy plaintext fallback for rows created before hashing was introduced.
+    return stored === password;
+  }
+  try {
+    const candidate = crypto.scryptSync(password, salt, 64);
+    const expected = Buffer.from(hash, "hex");
+    return (
+      candidate.length === expected.length &&
+      crypto.timingSafeEqual(candidate, expected)
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Shape returned to the client. The password hash is a server-only secret and
+ * must never be serialised into an API response.
+ */
+function publicUser(
+  user: typeof users.$inferSelect | null | undefined,
+  extra: { userCode?: string | null; avatarUrl?: string | null; points?: number } = {}
+) {
+  if (!user) return user;
+  return {
+    id: user.id,
+    fullName: user.fullName,
+    username: user.username,
+    email: user.email,
+    membershipTier: user.membershipTier,
+    // Live loyalty balance from the points ledger (never the legacy column).
+    walletPoints: extra.points ?? user.walletPoints,
+    pushNotifications: user.pushNotifications,
+    soundAlerts: user.soundAlerts,
+    darkMode: user.darkMode,
+    language: user.language,
+    avatarUrl: extra.avatarUrl ?? null,
+    userCode: extra.userCode ?? null,
+    createdAt: user.createdAt,
+  };
+}
+
+/** Points payload for bootstrap — a ledger failure must not blank the shell. */
+async function pointsPayload(userId: number) {
+  try {
+    return await pointsFor(userId);
+  } catch {
+    return null;
+  }
+}
+
+/** Attach the signed session cookie to a successful auth response. */
+function withSession(res: NextResponse, userId: number): NextResponse {
+  res.cookies.set(SESSION_COOKIE, createSessionToken(userId), sessionCookieOptions);
+  return res;
+}
+
+/**
+ * Resolve the signed-in user from the session cookie.
+ *
+ * This is what stops the "sign up again" loop: the client asks who it is, and if
+ * a valid session exists it gets the real account back with `authenticated: true`
+ * instead of being shown the welcome/sign-up flow.
+ */
+async function currentUser() {
+  const session = await getSession();
+  if (!session) return { user: null, authenticated: false };
+
+  const [user] = await db
+    .select()
+    .from(users)
+    .where(eq(users.id, session.userId))
+    .limit(1);
+
+  if (!user) return { user: null, authenticated: false };
+  return { user, authenticated: true };
+}
+
+async function ensureSchemaAndSeed() {
+  if (initialized) return;
+
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS scraypr_users (
+      id SERIAL PRIMARY KEY,
+      full_name TEXT NOT NULL,
+      username TEXT NOT NULL,
+      email TEXT NOT NULL UNIQUE,
+      password_hash TEXT NOT NULL,
+      membership_tier TEXT NOT NULL DEFAULT 'Premium Member',
+      wallet_points INTEGER NOT NULL DEFAULT 2450,
+      push_notifications BOOLEAN NOT NULL DEFAULT TRUE,
+      sound_alerts BOOLEAN NOT NULL DEFAULT TRUE,
+      dark_mode BOOLEAN NOT NULL DEFAULT TRUE,
+      language TEXT NOT NULL DEFAULT 'English',
+      created_at TIMESTAMP NOT NULL DEFAULT NOW()
+    );
+  `);
+
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS scraypr_user_predictions (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL DEFAULT 1,
+      match_id TEXT NOT NULL,
+      match_title TEXT NOT NULL,
+      league_name TEXT NOT NULL,
+      kickoff TEXT NOT NULL,
+      picked_outcome TEXT NOT NULL,
+      picked_label TEXT NOT NULL,
+      predicted_score TEXT NOT NULL DEFAULT '2 - 1',
+      confidence INTEGER NOT NULL DEFAULT 85,
+      stake_points INTEGER NOT NULL DEFAULT 100,
+      status TEXT NOT NULL DEFAULT 'Active Pick',
+      created_at TIMESTAMP NOT NULL DEFAULT NOW()
+    );
+  `);
+
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS scraypr_saved_matches (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL DEFAULT 1,
+      match_id TEXT NOT NULL,
+      created_at TIMESTAMP NOT NULL DEFAULT NOW()
+    );
+  `);
+
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS scraypr_chat_conversations (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      handle TEXT NOT NULL,
+      avatar_color TEXT NOT NULL,
+      avatar_initials TEXT NOT NULL,
+      is_online BOOLEAN NOT NULL DEFAULT TRUE,
+      unread_count INTEGER NOT NULL DEFAULT 0,
+      role_tag TEXT NOT NULL DEFAULT 'Verified Predictor',
+      updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+    );
+  `);
+
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS scraypr_chat_messages (
+      id SERIAL PRIMARY KEY,
+      conversation_id TEXT NOT NULL,
+      sender_name TEXT NOT NULL,
+      sender_type TEXT NOT NULL,
+      content TEXT NOT NULL,
+      image_url TEXT,
+      timestamp_label TEXT NOT NULL,
+      created_at TIMESTAMP NOT NULL DEFAULT NOW()
+    );
+  `);
+
+  // Seed default user if empty
+  const existingUsers = await db.select().from(users).limit(1);
+  if (existingUsers.length === 0) {
+    await db.insert(users).values({
+      fullName: "Scraypr User",
+      username: "ScrayprUser",
+      email: "user@scraypr.app",
+      passwordHash: hashPassword("scraypr2026"),
+      membershipTier: "Premium Member",
+      walletPoints: 2450,
+      pushNotifications: true,
+      soundAlerts: true,
+      darkMode: true,
+      language: "English",
+    });
+  }
+
+  // Seed default predictions if empty
+  const existingPreds = await db.select().from(userPredictions).limit(1);
+  if (existingPreds.length === 0) {
+    await db.insert(userPredictions).values([
+      {
+        userId: 1,
+        matchId: "mun-ars",
+        matchTitle: "Man United vs. Arsenal",
+        leagueName: "Premier League",
+        kickoff: "16:30 BST",
+        pickedOutcome: "HOME_WIN",
+        pickedLabel: "Man United Home Win (65%)",
+        predictedScore: "2 - 1",
+        confidence: 85,
+        stakePoints: 150,
+        status: "Active Pick",
+      },
+      {
+        userId: 1,
+        matchId: "bay-bvb",
+        matchTitle: "Bayern vs. Dortmund",
+        leagueName: "Bundesliga",
+        kickoff: "20:45 BST",
+        pickedOutcome: "HOME_WIN",
+        pickedLabel: "Bayern Win (72%)",
+        predictedScore: "3 - 1",
+        confidence: 86,
+        stakePoints: 200,
+        status: "High Confidence",
+      },
+    ]);
+  }
+
+  // Seed default saved matches if empty
+  const existingSaved = await db.select().from(savedMatches).limit(1);
+  if (existingSaved.length === 0) {
+    await db.insert(savedMatches).values([
+      { userId: 1, matchId: "mun-ars" },
+      { userId: 1, matchId: "rma-bar" },
+    ]);
+  }
+
+  // Seed default chat conversations & messages if empty
+  const existingConvs = await db.select().from(chatConversations).limit(1);
+  if (existingConvs.length === 0) {
+    for (const conv of INITIAL_CHAT_CONVERSATIONS) {
+      await db.insert(chatConversations).values(conv);
+    }
+    for (const msg of INITIAL_CHAT_MESSAGES) {
+      await db.insert(chatMessages).values(msg);
+    }
+  }
+
+  initialized = true;
+}
+
+export async function GET() {
+  try {
+    await ensureSchemaAndSeed();
+
+    // Session-aware: `authenticated` tells the client whether to show the app or
+    // the welcome/sign-up flow. A signed-in user is NEVER sent back to sign up.
+    const { user: sessionUser, authenticated } = await currentUser();
+    const predictions = sessionUser
+      ? await db
+          .select()
+          .from(userPredictions)
+          .where(eq(userPredictions.userId, sessionUser.id))
+          .orderBy(desc(userPredictions.id))
+      : [];
+    const saved = sessionUser
+      ? await db
+          .select()
+          .from(savedMatches)
+          .where(eq(savedMatches.userId, sessionUser.id))
+      : [];
+    const conversations = await db.select().from(chatConversations);
+    const messages = await db
+      .select()
+      .from(chatMessages)
+      .orderBy(asc(chatMessages.id));
+
+    // Carry the permanent code + avatar on the bootstrap payload too, so the
+    // code is on screen the moment the app opens.
+    const bootstrapProfile = sessionUser ? await profileFor(sessionUser.id) : null;
+    const bootstrapPoints = bootstrapProfile?.walletPoints ?? 0;
+
+    return NextResponse.json({
+      status: "ok",
+      authenticated,
+      // Unlocks the operator console (stream servers) on the Account screen.
+      isAdmin: authenticated ? await isAdmin() : false,
+      // Today's AI allowance, so the chat header can show it before the first
+      // message of the day.
+      aiQuota: sessionUser
+        ? await readAiQuota(sessionUser.id)
+        : { used: 0, limit: 10, remaining: 10, resetsAt: "" },
+      user: publicUser(sessionUser, {
+        userCode: bootstrapProfile?.userCode ?? null,
+        avatarUrl: bootstrapProfile?.avatarUrl ?? null,
+        points: bootstrapPoints,
+      }),
+      // The header pill, the Account screen and the earn table all read this.
+      points: sessionUser ? await pointsPayload(sessionUser.id) : null,
+      predictions,
+      savedMatchIds: saved.map((s) => s.matchId),
+      conversations,
+      messages,
+    });
+  } catch (error) {
+    console.error("Error in GET /api/scraypr:", error);
+    return NextResponse.json(
+      { status: "error", message: "Failed to load Scraypr state" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function POST(req: NextRequest) {
+  try {
+    await ensureSchemaAndSeed();
+    const body = await req.json();
+    const { action } = body;
+
+    if (action === "signup") {
+      const { fullName, email, password } = body;
+      if (!fullName || !email || !password) {
+        return NextResponse.json(
+          { status: "error", message: "All fields are required." },
+          { status: 400 }
+        );
+      }
+      const cleanEmail = String(email).trim().toLowerCase();
+      if (!cleanEmail.includes("@") || !cleanEmail.includes(".")) {
+        return NextResponse.json(
+          { status: "error", message: "Please enter a valid email address." },
+          { status: 400 }
+        );
+      }
+      if (String(password).length < 6) {
+        return NextResponse.json(
+          { status: "error", message: "Password must be at least 6 characters." },
+          { status: 400 }
+        );
+      }
+
+      // An existing email is a login, not a sign-up. Returning a clear 409 means
+      // the user is never silently logged into somebody else's account.
+      const [existingEmail] = await db
+        .select()
+        .from(users)
+        .where(eq(users.email, cleanEmail))
+        .limit(1);
+      if (existingEmail) {
+        return NextResponse.json(
+          {
+            status: "error",
+            message:
+              "An account with this email already exists. Please log in instead.",
+            code: "email_taken",
+          },
+          { status: 409 }
+        );
+      }
+
+      // Usernames must stay unique too, so `Alex` and `Alex` don't collide.
+      const baseUsername =
+        fullName.replace(/\s+/g, "") || cleanEmail.split("@")[0] || "ScrayprUser";
+      let username = baseUsername;
+      for (let attempt = 1; attempt < 50; attempt++) {
+        const [taken] = await db
+          .select()
+          .from(users)
+          .where(eq(users.username, username))
+          .limit(1);
+        if (!taken) break;
+        username = `${baseUsername}${attempt + 1}`;
+      }
+
+      // Always INSERT a new account — the old code overwrote the single existing
+      // row, which is why every sign-up looked like it destroyed the account.
+      const [created] = await db
+        .insert(users)
+        .values({
+          fullName: String(fullName).trim(),
+          username,
+          email: cleanEmail,
+          passwordHash: hashPassword(password),
+          // 1,000 coins = ₦100 at the launch rate. Set explicitly so accounts
+          // created before the coin economy existed can't inherit the old 2,450.
+          walletPoints: 1000,
+        })
+        .returning();
+
+      // Every account gets its permanent public code the moment it exists.
+      const userCode = await ensureUserCode(created.id);
+
+      return withSession(
+        NextResponse.json({
+          status: "ok",
+          authenticated: true,
+          user: publicUser(created, {
+            userCode,
+            points: (await pointsPayload(created.id))?.points ?? 0,
+          }),
+        }),
+        created.id
+      );
+    }
+
+    if (action === "login") {
+      const { email, password } = body;
+      const cleanEmail = String(email ?? "").trim().toLowerCase();
+
+      if (!cleanEmail) {
+        return NextResponse.json(
+          { status: "error", message: "Please enter your email address." },
+          { status: 400 }
+        );
+      }
+
+      const [account] = await db
+        .select()
+        .from(users)
+        .where(eq(users.email, cleanEmail))
+        .limit(1);
+
+      if (!account) {
+        return NextResponse.json(
+          {
+            status: "error",
+            message:
+              "No account found with that email. Check the address or create an account.",
+            code: "no_account",
+          },
+          { status: 404 }
+        );
+      }
+
+      if (!verifyPassword(password || "", account.passwordHash)) {
+        return NextResponse.json(
+          {
+            status: "error",
+            message: "Incorrect password. Please try again.",
+            code: "bad_password",
+          },
+          { status: 401 }
+        );
+      }
+
+      const userCode = await ensureUserCode(account.id);
+      const profile = await profileFor(account.id);
+
+      return withSession(
+        NextResponse.json({
+          status: "ok",
+          authenticated: true,
+          user: publicUser(account, { userCode, avatarUrl: profile?.avatarUrl }),
+        }),
+        account.id
+      );
+    }
+
+    if (action === "session") {
+      // Cheap "who am I" probe used on app start. Also hands back the permanent
+      // user code so the app can show it without a second round trip.
+      const { user: sessionUser, authenticated } = await currentUser();
+      let userCode: string | null = null;
+      let avatarUrl: string | null = null;
+      if (sessionUser) {
+        userCode = await ensureUserCode(sessionUser.id);
+        const profile = await profileFor(sessionUser.id);
+        avatarUrl = profile?.avatarUrl ?? null;
+      }
+      return NextResponse.json({
+        status: "ok",
+        authenticated,
+        isAdmin: authenticated ? await isAdmin() : false,
+        user: publicUser(sessionUser, {
+          userCode,
+          avatarUrl,
+          points: sessionUser ? (await pointsPayload(sessionUser.id))?.points ?? 0 : 0,
+        }),
+        points: sessionUser ? await pointsPayload(sessionUser.id) : null,
+      });
+    }
+
+    if (action === "set_avatar") {
+      const { user: sessionUser } = await currentUser();
+      if (!sessionUser) {
+        return NextResponse.json(
+          { status: "error", message: "Please log in." },
+          { status: 401 }
+        );
+      }
+      const url = typeof body.avatarUrl === "string" ? body.avatarUrl.trim() : "";
+      if (!url.startsWith("/api/media/")) {
+        return NextResponse.json(
+          { status: "error", message: "Upload the picture first." },
+          { status: 400 }
+        );
+      }
+      await setAvatar(sessionUser.id, url);
+      const profile = await profileFor(sessionUser.id);
+      return NextResponse.json({
+        status: "ok",
+        avatarUrl: url,
+        userCode: profile?.userCode ?? null,
+      });
+    }
+
+    if (action === "logout") {
+      const res = NextResponse.json({ status: "ok", authenticated: false });
+      res.cookies.set(SESSION_COOKIE, "", { ...sessionCookieOptions, maxAge: 0 });
+      return res;
+    }
+
+    if (action === "send_message") {
+      const { conversationId, content, imageUrl, senderName } = body;
+      if (!conversationId || (!content?.trim() && !imageUrl)) {
+        return NextResponse.json(
+          { status: "error", message: "Message content required" },
+          { status: 400 }
+        );
+      }
+
+      const now = new Date();
+      const timestampLabel = now.toLocaleTimeString("en-US", {
+        hour: "numeric",
+        minute: "2-digit",
+      });
+
+      const [inserted] = await db
+        .insert(chatMessages)
+        .values({
+          conversationId,
+          senderName: senderName || "ScrayprUser",
+          senderType: "user",
+          content: content?.trim() || "Shared a matchday photo 🏟️",
+          imageUrl: imageUrl || null,
+          timestampLabel,
+        })
+        .returning();
+
+      // Clear unread badge for this conversation
+      await db
+        .update(chatConversations)
+        .set({ unreadCount: 0 })
+        .where(eq(chatConversations.id, conversationId));
+
+      return NextResponse.json({ status: "ok", message: inserted });
+    }
+
+    if (action === "submit_prediction") {
+      const {
+        matchId,
+        matchTitle,
+        leagueName,
+        kickoff,
+        pickedOutcome,
+        pickedLabel,
+        predictedScore,
+        confidence,
+        stakePoints,
+      } = body;
+
+      const { user: sessionUser } = await currentUser();
+      if (!sessionUser) {
+        return NextResponse.json(
+          { status: "error", message: "Please log in to save a prediction." },
+          { status: 401 }
+        );
+      }
+
+      const [inserted] = await db
+        .insert(userPredictions)
+        .values({
+          userId: sessionUser.id,
+          matchId,
+          matchTitle,
+          leagueName,
+          kickoff,
+          pickedOutcome,
+          pickedLabel,
+          predictedScore: predictedScore || "2 - 1",
+          confidence: Number(confidence) || 85,
+          stakePoints: Number(stakePoints) || 100,
+          status: "Active Pick",
+        })
+        .returning();
+
+      // The stake comes out of the loyalty ledger — the same balance every
+      // screen shows. If the player cannot cover it, the pick is still saved but
+      // nothing is charged, so a balance can never be driven negative.
+      const stake = Number(stakePoints) || 100;
+      let afterSubmit = await pointsPayload(sessionUser.id);
+      if ((afterSubmit?.points ?? 0) >= stake) {
+        await adjustPoints(sessionUser.id, -stake, "prediction_stake", `Pick: ${pickedLabel}`);
+        // Making a pick is itself a rewarded action.
+        await earnPoints(sessionUser.id, "pick_made");
+        afterSubmit = await pointsPayload(sessionUser.id);
+      }
+      const updatedUser = sessionUser;
+
+      return NextResponse.json({
+        status: "ok",
+        prediction: inserted,
+        user: publicUser(updatedUser, { points: afterSubmit?.points ?? 0 }),
+        points: afterSubmit,
+      });
+    }
+
+    if (action === "delete_prediction") {
+      const { user: sessionUser } = await currentUser();
+      if (!sessionUser) {
+        return NextResponse.json(
+          { status: "error", message: "Please log in." },
+          { status: 401 }
+        );
+      }
+      const { id } = body;
+      await db
+        .delete(userPredictions)
+        .where(eq(userPredictions.id, Number(id)));
+      return NextResponse.json({ status: "ok" });
+    }
+
+    if (action === "toggle_save_match") {
+      const { user: sessionUser } = await currentUser();
+      if (!sessionUser) {
+        return NextResponse.json(
+          { status: "error", message: "Please log in to save matches." },
+          { status: 401 }
+        );
+      }
+      const { matchId } = body;
+      const existing = await db
+        .select()
+        .from(savedMatches)
+        .where(eq(savedMatches.matchId, matchId));
+
+      if (existing.length > 0) {
+        await db
+          .delete(savedMatches)
+          .where(eq(savedMatches.matchId, matchId));
+        return NextResponse.json({ status: "ok", saved: false });
+      } else {
+        await db
+          .insert(savedMatches)
+          .values({ userId: sessionUser.id, matchId });
+        return NextResponse.json({ status: "ok", saved: true });
+      }
+    }
+
+    if (action === "update_settings") {
+      const {
+        pushNotifications,
+        soundAlerts,
+        darkMode,
+        language,
+        username,
+        fullName,
+      } = body;
+      const { user: sessionUser } = await currentUser();
+      if (!sessionUser) {
+        return NextResponse.json(
+          { status: "error", message: "Please log in." },
+          { status: 401 }
+        );
+      }
+      {
+        const current = sessionUser;
+        const [updated] = await db
+          .update(users)
+          .set({
+            pushNotifications:
+              typeof pushNotifications === "boolean"
+                ? pushNotifications
+                : current.pushNotifications,
+            soundAlerts:
+              typeof soundAlerts === "boolean"
+                ? soundAlerts
+                : current.soundAlerts,
+            darkMode:
+              typeof darkMode === "boolean" ? darkMode : current.darkMode,
+            language: language || current.language,
+            username: username || current.username,
+            fullName: fullName || current.fullName,
+          })
+          .where(eq(users.id, current.id))
+          .returning();
+        return NextResponse.json({ status: "ok", user: publicUser(updated) });
+      }
+    }
+
+    return NextResponse.json(
+      { status: "error", message: "Unknown action" },
+      { status: 400 }
+    );
+  } catch (error) {
+    console.error("Error in POST /api/scraypr:", error);
+    return NextResponse.json(
+      { status: "error", message: "Failed to process action" },
+      { status: 500 }
+    );
+  }
+}

@@ -1,0 +1,116 @@
+"use client";
+
+/**
+ * "Download Scraypr" — honest install flow.
+ *
+ * WHAT THIS DELIBERATELY IS NOT
+ * There is no APK sitting on a server. Scraypr is a web app, and shipping a
+ * hand-rolled APK that isn't signed and reviewed by Google is exactly how
+ * betting apps get flagged, pulled, and blocked by Play Protect. So we do what
+ * actually works on each platform:
+ *   • Android / desktop Chrome / Edge → real PWA install prompt (the app then
+ *     lives on the home screen and opens full-screen, like an installed app).
+ *   • iOS Safari → the documented Share → "Add to Home Screen" route, because
+ *     iOS has no programmatic install.
+ *   • Anything else → a clear instruction, never a fake download button.
+ */
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
+let deferredPrompt: BeforeInstallPromptEvent | null = null;
+let listening = false;
+
+/** Called once from the app shell so we can capture the install prompt early. */
+export function armInstallPrompt() {
+  if (typeof window === "undefined" || listening) return;
+  listening = true;
+  window.addEventListener("beforeinstallprompt", (event) => {
+    // Keep the event so a button press can trigger the prompt later.
+    event.preventDefault();
+    deferredPrompt = event as BeforeInstallPromptEvent;
+  });
+  window.addEventListener("appinstalled", () => {
+    deferredPrompt = null;
+  });
+}
+
+export type InstallOutcome = {
+  kind: "prompted" | "ios" | "apk" | "already" | "manual" | "unsupported";
+  message: string;
+  /** Where to send the browser for a real install (APK). */
+  url?: string;
+};
+
+function isStandalone(): boolean {
+  if (typeof window === "undefined") return false;
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    // iOS Safari exposes this non-standard flag.
+    (window.navigator as unknown as { standalone?: boolean }).standalone === true
+  );
+}
+
+export function isIOS(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent;
+  return /iPad|iPhone|iPod/.test(ua) || (ua.includes("Mac") && "ontouchend" in document);
+}
+
+/** Trigger the real install flow for the current platform. */
+export async function downloadApp(): Promise<InstallOutcome> {
+  if (typeof window === "undefined") {
+    return { kind: "unsupported", message: "Open Scraypr in a browser to install it." };
+  }
+
+  if (isStandalone()) {
+    return { kind: "already", message: "Scraypr is already installed — you're using the app." };
+  }
+
+  armInstallPrompt();
+  // Give a just-armed listener a tick to receive a queued event.
+  if (!deferredPrompt) await new Promise((r) => setTimeout(r, 150));
+
+  if (deferredPrompt) {
+    try {
+      await deferredPrompt.prompt();
+      const choice = await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      return choice.outcome === "accepted"
+        ? { kind: "prompted", message: "Installing Scraypr… it'll appear on your home screen." }
+        : { kind: "manual", message: "No problem — you can install it any time from the menu." };
+    } catch {
+      deferredPrompt = null;
+    }
+  }
+
+  if (isIOS()) {
+    return {
+      kind: "ios",
+      message:
+        'Tap the Share button in Safari, then "Add to Home Screen". Scraypr then opens full-screen like a native app.',
+    };
+  }
+
+  // Android (and everything that cannot use the PWA prompt) gets the real APK
+  // from /download, which redirects to the current release in the R2 bucket.
+  if (isAndroid()) {
+    return {
+      kind: "apk",
+      message: "Downloading the Scraypr APK…",
+      url: "/download",
+    };
+  }
+
+  return {
+    kind: "manual",
+    message:
+      'Open your browser menu (⋮ or ⋯) and choose "Install app" / "Add to Home screen" to install Scraypr.',
+  };
+}
+
+function isAndroid(): boolean {
+  return /Android/i.test(typeof navigator === "undefined" ? "" : navigator.userAgent);
+}

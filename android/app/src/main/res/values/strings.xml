@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Scraypr</string>
+    <!-- Where the shell loads the app from. Change this to the custom domain later. -->
+    <string name="app_url">https://scraypr.vercel.app</string>
+    <string name="offline_message">No connection. Scraypr needs the internet to read the live board.</string>
+</resources>

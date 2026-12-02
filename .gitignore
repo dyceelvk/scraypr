@@ -1,0 +1,40 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.js
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+*.tsbuildinfo
+
+# production
+/build
+
+# android build output
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+!android/**/*.gradle
+
+# env — never commit
+.env
+.env.local
+.env*.local
+.env.production
+.env.vercel
+
+# tooling
+npm-debug.log*
+yarn-error.log*
+*.log
+.DS_Store
+/screenshots
+/tmp
+upload-src.mjs

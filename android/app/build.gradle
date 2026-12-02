@@ -1,0 +1,39 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'app.scraypr.twa'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "app.scraypr.twa"
+        minSdk 23
+        targetSdk 34
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    // Release signing reads a keystore from CI/your machine, never the repo.
+    signingConfigs {
+        release {
+            if (System.getenv("SCRAPYR_KEYSTORE")) {
+                storeFile file(System.getenv("SCRAPYR_KEYSTORE"))
+                storePassword System.getenv("SCRAPYR_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("SCRAPYR_KEY_ALIAS") ?: "scraypr"
+                keyPassword System.getenv("SCRAPYR_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv("SCRAPYR_KEYSTORE")) signingConfig signingConfigs.release
+        }
+        debug { }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
