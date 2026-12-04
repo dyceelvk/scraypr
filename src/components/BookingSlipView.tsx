@@ -122,7 +122,7 @@ export function BookingSlipView({
   const shownAnalysis = serverAnalysis ?? analysis;
 
   // Everything you can actually book right now, straight from the live board.
-  const { fixtures: boardFixtures } = useFixtures();
+  const { fixtures: boardFixtures, byId } = useFixtures();
   const bookable = useMemo(
     () =>
       boardFixtures
@@ -491,6 +491,13 @@ export function BookingSlipView({
             conflicts={shownAnalysis.conflicts}
             liveLegCount={liveLegCount}
             onOpenCodeTab={() => setTab("code")}
+            onOpenPick={(matchId) => {
+              // Every pick on the board opens its match: the read, the numbers,
+              // the prediction and the reason behind it.
+              const fixture = byId(matchId);
+              if (fixture) onOpenMatch(fixture);
+              else showToast("That match has finished — its page is no longer on the board.");
+            }}
           />
 
           {/* Empty state */}
@@ -1125,6 +1132,7 @@ function SlipSummaryCard({
   conflicts,
   liveLegCount,
   onOpenCodeTab,
+  onOpenPick,
 }: {
   analysis: SlipAnalysis;
   stake: number;
@@ -1143,6 +1151,8 @@ function SlipSummaryCard({
   conflicts: string[];
   liveLegCount: number;
   onOpenCodeTab: () => void;
+  /** Open the match behind a pick — the whole page, not a tooltip. */
+  onOpenPick: (matchId: string) => void;
 }) {
   const risk = riskBandClasses(analysis.riskBand);
   const empty = analysis.selectionCount === 0;
@@ -1188,14 +1198,20 @@ function SlipSummaryCard({
               className="p-2.5 rounded-2xl bg-[#0D142E] border border-white/10 space-y-1.5"
             >
               <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0 flex-1">
+                <button
+                  type="button"
+                  onClick={() => onOpenPick(sel.matchId)}
+                  className="min-w-0 flex-1 text-left cursor-pointer group"
+                  aria-label={`Open ${sel.matchTitle} — analysis, reports and prediction`}
+                >
                   <div className="text-[9px] font-bold uppercase tracking-wider text-cyan-300">
                     {index + 1}. {sel.leagueName} • {sel.kickoff}
                   </div>
-                  <div className="text-[11px] font-extrabold text-white truncate">
-                    {sel.homeTeam} vs {sel.awayTeam}
+                  <div className="text-[11px] font-extrabold text-white truncate flex items-center gap-1">
+                    <span className="truncate">{sel.homeTeam} vs {sel.awayTeam}</span>
+                    <ChevronRight className="w-3 h-3 shrink-0 text-cyan-400/70 group-hover:text-cyan-300" />
                   </div>
-                </div>
+                </button>
                 <div className="flex items-center gap-1.5 shrink-0">
                   <span className="text-xs font-extrabold text-white">
                     {formatOdds(sel.odds)}
