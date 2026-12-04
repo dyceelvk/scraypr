@@ -1,19 +1,21 @@
 /**
  * Scraypr Booking Slip — prediction analysis.
  *
- * Every number produced here is derived from the app's EXISTING analytical
- * benchmark model (`SCRAYPR_MATCHES`: 1X2 probabilities, xG, possession, shots,
- * form, head-to-head and Over 2.5 / BTTS probabilities). Nothing is invented:
+ * Every number produced here comes from a REAL fixture on the live board: the
+ * bookmaker's own prices (SportyBet), de-vigged into probabilities, plus the
+ * recent form the data feed reports. Nothing is invented:
  *
- *  - `verified` data = figures the model already published for the match.
- *  - `estimated` data = figures this module computes (combined probability,
- *    slippage of edge, derived complementary prices). The UI labels them.
+ *  - prices are exactly what the bookmaker offers right now;
+ *  - probabilities are those prices with the bookmaker's margin removed;
+ *  - combined probability multiplies the legs (independence assumption — the UI
+ *    says so).
  *
  * Isomorphic on purpose: the client renders instant feedback with it and the
  * server re-runs the same code to produce the authoritative saved/shared slip.
  */
 
-import { SCRAYPR_MATCHES, MatchData } from "./scraypr-data";
+import { findFixture, toPriceable } from "./match-registry";
+import type { Fixture } from "./football/types";
 import {
   SelectionMarketId,
   MARKET_BY_ID,
@@ -94,14 +96,6 @@ export interface SlipAnalysis {
   hasEstimatedData: boolean;
 }
 
-function findMatch(matchId: string): MatchData | undefined {
-  return SCRAYPR_MATCHES.find((m) => m.id === matchId);
-}
-
-function formString(form: ("W" | "D" | "L")[]): string {
-  return form.slice(0, 5).join("-");
-}
-
 function confidenceLabelFor(percent: number): "Very High" | "High" | "Medium" | "Low" {
   if (percent >= 60) return "Very High";
   if (percent >= 45) return "High";
@@ -109,73 +103,59 @@ function confidenceLabelFor(percent: number): "Very High" | "High" | "Medium" | 
   return "Low";
 }
 
-/**
- * Model-backed observations for one selection. These read the same fields the
- * Match Details screen shows, so the slip never contradicts the analysis view.
- */
-function buildInsights(match: MatchData, market: SelectionMarketId): string[] {
-  const insights: string[] = [];
-  const favoursHome = match.homeWinProb > match.awayWinProb;
+/** "WWDLW (3 wins in the last 5)". */
+function formText(form: string | null): string | null {
+  if (!form) return null;
+  const wins = form.split("").filter((r) => r === "W").length;
+  return `${form} (${wins} win${wins === 1 ? "" : "s"} in the last ${form.length})`;
+}
 
-  if (market === "HOME_WIN" || market === "AWAY_WIN") {
-    const isHome = market === "HOME_WIN";
-    const form = isHome ? match.form.home : match.form.away;
-    const wins = form.filter((r) => r === "W").length;
-    insights.push(
-      `${isHome ? match.homeTeam : match.awayTeam} form: ${formString(form)} (${wins} win${wins === 1 ? "" : "s"} in last ${form.length})`
+/**
+ * Observations for one selection, each traceable to a price or a feed figure.
+ * Fewer than four is fine — a short true list beats a padded one.
+ */
+function buildInsights(f: Fixture, market: SelectionMarketId): string[] {
+  const out: string[] = [];
+  const fc = f.forecast;
+  if (!fc) return out;
+
+  if (market === "HOME_WIN" || market === "AWAY_WIN" || market === "DRAW") {
+    out.push(
+      `Bookmaker-implied: ${f.home.short} ${fc.home}% · draw ${fc.draw}% · ${f.away.short} ${fc.away}%`
     );
-    insights.push(
-      isHome
-        ? `Home win rate at ${match.venue}: ${match.form.homeWinRateAtHome}%`
-        : `${match.awayTeam} away win rate: ${match.form.awayWinRateAway}%`
-    );
-    insights.push(
-      isHome
-        ? `xG ${match.stats.homeXG} vs ${match.stats.awayXG} • ${match.stats.homePossession}% possession`
-        : `xG ${match.stats.awayXG} vs ${match.stats.homeXG} • ${match.stats.awayPossession}% possession`
-    );
-    if ((isHome && favoursHome) || (!isHome && !favoursHome)) {
-      insights.push(`Model backs this side: ${match.confidencePercent}% confidence (${match.confidenceLevel})`);
+    const hf = formText(f.home.form);
+    const af = formText(f.away.form);
+    if (market !== "AWAY_WIN" && hf) out.push(`${f.home.short} form: ${hf}`);
+    if (market !== "HOME_WIN" && af) out.push(`${f.away.short} form: ${af}`);
+    const favoursHome = fc.home > fc.away;
+    if (market === "HOME_WIN" || market === "AWAY_WIN") {
+      const backed = market === "HOME_WIN";
+      out.push(
+        backed === favoursHome
+          ? "The market favours this side."
+          : `Against the market — it favours ${favoursHome ? f.home.short : f.away.short}.`
+      );
     } else {
-      insights.push(`Counter-model pick — model favours ${favoursHome ? match.homeTeam : match.awayTeam}`);
+      out.push("The draw is rarely the most likely single result — treat it as a risk pick.");
     }
   }
 
-  if (market === "DRAW") {
-    insights.push(
-      `Draw priced at ${match.drawProb}% — ${match.h2h.draws} draw${match.h2h.draws === 1 ? "" : "s"} in last ${match.h2h.played} meetings`
-    );
-    insights.push(
-      `Combined goals per game across the fixture: ${(match.stats.homeGoalsPerGame + match.stats.awayGoalsPerGame).toFixed(1)}`
-    );
-    insights.push("Draws are the lowest-probability 1X2 outcome by model design — treat as a risk pick");
-  }
-
   if (market === "OVER_2_5" || market === "UNDER_2_5") {
-    insights.push(
-      `Goals expectation: ${match.stats.homeGoalsPerGame} + ${match.stats.awayGoalsPerGame} per game • H2H average ${match.h2h.avgGoals}`
-    );
-    insights.push(
-      `Model Over 2.5 probability: ${match.stats.over25Prob}% (Under implied: ${round(100 - match.stats.over25Prob, 1)}%)`
-    );
-    insights.push(
-      `Shots on target: ${match.stats.homeShotsOnTarget} vs ${match.stats.awayShotsOnTarget}`
-    );
+    if (fc.over25 !== null) {
+      out.push(`Bookmaker-implied Over 2.5: ${fc.over25}% (Under ${100 - fc.over25}%)`);
+    }
+    if (fc.scoreline) out.push(`Most likely scoreline from the goals markets: ${fc.scoreline}`);
   }
 
   if (market === "BTTS_YES" || market === "BTTS_NO") {
-    insights.push(
-      `Model BTTS probability: ${match.stats.bttsProb}% (No implied: ${round(100 - match.stats.bttsProb, 1)}%)`
-    );
-    insights.push(
-      `Goals conceded per game: ${match.stats.homeConcededPerGame} vs ${match.stats.awayConcededPerGame}`
-    );
-    insights.push(
-      `xG split: ${match.stats.homeXG} vs ${match.stats.awayXG}`
-    );
+    if (fc.bttsYes !== null) {
+      out.push(`Bookmaker-implied both-teams-to-score: ${fc.bttsYes}% (No ${100 - fc.bttsYes}%)`);
+    }
+    if (fc.scoreline) out.push(`Most likely scoreline from the goals markets: ${fc.scoreline}`);
   }
 
-  return insights.slice(0, 4);
+  out.push(`Markets agree with each other ${fc.confidence}%.`);
+  return out.slice(0, 4);
 }
 
 /** Markets that cannot coexist on the same match inside one accumulator. */
@@ -187,32 +167,51 @@ const MUTUALLY_EXCLUSIVE: SelectionMarketId[][] = [
   ["BTTS_YES", "BTTS_NO"],
 ];
 
+/** Kick-off label that reads the same on server and client: Nigerian time, 24 h. */
+function kickoffLabelNg(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Africa/Lagos",
+      weekday: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    }).format(Date.parse(iso));
+  } catch {
+    return iso;
+  }
+}
+
 export function analyseSelection(
   input: SlipSelectionInput
 ): SlipSelectionAnalysis | null {
-  const match = findMatch(input.matchId);
-  if (!match) return null;
+  const fixture = findFixture(input.matchId);
+  if (!fixture) return null;
+  const priceable = toPriceable(fixture);
+  if (!priceable) return null;
 
-  const priced = priceSelection(match, input.market);
+  const priced = priceSelection(priceable, input.market);
   if (!priced) return null;
 
   const confidencePercent = round(priced.normalizedPercent, 1);
 
   return {
-    matchId: match.id,
-    matchTitle: `${match.homeTeam} vs ${match.awayTeam}`,
-    leagueId: match.leagueId,
-    leagueName: match.leagueName,
-    kickoff: match.kickoff,
-    venue: match.venue,
-    homeTeam: match.homeTeam,
-    awayTeam: match.awayTeam,
-    homeCode: String(match.homeCode),
-    awayCode: String(match.awayCode),
+    // The leg's own key — a SportyBet id or a canonical id — so the slip UI can
+    // find and remove it.
+    matchId: input.matchId,
+    matchTitle: `${fixture.home.name} vs ${fixture.away.name}`,
+    leagueId: fixture.league.id,
+    leagueName: fixture.league.name,
+    kickoff: kickoffLabelNg(fixture.kickoff),
+    venue: fixture.venue ?? "",
+    homeTeam: fixture.home.name,
+    awayTeam: fixture.away.name,
+    homeCode: fixture.home.abbr,
+    awayCode: fixture.away.abbr,
     market: input.market,
     marketLabel: MARKET_BY_ID[input.market]?.label ?? input.market,
     odds: priced.odds,
-    isDerivedOdds: isDerivedMarket(input.market),
+    isDerivedOdds: false,
     modelPercent: priced.modelPercent,
     normalizedPercent: priced.normalizedPercent,
     fairOdds: priced.fairOdds,
@@ -221,14 +220,9 @@ export function analyseSelection(
     confidencePercent,
     confidenceLabel: confidenceLabelFor(confidencePercent),
     riskBand: selectionRiskBand(confidencePercent),
-    insights: buildInsights(match, input.market),
-    recommendedPick: match.recommendedPick,
+    insights: buildInsights(fixture, input.market),
+    recommendedPick: fixture.forecast?.verdict ?? "",
   };
-}
-
-/** Under 2.5 and BTTS No have no stored price in the model, so they are derived. */
-function isDerivedMarket(market: SelectionMarketId): boolean {
-  return market === "UNDER_2_5" || market === "BTTS_NO";
 }
 
 /**
@@ -312,12 +306,7 @@ export function analyseSlip(
   }
   if (averageEdge < 0 && selections.length > 0) {
     warnings.push(
-      "Average model edge is negative — the offered prices sit below the model's fair price."
-    );
-  }
-  if (derivedOddsCount > 0) {
-    warnings.push(
-      `${derivedOddsCount} selection${derivedOddsCount === 1 ? " uses a" : "s use"} model-estimated price (no stored price exists for that market).`
+      "Prices include the bookmaker's margin, so the expected return is slightly below the stake on any slip."
     );
   }
 
@@ -329,7 +318,7 @@ export function analyseSlip(
   } else if (selections.length === 1) {
     summary = `1 selection at ${formatOdds(totalOdds)}. Estimated hit chance ${probability}%. Add at least one more leg to make it an accumulator.`;
   } else {
-    summary = `${selections.length} selections combined at ${formatOdds(totalOdds)}. Scraypr's model puts the estimated hit chance at ${probability}% (${riskBand.toLowerCase()} risk), averaging ${averageConfidence}% confidence per leg with an average model edge of ${averageEdge > 0 ? "+" : ""}${averageEdge}%.`;
+    summary = `${selections.length} selections combined at ${formatOdds(totalOdds)}. With the bookmaker's margin removed, the estimated hit chance is ${probability}% (${riskBand.toLowerCase()} risk), averaging ${averageConfidence}% per leg. That is an estimate from live prices, not a guarantee.`;
   }
 
   return {

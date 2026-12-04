@@ -30,11 +30,17 @@ import {
   Radio,
   Send,
 } from "lucide-react";
-import { ScrayprLogo, TeamCrest } from "./ScrayprGraphics";
+import { ScrayprLogo } from "./ScrayprGraphics";
+import { TeamLogo } from "./TeamLogo";
+import { StatusChip } from "./StatusChip";
+import { useFixtures } from "@/lib/use-fixtures";
+import { recallMatch } from "@/lib/saved-snapshots";
+import { dayLabel, hasStarted, isLive, kickoffTime } from "@/lib/football/client";
+import type { Fixture } from "@/lib/football/types";
+import type { NoticeItem } from "@/lib/use-notifications";
 import { RewardsView } from "./RewardsView";
 import { TelegramCard } from "./TelegramCard";
 import { EXTERNAL_LINK_PROPS, TELEGRAM_CHANNEL_URL } from "@/lib/community";
-import { MatchData, SCRAYPR_MATCHES } from "@/lib/scraypr-data";
 
 export interface UserProfile {
   id?: number;
@@ -80,6 +86,11 @@ export function AccountView({
   user,
   predictions,
   savedMatchIds,
+  onToggleSavedMatch,
+  notices = [],
+  unreadNotices = 0,
+  onMarkNoticesRead,
+  onClearNotices,
   onDeletePrediction,
   onOpenMatch,
   onOpenSettings,
@@ -103,8 +114,14 @@ export function AccountView({
   onOpenPremium?: () => void;
   predictions: UserPredictionItem[];
   savedMatchIds: string[];
+  onToggleSavedMatch?: (matchId: string) => void;
+  /** Real alerts for matches the user follows (goals, kick-off, full-time). */
+  notices?: NoticeItem[];
+  unreadNotices?: number;
+  onMarkNoticesRead?: () => void;
+  onClearNotices?: () => void;
   onDeletePrediction: (id: number) => Promise<void>;
-  onOpenMatch: (match: MatchData) => void;
+  onOpenMatch: (match: Fixture) => void;
   onOpenSettings: () => void;
   onUpdateUser: (patch: Partial<UserProfile>) => Promise<void>;
   onLogout: () => void;
@@ -140,9 +157,11 @@ export function AccountView({
   const [editingUsername, setEditingUsername] = useState(user.username);
   const [savedNotice, setSavedNotice] = useState(false);
 
-  const savedMatchesList = SCRAYPR_MATCHES.filter((m) =>
-    savedMatchIds.includes(m.id)
-  );
+  const { byId } = useFixtures();
+  const savedMatchesList = savedMatchIds
+    .map((id) => byId(id) ?? recallMatch(id))
+    .filter((f): f is Fixture => !!f);
+  const unresolvedSaved = savedMatchIds.length - savedMatchesList.length;
 
   if (subView !== "main") {
     return (
@@ -178,41 +197,67 @@ export function AccountView({
           <div className="space-y-3">
             {predictions.length === 0 ? (
               <div className="scraypr-glass-card rounded-3xl p-6 text-center text-xs text-slate-300">
-                No predictions saved yet. Open any fixture and tap &ldquo;Analyze Match&rdquo; to lock in your pick!
+                No predictions yet. Open any upcoming match and lock in your pick — it settles by itself when the match finishes.
               </div>
             ) : (
               predictions.map((pred) => {
-                const linkedMatch = SCRAYPR_MATCHES.find(
-                  (m) => m.id === pred.matchId
-                );
+                const linkedMatch = byId(pred.matchId) ?? recallMatch(pred.matchId);
+                const started = linkedMatch ? hasStarted(linkedMatch) : false;
+                const finished = linkedMatch?.status === "finished";
+                const hs = linkedMatch?.home.score ?? 0;
+                const as = linkedMatch?.away.score ?? 0;
+                const actual = hs > as ? "HOME_WIN" : as > hs ? "AWAY_WIN" : "DRAW";
+                const outcome = finished ? (pred.pickedOutcome === actual ? "Won" : "Lost") : null;
                 return (
                   <div
                     key={pred.id}
                     className="scraypr-glass-card rounded-2xl p-4 space-y-2.5 border border-cyan-400/25"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-semibold text-cyan-300 bg-cyan-500/15 px-2.5 py-0.5 rounded-full">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="min-w-0 truncate text-[11px] font-semibold text-cyan-300 bg-cyan-500/15 px-2.5 py-0.5 rounded-full">
                         {pred.leagueName} • {pred.kickoff}
                       </span>
-                      <span className="text-[11px] font-bold text-emerald-300 bg-emerald-500/15 px-2.5 py-0.5 rounded-full">
-                        {pred.status}
-                      </span>
+                      {outcome ? (
+                        <span
+                          className={`shrink-0 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full ${
+                            outcome === "Won"
+                              ? "text-emerald-300 bg-emerald-500/15"
+                              : "text-red-300 bg-red-500/15"
+                          }`}
+                        >
+                          {outcome}
+                        </span>
+                      ) : linkedMatch && isLive(linkedMatch) ? (
+                        <StatusChip fixture={linkedMatch} />
+                      ) : (
+                        <span className="shrink-0 text-[11px] font-bold text-amber-200 bg-amber-500/15 px-2.5 py-0.5 rounded-full">
+                          {pred.status || "Pending"}
+                        </span>
+                      )}
                     </div>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h3 className="text-sm font-extrabold text-white">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <h3 className="text-sm font-extrabold text-white truncate">
                           {pred.matchTitle}
                         </h3>
                         <p className="text-xs text-purple-300 font-semibold mt-0.5">
                           {pred.pickedLabel} • Score: {pred.predictedScore}
                         </p>
+                        {linkedMatch && started && (
+                          <p className="mt-1 text-xs text-slate-300">
+                            {finished ? "Final" : "Now"}:{" "}
+                            <span className="font-bold text-white tabular-nums">
+                              {hs} - {as}
+                            </span>
+                          </p>
+                        )}
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 shrink-0">
                         {linkedMatch && (
                           <button
                             type="button"
                             onClick={() => onOpenMatch(linkedMatch)}
-                            className="px-3 py-1.5 rounded-xl bg-blue-500/20 text-cyan-200 text-xs font-bold hover:bg-blue-500/30 cursor-pointer"
+                            className="min-h-[40px] px-3 py-1.5 rounded-xl bg-blue-500/20 text-cyan-200 text-xs font-bold hover:bg-blue-500/30 cursor-pointer"
                           >
                             View
                           </button>
@@ -220,8 +265,9 @@ export function AccountView({
                         <button
                           type="button"
                           onClick={() => onDeletePrediction(pred.id)}
-                          className="p-2 rounded-xl bg-red-500/15 text-red-300 hover:bg-red-500/25 cursor-pointer"
+                          className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-500/15 text-red-300 hover:bg-red-500/25 cursor-pointer"
                           title="Delete prediction"
+                          aria-label="Delete prediction"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -237,37 +283,60 @@ export function AccountView({
         {/* SUBVIEW: SAVED MATCHES */}
         {subView === "saved" && (
           <div className="space-y-3">
-            {savedMatchesList.length === 0 ? (
+            {savedMatchIds.length === 0 ? (
               <div className="scraypr-glass-card rounded-3xl p-6 text-center text-xs text-slate-300">
-                You have no bookmarked matches yet. Tap the bookmark icon inside Match Details to save fixtures here.
+                You have no saved matches yet. Tap the bookmark on any fixture to follow it here — you&apos;ll get goal and
+                full-time alerts for the matches you save.
               </div>
             ) : (
-              savedMatchesList.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => onOpenMatch(m)}
-                  className="w-full scraypr-glass-card rounded-2xl p-4 flex items-center justify-between text-left hover:border-cyan-400/40 cursor-pointer"
-                >
-                  <div className="flex items-center gap-3">
-                    <TeamCrest code={m.homeCode} size={38} />
-                    <div>
-                      <div className="text-sm font-bold text-white">
-                        {m.homeShort} vs {m.awayShort}
+              <>
+                {savedMatchesList.map((m) => (
+                  <div key={m.id} className="flex items-stretch gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onOpenMatch(m)}
+                      className="min-w-0 flex-1 scraypr-glass-card rounded-2xl p-3.5 flex items-center justify-between gap-2 text-left hover:border-cyan-400/40 cursor-pointer"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <TeamLogo team={m.home} size={34} />
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-bold text-white">
+                            {m.home.short} vs {m.away.short}
+                          </div>
+                          <div className="truncate text-xs text-slate-400">
+                            {m.league.name} • {dayLabel(m.kickoff)} {kickoffTime(m.kickoff)}
+                          </div>
+                        </div>
                       </div>
-                      <div className="text-xs text-slate-400">
-                        {m.leagueName} • {m.kickoff}
+                      <div className="flex shrink-0 items-center gap-2">
+                        {hasStarted(m) && (
+                          <span className="text-sm font-extrabold tabular-nums text-white">
+                            {m.home.score ?? 0}-{m.away.score ?? 0}
+                          </span>
+                        )}
+                        <StatusChip fixture={m} />
+                        <ChevronRight className="h-4 w-4 text-slate-400" />
                       </div>
-                    </div>
+                    </button>
+                    {onToggleSavedMatch && (
+                      <button
+                        type="button"
+                        onClick={() => onToggleSavedMatch(m.id)}
+                        aria-label="Remove from saved matches"
+                        title="Remove from saved matches"
+                        className="flex w-11 shrink-0 items-center justify-center rounded-2xl border border-amber-300/35 bg-amber-400/15 text-amber-200 cursor-pointer"
+                      >
+                        <Bookmark className="h-4 w-4" fill="currentColor" />
+                      </button>
+                    )}
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-bold text-cyan-300">
-                      {m.homeWinProb}% Home
-                    </span>
-                    <ChevronRight className="w-4 h-4 text-slate-400" />
-                  </div>
-                </button>
-              ))
+                ))}
+                {unresolvedSaved > 0 && (
+                  <p className="px-1 text-[11px] text-slate-400">
+                    {unresolvedSaved} older saved {unresolvedSaved === 1 ? "match is" : "matches are"} no longer on the board.
+                  </p>
+                )}
+              </>
             )}
           </div>
         )}
@@ -386,36 +455,41 @@ export function AccountView({
         {/* SUBVIEW: NOTIFICATIONS */}
         {subView === "notifications" && (
           <div className="space-y-3">
-            {[
-              {
-                title: "Best Angle Alert: Man United vs Arsenal",
-                desc: "Scraypr AI confidence reached 85% (65% Home Win probability at Old Trafford).",
-                time: "14 mins ago",
-              },
-              {
-                title: "Der Klassiker Lineup & xG Update",
-                desc: "Bayern Munich projected at 72% win probability ahead of 20:45 BST kickoff.",
-                time: "1 hour ago",
-              },
-              {
-                title: "New Message in Scraypr Matchday Chat",
-                desc: "Alex_Scraypr shared a stadium photo and Arsenal prediction.",
-                time: "10:15 AM",
-              },
-            ].map((n, idx) => (
-              <div
-                key={idx}
-                className="scraypr-glass-card rounded-2xl p-4 space-y-1 border-l-4 border-l-cyan-400"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-white">{n.title}</span>
-                  <span className="text-[10px] text-cyan-300">{n.time}</span>
-                </div>
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  {n.desc}
-                </p>
+            <TelegramCard variant="banner" />
+            {notices.length === 0 ? (
+              <div className="scraypr-glass-card rounded-3xl p-6 text-center text-xs leading-relaxed text-slate-300">
+                No alerts yet. Save a match, add it to your slip or lock in a pick — goals, kick-off, half-time and full-time
+                for those matches appear here as they happen.
               </div>
-            ))}
+            ) : (
+              <>
+                <div className="flex items-center justify-between px-1 text-[11px] text-slate-400">
+                  <span>{notices.length} recent alert{notices.length === 1 ? "" : "s"}</span>
+                  <button
+                    type="button"
+                    onClick={onClearNotices}
+                    className="min-h-[40px] px-2 font-semibold text-cyan-300 cursor-pointer"
+                  >
+                    Clear all
+                  </button>
+                </div>
+                {notices.map((n) => (
+                  <div
+                    key={n.id}
+                    className="scraypr-glass-card rounded-2xl p-4 space-y-1 border-l-4 border-l-cyan-400"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-white">{n.title}</span>
+                      <span className="shrink-0 text-[10px] text-cyan-300">
+                        {new Date(n.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })}
+                      </span>
+                    </div>
+                    <p className="text-xs leading-relaxed text-slate-300">{n.body}</p>
+                    <p className="text-[10.5px] text-slate-500">{n.leagueName}</p>
+                  </div>
+                ))}
+              </>
+            )}
           </div>
         )}
 
@@ -613,9 +687,12 @@ export function AccountView({
           {
             id: "notifications",
             label: "Notifications",
-            badge: "3",
+            badge: unreadNotices > 0 ? String(unreadNotices) : null,
             icon: Bell,
-            action: () => setSubView("notifications"),
+            action: () => {
+              setSubView("notifications");
+              onMarkNoticesRead?.();
+            },
           },
           {
             id: "preferences",

@@ -48,25 +48,6 @@ const FEATURED: Record<string, { id: string; name: string; short: string; priori
   "2395": { id: "nations-league", name: "UEFA Nations League", short: "Nations Lg", priority: 26, slug: "uefa.nations" },
 };
 
-/** Competitions that have a league table (standings) on the Tables tab. */
-export const TABLE_LEAGUES: { id: string; espnId: string }[] = [
-  { id: "premier-league", espnId: "700" },
-  { id: "laliga", espnId: "740" },
-  { id: "serie-a", espnId: "730" },
-  { id: "bundesliga", espnId: "720" },
-  { id: "ligue-1", espnId: "710" },
-  { id: "npfl", espnId: "8345" },
-  { id: "championship", espnId: "3914" },
-  { id: "eredivisie", espnId: "725" },
-  { id: "primeira-liga", espnId: "715" },
-  { id: "scottish-premiership", espnId: "735" },
-  { id: "super-lig", espnId: "3946" },
-  { id: "saudi-pro-league", espnId: "21231" },
-  { id: "mls", espnId: "770" },
-  { id: "brasileirao", espnId: "630" },
-  { id: "liga-mx", espnId: "760" },
-];
-
 function slugify(value: string): string {
   return value
     .toLowerCase()

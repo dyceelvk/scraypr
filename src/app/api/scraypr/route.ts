@@ -21,7 +21,7 @@ import { adjustPoints, earnPoints, pointsFor } from "@/lib/points";
 import {
   INITIAL_CHAT_CONVERSATIONS,
   INITIAL_CHAT_MESSAGES,
-} from "@/lib/scraypr-data";
+} from "@/lib/chat-seed";
 import {
   ensureAvatarColumn,
   ensureUserCode,
@@ -36,6 +36,9 @@ let initialized = false;
  * Passwords are stored as `salt:hex(scrypt)` so raw credentials never touch the database.
  * Legacy plaintext hashes are still accepted for backwards compatibility with older seeds.
  */
+/** The old seed account's published credential — refused at login (see the login action). */
+const DEMO_ACCOUNT = { email: "user@scraypr.app", password: "scraypr2026" } as const;
+
 function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString("hex");
   const derived = crypto.scryptSync(password, salt, 64).toString("hex");
@@ -198,64 +201,10 @@ async function ensureSchemaAndSeed() {
     );
   `);
 
-  // Seed default user if empty
-  const existingUsers = await db.select().from(users).limit(1);
-  if (existingUsers.length === 0) {
-    await db.insert(users).values({
-      fullName: "Scraypr User",
-      username: "ScrayprUser",
-      email: "user@scraypr.app",
-      passwordHash: hashPassword("scraypr2026"),
-      membershipTier: "Premium Member",
-      walletPoints: 2450,
-      pushNotifications: true,
-      soundAlerts: true,
-      darkMode: true,
-      language: "English",
-    });
-  }
-
-  // Seed default predictions if empty
-  const existingPreds = await db.select().from(userPredictions).limit(1);
-  if (existingPreds.length === 0) {
-    await db.insert(userPredictions).values([
-      {
-        userId: 1,
-        matchId: "mun-ars",
-        matchTitle: "Man United vs. Arsenal",
-        leagueName: "Premier League",
-        kickoff: "16:30 BST",
-        pickedOutcome: "HOME_WIN",
-        pickedLabel: "Man United Home Win (65%)",
-        predictedScore: "2 - 1",
-        confidence: 85,
-        stakePoints: 150,
-        status: "Active Pick",
-      },
-      {
-        userId: 1,
-        matchId: "bay-bvb",
-        matchTitle: "Bayern vs. Dortmund",
-        leagueName: "Bundesliga",
-        kickoff: "20:45 BST",
-        pickedOutcome: "HOME_WIN",
-        pickedLabel: "Bayern Win (72%)",
-        predictedScore: "3 - 1",
-        confidence: 86,
-        stakePoints: 200,
-        status: "High Confidence",
-      },
-    ]);
-  }
-
-  // Seed default saved matches if empty
-  const existingSaved = await db.select().from(savedMatches).limit(1);
-  if (existingSaved.length === 0) {
-    await db.insert(savedMatches).values([
-      { userId: 1, matchId: "mun-ars" },
-      { userId: 1, matchId: "rma-bar" },
-    ]);
-  }
+  // NOTE: this used to seed a default account (user@scraypr.app, password in this
+  // public file), plus made-up predictions and saved matches attached to "user 1".
+  // None of that is created any more: the first real sign-up is user 1 and starts
+  // clean. See DEMO_ACCOUNT below for how the old credential is refused.
 
   // Seed default chat conversations & messages if empty
   const existingConvs = await db.select().from(chatConversations).limit(1);
@@ -428,6 +377,20 @@ export async function POST(req: NextRequest) {
     if (action === "login") {
       const { email, password } = body;
       const cleanEmail = String(email ?? "").trim().toLowerCase();
+
+      // The seed account that older deployments created had its password published
+      // in the (public) source. If it still exists, that exact credential must not
+      // open it — whoever wants an account signs up for their own.
+      if (cleanEmail === DEMO_ACCOUNT.email && password === DEMO_ACCOUNT.password) {
+        return NextResponse.json(
+          {
+            status: "error",
+            message: "That demo account is disabled. Please create your own account.",
+            code: "demo_disabled",
+          },
+          { status: 403 }
+        );
+      }
 
       if (!cleanEmail) {
         return NextResponse.json(

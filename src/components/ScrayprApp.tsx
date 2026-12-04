@@ -1,23 +1,13 @@
 "use client";
 
-import React, { useRef, useState, useEffect } from "react";
+import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import {
-  TrendingUp,
-  MessageCircle,
-  ChevronLeft,
   Crown,
-  Bell,
-  Search,
   Home,
   Calendar,
   MessageSquare,
-  BarChart2,
-  Trophy,
   User as UserIcon,
-  ChevronRight,
   ArrowUpRight,
-  ArrowLeft,
-  X,
   CheckCircle2,
   Ticket,
   Compass,
@@ -25,20 +15,13 @@ import {
   Bot,
   Target,
 } from "lucide-react";
-import {
-  ScrayprLogo,
-  TeamCrest,
-  LeagueBadge,
-  LeagueId,
-} from "./ScrayprGraphics";
-import {
-  MatchData,
-  SCRAYPR_MATCHES,
-  fixturesForToday,
-  SCRAYPR_LEAGUES,
-  INITIAL_CHAT_CONVERSATIONS,
-  INITIAL_CHAT_MESSAGES,
-} from "@/lib/scraypr-data";
+import { ScrayprLogo } from "./ScrayprGraphics";
+import { INITIAL_CHAT_CONVERSATIONS, INITIAL_CHAT_MESSAGES } from "@/lib/chat-seed";
+import { FixturesProvider, useFixtures } from "@/lib/use-fixtures";
+import type { Fixture } from "@/lib/football/types";
+import { bookableLeg, topOutcome } from "@/lib/football/slip";
+import { pushNotices, useNotices, markAllNoticesRead, clearNotices } from "@/lib/use-notifications";
+import { rememberMatches } from "@/lib/saved-snapshots";
 import {
   ScreenId,
   SplashScreen,
@@ -58,14 +41,14 @@ import {
   UserPredictionItem,
 } from "./AccountAndSettingsViews";
 import { AIPicksView } from "./AIPicksView";
-import { FixturesScreen } from "./FixturesScreen";
+import { FixturesScreen, type DayTab, type FixtureMode } from "./FixturesScreen";
 import { PremiumView } from "./PremiumView";
 import { usePoints, formatPoints } from "@/lib/use-points";
 import { AdminView } from "./AdminView";
 import { BookingSlipView } from "./BookingSlipView";
 import { useBookingSlip } from "@/lib/use-booking-slip";
 
-export function ScrayprApp() {
+function ScrayprAppInner() {
   // Default to "home" so the user lands directly on the rich Home Dashboard, with 1-click access to Splash/SignUp/Login & all 11 screens
   /**
    * Auth gate. `authState` starts as "checking" so we never flash the welcome /
@@ -91,36 +74,27 @@ export function ScrayprApp() {
   // Booking Slip state lives at the app level so the badge, the slip screen and
   // a match's "Add to slip" action all share one source of truth.
   const bookingSlip = useBookingSlip();
-  const [selectedMatch, setSelectedMatch] = useState<MatchData>(
-    SCRAYPR_MATCHES[0]
-  );
+  const { byId, fixtures: liveFixtures, subscribe: subscribeFixtures, activate: activateFixtures } = useFixtures();
+  /** What the desktop side panel talks about: a live top-league match, else the next one. */
+  const featuredMatch = useMemo(() => {
+    const top = liveFixtures.filter((f) => f.league.priority < 100);
+    const live = top.find((f) => f.status === "live" || f.status === "halftime");
+    if (live) return live;
+    // "scheduled" means it has not kicked off, so the earliest one is the next match.
+    return top.filter((f) => f.status === "scheduled").sort((a, b) => a.kickoff.localeCompare(b.kickoff))[0] ?? null;
+  }, [liveFixtures]);
+  const { items: notices, unread: unreadNotices } = useNotices();
+  // The match open on the details screen (kept whole, so it still opens after it leaves the board).
+  const [selectedFixture, setSelectedFixture] = useState<Fixture | null>(null);
   const [analysisInitialTab, setAnalysisInitialTab] = useState<
     "analysis" | "stats" | "odds"
   >("analysis");
 
   // Fixtures filters
-  const [fixtureDay, setFixtureDay] = useState<"today" | "tomorrow" | "week">(
-    "today"
-  );
-  const [fixtureLeagueFilter, setFixtureLeagueFilter] = useState<
-    "all" | LeagueId
-  >("all");
+  const [fixtureDay, setFixtureDay] = useState<DayTab>("today");
+  const [fixtureLeagueFilter, setFixtureLeagueFilter] = useState<string>("top");
   const [fixtureSearch, setFixtureSearch] = useState("");
-
-  // Home Search & Notification drawers
-  const [homeSearchOpen, setHomeSearchOpen] = useState(false);
-  const [homeSearchQuery, setHomeSearchQuery] = useState("");
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
-
-  // Insights expanded view state
-  const [insightsExpanded, setInsightsExpanded] = useState(false);
-
-  // Selected League in Leagues Screen
-  const [selectedLeagueId, setSelectedLeagueId] = useState<LeagueId | null>(
-    null
-  );
-
-  // Asset Transparency Modal
+  const [fixtureMode, setFixtureMode] = useState<FixtureMode>("matches");
 
   // Backend-persisted state
   const [user, setUser] = useState<UserProfile>({
@@ -139,10 +113,7 @@ export function ScrayprApp() {
   const userProfileCode = user.userCode ?? null;
 
   const [predictions, setPredictions] = useState<UserPredictionItem[]>([]);
-  const [savedMatchIds, setSavedMatchIds] = useState<string[]>([
-    "mun-ars",
-    "rma-bar",
-  ]);
+  const [savedMatchIds, setSavedMatchIds] = useState<string[]>([]);
   const [conversations, setConversations] = useState<ChatConversation[]>(
     INITIAL_CHAT_CONVERSATIONS
   );
@@ -223,6 +194,54 @@ export function ScrayprApp() {
       setToastMessage((prev) => (prev === msg ? null : prev));
     }, 3200);
   }
+
+  // ── Live fixtures ─────────────────────────────────────────────────────────
+  // Start the shared polling loop once the user is in.
+  useEffect(() => {
+    if (authState === "signed_in") activateFixtures();
+  }, [authState, activateFixtures]);
+
+  // Followed = saved, on the slip, or predicted. Alerts are only for those, so a
+  // Saturday of 60 live matches never turns into 60 toasts.
+  const followedIds = useMemo(() => {
+    const ids = new Set<string>();
+    const add = (id: string) => {
+      ids.add(id);
+      const f = byId(id);
+      if (f) ids.add(f.id);
+    };
+    savedMatchIds.forEach(add);
+    bookingSlip.legs.forEach((l) => add(l.matchId));
+    predictions.forEach((p) => add(p.matchId));
+    return ids;
+  }, [savedMatchIds, bookingSlip.legs, predictions, byId]);
+
+  const onFixtureNotices = useEffectEvent((incoming: Parameters<Parameters<typeof subscribeFixtures>[0]>[0]) => {
+    const mine = incoming.filter((n) => followedIds.has(n.fixtureId));
+    if (!mine.length) return;
+    pushNotices(mine);
+    showToast(mine.slice(0, 2).map((n) => `${n.title}: ${n.body}`).join("  ·  "));
+    // Outside the app window, use the browser's own notification when the user allowed it.
+    if (
+      user.pushNotifications &&
+      typeof Notification !== "undefined" &&
+      Notification.permission === "granted" &&
+      document.visibilityState === "hidden"
+    ) {
+      for (const n of mine.slice(0, 3)) {
+        new Notification(`${n.title} · ${n.leagueName}`, { body: n.body, tag: n.id });
+      }
+    }
+  });
+  useEffect(() => subscribeFixtures((incoming) => onFixtureNotices(incoming)), [subscribeFixtures]);
+
+  // Keep the last-seen copy of every saved match on this device, so a saved match
+  // still opens after it leaves the board.
+  useEffect(() => {
+    if (!savedMatchIds.length) return;
+    const saved = new Set(savedMatchIds);
+    rememberMatches(liveFixtures.filter((f) => saved.has(f.id) || (!!f.sportyId && saved.has(f.sportyId))));
+  }, [liveFixtures, savedMatchIds]);
 
   // A screen change must start at the top — without this the Fixtures heading
   // stayed hidden under the previous screen's scroll offset.
@@ -436,6 +455,13 @@ export function ScrayprApp() {
 
   async function handleUpdateUser(patch: Partial<UserProfile>) {
     setUser((prev) => ({ ...prev, ...patch }));
+    if (patch.pushNotifications === true) {
+      // Real alerts: goals / kick-offs / full-time for matches you follow, while Scraypr is open.
+      if (typeof Notification !== "undefined" && Notification.permission === "default") {
+        void Notification.requestPermission();
+      }
+      showToast("Alerts on. Goals for saved matches show while Scraypr is open — join our Telegram channel for updates any time.");
+    }
     try {
       const res = await fetch("/api/scraypr", {
         method: "POST",
@@ -452,10 +478,10 @@ export function ScrayprApp() {
   }
 
   function openMatchAnalysis(
-    match: MatchData,
+    match: Fixture,
     tab: "analysis" | "stats" | "odds" = "analysis"
   ) {
-    setSelectedMatch(match);
+    setSelectedFixture(match);
     setAnalysisInitialTab(tab);
     setActiveScreen("analysis");
     void awardPoints("ai_analysis", "AI analysis read");
@@ -476,44 +502,6 @@ export function ScrayprApp() {
     (sum, c) => sum + (c.unreadCount || 0),
     0
   );
-
-  // Filtered matches for Home search
-  const homeSearchResults = homeSearchQuery.trim()
-    ? SCRAYPR_MATCHES.filter(
-        (m) =>
-          m.homeTeam.toLowerCase().includes(homeSearchQuery.toLowerCase()) ||
-          m.awayTeam.toLowerCase().includes(homeSearchQuery.toLowerCase()) ||
-          m.leagueName.toLowerCase().includes(homeSearchQuery.toLowerCase())
-      )
-    : [];
-
-  // Filtered matches for Fixtures screen
-  const filteredFixtures = SCRAYPR_MATCHES.filter((m) => {
-    const matchesDay = m.dayBucket === fixtureDay;
-    const matchesLeague =
-      fixtureLeagueFilter === "all" || m.leagueId === fixtureLeagueFilter;
-    const matchesQuery =
-      !fixtureSearch.trim() ||
-      m.homeTeam.toLowerCase().includes(fixtureSearch.toLowerCase()) ||
-      m.awayTeam.toLowerCase().includes(fixtureSearch.toLowerCase()) ||
-      m.leagueName.toLowerCase().includes(fixtureSearch.toLowerCase());
-    return matchesDay && matchesLeague && matchesQuery;
-  });
-
-  const allScreenShortcuts: { id: ScreenId; label: string }[] = [
-    { id: "splash", label: "Welcome / Splash" },
-    { id: "signup", label: "Sign Up" },
-    { id: "login", label: "Log In" },
-    { id: "home", label: "Home Dashboard" },
-    { id: "analysis", label: "Match Details" },
-    { id: "fixtures", label: "Fixtures" },
-    { id: "chat", label: "Chat (Core)" },
-    { id: "insights", label: "Insights" },
-    { id: "leagues", label: "Leagues" },
-    { id: "booking", label: "Booking Slip" },
-    { id: "account", label: "My Account" },
-    { id: "settings", label: "Settings" },
-  ];
 
   return (
     <div className="h-[100dvh] w-full bg-[#03071A] text-slate-100 flex flex-col overflow-hidden">
@@ -765,421 +753,60 @@ export function ScrayprApp() {
             <AIPicksView showToast={showToast} onNavigate={setActiveScreen} />
           )}
 
-          {authState === "signed_in" && activeScreen === "home" && (
-            <div className="flex flex-col pb-24 px-4 pt-4 space-y-4">
-              {/* Top App Bar: Scraypr Logo + Notification & Search Icons */}
-              <div className="flex items-center justify-between">
-                <ScrayprLogo size={34} showWordmark wordmarkSize="md" />
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setNotificationsOpen(!notificationsOpen);
-                      setHomeSearchOpen(false);
-                    }}
-                    className="relative w-9 h-9 rounded-xl scraypr-glass-pill flex items-center justify-center text-slate-200 hover:text-white cursor-pointer"
-                    aria-label="Notifications"
-                  >
-                    <Bell className="w-4 h-4" />
-                    <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_6px_#22d3ee]" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setHomeSearchOpen(!homeSearchOpen);
-                      setNotificationsOpen(false);
-                    }}
-                    className="w-9 h-9 rounded-xl scraypr-glass-pill flex items-center justify-center text-slate-200 hover:text-white cursor-pointer"
-                    aria-label="Search matches"
-                  >
-                    <Search className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Collapsible Search Drawer on Home */}
-              {homeSearchOpen && (
-                <div className="scraypr-glass-card rounded-2xl p-3 space-y-2.5 border border-cyan-400/40">
-                  <div className="flex items-center gap-2 px-3 py-2 rounded-xl scraypr-input">
-                    <Search className="w-4 h-4 text-cyan-400" />
-                    <input
-                      type="text"
-                      placeholder="Search teams or leagues (e.g. Arsenal, Bayern)..."
-                      value={homeSearchQuery}
-                      onChange={(e) => setHomeSearchQuery(e.target.value)}
-                      className="w-full bg-transparent text-xs text-white placeholder:text-slate-400 focus:outline-none"
-                      autoFocus
-                    />
-                    {homeSearchQuery && (
-                      <button
-                        type="button"
-                        onClick={() => setHomeSearchQuery("")}
-                        className="text-slate-400 hover:text-white cursor-pointer"
-                      >
-                        <X className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                  {homeSearchQuery.trim() && (
-                    <div className="space-y-1.5 max-h-44 overflow-y-auto">
-                      {homeSearchResults.length === 0 ? (
-                        <p className="text-xs text-slate-400 text-center py-2">
-                          No matching fixtures found.
-                        </p>
-                      ) : (
-                        homeSearchResults.map((m) => (
-                          <button
-                            key={m.id}
-                            type="button"
-                            onClick={() => {
-                              setSelectedMatch(m);
-                              setHomeSearchOpen(false);
-                            }}
-                            className="w-full p-2 rounded-xl bg-[#0D142E] hover:bg-[#152046] flex items-center justify-between text-xs cursor-pointer"
-                          >
-                            <span className="font-bold text-white">
-                              {m.homeShort} vs {m.awayShort}
-                            </span>
-                            <span className="text-cyan-300 font-semibold">
-                              {m.homeWinProb}% Home • {m.kickoff}
-                            </span>
-                          </button>
-                        ))
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Collapsible Notifications Drawer on Home */}
-              {notificationsOpen && (
-                <div className="scraypr-glass-card rounded-2xl p-3.5 space-y-2 border border-purple-400/40">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-white">
-                      Live Prediction Alerts
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setNotificationsOpen(false)}
-                      className="text-slate-400 hover:text-white cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-[#0D142E] text-xs space-y-0.5">
-                    <div className="font-bold text-cyan-300">
-                      Man United vs. Arsenal (85% Confidence)
-                    </div>
-                    <p className="text-slate-300 text-[11px]">
-                      Best Angle triggered: 65% Home Win probability at Old Trafford.
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {/* Section Header: Today's Predictions + BEST ANGLE pill */}
-              <div className="flex items-center justify-between pt-1">
-                <h1 className="text-lg font-extrabold text-white tracking-tight">
-                  Today&apos;s Predictions
-                </h1>
-                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-[11px] font-extrabold bg-gradient-to-r from-cyan-500 to-purple-500 text-white shadow-[0_0_14px_rgba(34,211,238,0.4)]">
-                  {selectedMatch.bestAngleTag}
-                </span>
-              </div>
-
-              {/* Featured Match Card (Matches Reference Screenshot) */}
-              <div className="scraypr-glass-card rounded-3xl p-4 sm:p-5 space-y-4 relative overflow-hidden border border-cyan-400/30">
-                <div className="pointer-events-none absolute -top-16 left-1/2 -translate-x-1/2 w-64 h-32 bg-cyan-500/15 blur-2xl" />
-
-                {/* League & Teams Header */}
-                <div className="text-center">
-                  <span className="text-xs font-semibold text-slate-300">
-                    {selectedMatch.leagueName}
-                  </span>
-                </div>
-
-                <div className="flex items-center justify-between gap-2">
-                  <TeamCrest code={selectedMatch.homeCode} size={50} />
-                  <div className="text-center flex-1">
-                    <h2 className="text-base sm:text-lg font-extrabold text-white leading-tight">
-                      {selectedMatch.homeShort} vs. {selectedMatch.awayShort}
-                    </h2>
-                    <p className="mt-1 text-xs text-slate-300 font-medium">
-                      {selectedMatch.venue} • {selectedMatch.kickoff}
-                    </p>
-                  </div>
-                  <TeamCrest code={selectedMatch.awayCode} size={50} />
-                </div>
-
-                {/* 3 Probability Boxes: 65% HOME WIN | 20% RISK PICK | 15% VALUE PLAY */}
-                <div className="grid grid-cols-3 gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => openMatchAnalysis(selectedMatch, "analysis")}
-                    className="p-3 rounded-2xl bg-gradient-to-b from-cyan-500/30 to-blue-600/20 border border-cyan-400/50 text-center shadow-[0_0_16px_rgba(34,211,238,0.2)] hover:brightness-110 transition-all cursor-pointer"
-                  >
-                    <div className="text-2xl font-extrabold text-white">
-                      {selectedMatch.homeWinProb}%
-                    </div>
-                    <div className="mt-0.5 text-[10px] font-extrabold uppercase tracking-wider text-cyan-200">
-                      HOME WIN
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => openMatchAnalysis(selectedMatch, "analysis")}
-                    className="p-3 rounded-2xl bg-[#151F42]/90 border border-blue-400/25 text-center hover:border-cyan-400/40 transition-all cursor-pointer"
-                  >
-                    <div className="text-2xl font-extrabold text-white">
-                      {selectedMatch.drawProb}%
-                    </div>
-                    <div className="mt-0.5 text-[10px] font-extrabold uppercase tracking-wider text-slate-300">
-                      RISK PICK
-                    </div>
-                    <div className="text-[9px] text-indigo-300">Draw</div>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => openMatchAnalysis(selectedMatch, "analysis")}
-                    className="p-3 rounded-2xl bg-[#1A1B46]/90 border border-purple-400/25 text-center hover:border-purple-400/50 transition-all cursor-pointer"
-                  >
-                    <div className="text-2xl font-extrabold text-white">
-                      {selectedMatch.awayWinProb}%
-                    </div>
-                    <div className="mt-0.5 text-[10px] font-extrabold uppercase tracking-wider text-purple-200">
-                      VALUE PLAY
-                    </div>
-                    <div className="text-[9px] text-purple-300">Away Win</div>
-                  </button>
-                </div>
-
-                {/* Confidence Indicator & Progress Bar */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-slate-200 tracking-wide">
-                      CONFIDENCE:{" "}
-                      <span className="text-cyan-300">
-                        {selectedMatch.confidenceLevel}
-                      </span>
-                    </span>
-                    <span className="font-extrabold text-white">
-                      {selectedMatch.confidencePercent}%
-                    </span>
-                  </div>
-                  <div className="w-full h-2.5 rounded-full bg-[#0D142E] p-0.5 overflow-hidden border border-white/10">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-500 shadow-[0_0_12px_rgba(34,211,238,0.6)] transition-all duration-500"
-                      style={{ width: `${selectedMatch.confidencePercent}%` }}
-                    />
-                  </div>
-                </div>
-
-                {/* Primary & Secondary Action Buttons: Analyze Match & Stats */}
-                <div className="space-y-2.5 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => openMatchAnalysis(selectedMatch, "analysis")}
-                    className="w-full py-3 rounded-2xl font-bold text-sm text-white scraypr-btn-gradient transition-all active:scale-[0.99] cursor-pointer"
-                  >
-                    Analyze Match
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openMatchAnalysis(selectedMatch, "stats")}
-                    className="w-full py-2.5 rounded-2xl font-bold text-xs text-slate-200 bg-[#151F42]/90 hover:bg-[#1C2954] border border-blue-400/25 transition-all cursor-pointer"
-                  >
-                    Stats
-                  </button>
-                </div>
-              </div>
-
-              {/* EXPLORE — keeps every screen reachable now that the developer
-                  screen-switcher is gone. */}
-              <div className="grid grid-cols-4 gap-2">
-                {[
-                  { id: "fixtures" as const, label: "Fixtures", icon: Calendar },
-                  { id: "insights" as const, label: "Insights", icon: TrendingUp },
-                  { id: "leagues" as const, label: "Leagues", icon: Trophy },
-                  { id: "chat" as const, label: "Chat", icon: MessageCircle },
-                ].map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setActiveScreen(item.id)}
-                    className="flex flex-col items-center gap-1.5 py-2.5 rounded-2xl bg-[#0F1734]/90 border border-white/10 hover:border-cyan-400/45 transition-all cursor-pointer"
-                  >
-                    <item.icon className="w-4 h-4 text-cyan-300" />
-                    <span className="text-[10px] font-bold text-slate-200">
-                      {item.label}
-                    </span>
-                  </button>
-                ))}
-              </div>
-
-              {/* BOOKING SLIP ENTRY POINT — discoverable from Home */}
-              <button
-                type="button"
-                onClick={() => setActiveScreen("booking")}
-                className="w-full p-3.5 rounded-2xl flex items-center justify-between gap-3 text-left bg-gradient-to-r from-[#0B1533] via-[#101B44] to-[#1A1140] border border-cyan-400/35 hover:border-cyan-400/60 transition-all cursor-pointer shadow-[0_8px_24px_rgba(34,211,238,0.12)]"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500/30 to-purple-600/30 border border-cyan-400/40 flex items-center justify-center shrink-0">
-                    <Ticket className="w-5 h-5 text-cyan-200" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-xs font-extrabold text-white flex items-center gap-1.5">
-                      Booking Slip
-                      {bookingSlip.legs.length > 0 && (
-                        <span className="px-1.5 py-0.5 rounded-md bg-cyan-500/25 border border-cyan-400/40 text-[9px] font-bold text-cyan-200">
-                          {bookingSlip.legs.length} leg{bookingSlip.legs.length === 1 ? "" : "s"}
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-[10px] text-slate-300 truncate">
-                      {bookingSlip.legs.length > 0
-                        ? `Combined ${bookingSlip.analysis.totalOdds.toFixed(2)} — tap to finish your slip`
-                        : "Build a multi-match slip from Scraypr's predictions"}
-                    </div>
-                  </div>
-                </div>
-                <ChevronRight className="w-4 h-4 text-cyan-300 shrink-0" />
-              </button>
-
-              {/* Next Matches Section (Matches Reference Screenshot) */}
-              <div className="space-y-2.5 pt-1">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-base font-extrabold text-white">
-                    Next Matches
-                  </h2>
-                  <button
-                    type="button"
-                    onClick={() => setActiveScreen("fixtures")}
-                    className="text-xs font-semibold text-slate-300 hover:text-cyan-300 flex items-center gap-0.5 cursor-pointer"
-                  >
-                    <span>See All</span>
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2.5">
-                  {[
-                    SCRAYPR_MATCHES.find((m) => m.id === "bay-bvb")!,
-                    SCRAYPR_MATCHES.find((m) => m.id === "rma-bar")!,
-                  ].map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setSelectedMatch(m)}
-                      className={`p-3 rounded-2xl scraypr-glass-card flex items-center justify-between gap-1.5 text-left transition-all cursor-pointer ${
-                        selectedMatch.id === m.id
-                          ? "border-cyan-400/60"
-                          : "hover:border-cyan-400/35"
-                      }`}
-                    >
-                      <TeamCrest code={m.homeCode} size={34} />
-                      <div className="min-w-0 flex-1 text-center">
-                        <div className="text-xs font-extrabold text-white truncate">
-                          {m.homeShort}
-                        </div>
-                        <div className="text-[11px] font-bold text-cyan-300">
-                          {m.homeWinProb}% Win
-                        </div>
-                      </div>
-                      <TeamCrest code={m.awayCode} size={30} />
-                    </button>
-                  ))}
-                </div>
-
-                {/* Additional Today's Upcoming Matches Strip */}
-                <div className="grid grid-cols-2 gap-2.5">
-                  {[
-                    SCRAYPR_MATCHES.find((m) => m.id === "che-liv")!,
-                    SCRAYPR_MATCHES.find((m) => m.id === "mci-tot")!,
-                  ].map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setSelectedMatch(m)}
-                      className={`p-3 rounded-2xl scraypr-glass-card flex items-center justify-between gap-1.5 text-left transition-all cursor-pointer ${
-                        selectedMatch.id === m.id
-                          ? "border-cyan-400/60"
-                          : "hover:border-cyan-400/35"
-                      }`}
-                    >
-                      <TeamCrest code={m.homeCode} size={34} />
-                      <div className="min-w-0 flex-1 text-center">
-                        <div className="text-xs font-extrabold text-white truncate">
-                          {m.homeShort}
-                        </div>
-                        <div className="text-[11px] font-bold text-cyan-300">
-                          {m.homeWinProb}% Win
-                        </div>
-                      </div>
-                      <TeamCrest code={m.awayCode} size={30} />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* SCREEN E: MATCH ANALYSIS */}
-          {authState === "signed_in" && activeScreen === "analysis" && (
+          {/* SCREEN E: MATCH DETAILS — live */}
+          {authState === "signed_in" && activeScreen === "analysis" && selectedFixture && (
             <MatchAnalysisView
-              match={selectedMatch}
+              key={selectedFixture.id}
+              fixture={selectedFixture}
               initialTab={analysisInitialTab}
-              isSaved={savedMatchIds.includes(selectedMatch.id)}
+              isSaved={savedMatchIds.includes(selectedFixture.id) || (!!selectedFixture.sportyId && savedMatchIds.includes(selectedFixture.sportyId))}
               onToggleSave={handleToggleSaveMatch}
-              onSelectMatch={(m) => setSelectedMatch(m)}
               onSubmitPrediction={handleSubmitPrediction}
-              onBackHome={() => setActiveScreen("aipicks")}
-              slipMarket={bookingSlip.marketForMatch(selectedMatch.id)}
-              onToggleSlipMarket={(market) =>
-                bookingSlip.toggleMarket(selectedMatch.id, market)
-              }
+              onBackHome={() => setActiveScreen("fixtures")}
+              slipMarket={bookingSlip.marketForMatch(selectedFixture.sportyId ?? selectedFixture.id)}
+              onToggleSlipMarket={(market) => {
+                const leg = bookableLeg(byId(selectedFixture.id) ?? selectedFixture, market);
+                if (!leg) {
+                  showToast("That price isn't available right now.");
+                  return;
+                }
+                bookingSlip.selectLiveMarket(leg, market);
+              }}
               slipLegCount={bookingSlip.legs.length}
               onOpenSlip={() => setActiveScreen("booking")}
               showToast={showToast}
             />
           )}
 
-          {/* SCREEN F: FIXTURES */}
+          {/* SCREEN F: FIXTURES — live */}
           {authState === "signed_in" && activeScreen === "fixtures" && (
             <FixturesScreen
-              matches={fixturesForToday()}
-              leagues={SCRAYPR_LEAGUES.map((l) => ({ id: l.id, name: l.name }))}
               day={fixtureDay}
               onDayChange={setFixtureDay}
               search={fixtureSearch}
               onSearchChange={setFixtureSearch}
               leagueFilter={fixtureLeagueFilter}
-              onLeagueFilterChange={(id) =>
-                setFixtureLeagueFilter(id as Parameters<typeof setFixtureLeagueFilter>[0])
-              }
-              onOpenMatch={(m) => openMatchAnalysis(m, "analysis")}
-              onReset={() => {
-                setFixtureLeagueFilter("all");
-                setFixtureSearch("");
-              }}
+              onLeagueFilterChange={setFixtureLeagueFilter}
+              mode={fixtureMode}
+              onModeChange={setFixtureMode}
+              onOpenMatch={(f) => openMatchAnalysis(f, "analysis")}
               savedIds={savedMatchIds}
               slipMatchIds={bookingSlip.legs.map((l) => l.matchId)}
-              onSaveMatch={(m) => void handleToggleSaveMatch(m.id)}
-              onAddToSlip={(m) => {
-                // The model's strongest outcome for this match goes on the slip.
-                const best =
-                  m.homeWinProb >= m.drawProb && m.homeWinProb >= m.awayWinProb
-                    ? "HOME_WIN"
-                    : m.awayWinProb >= m.drawProb
-                    ? "AWAY_WIN"
-                    : "DRAW";
-                const existing = bookingSlip.marketForMatch(m.id);
-                bookingSlip.toggleMarket(m.id, existing ?? best);
+              onSaveMatch={(f) => void handleToggleSaveMatch(f.id)}
+              onAddToSlip={(f) => {
+                // The market's most-likely 1X2 outcome goes on the slip, at the bookmaker's real price.
+                const existing = bookingSlip.marketForMatch(f.sportyId ?? f.id);
+                const market = existing ?? topOutcome(f);
+                const leg = market ? bookableLeg(f, market) : null;
+                if (!leg || !market) {
+                  showToast("This match has no bookable price right now.");
+                  return;
+                }
+                bookingSlip.selectLiveMarket(leg, market);
                 showToast(
                   existing
-                    ? `Removed ${m.homeShort} vs ${m.awayShort} from your slip`
-                    : `${m.homeShort} ${best === "DRAW" ? "draw" : best === "HOME_WIN" ? "win" : "away win"} added to your slip`
+                    ? `Removed ${f.home.short} v ${f.away.short} from your slip`
+                    : `${leg.marketLabel} @ ${leg.odds.toFixed(2)} added to your slip`
                 );
               }}
             />
@@ -1188,346 +815,6 @@ export function ScrayprApp() {
           {/* ADMIN: operator's own stream servers */}
           {authState === "signed_in" && activeScreen === "admin" && (
             <AdminView onBack={() => setActiveScreen("account")} />
-          )}
-
-          {/* SCREEN G: INSIGHTS */}
-          {authState === "signed_in" && activeScreen === "insights" && (
-            <div className="flex flex-col pb-24 px-4 pt-4 space-y-4">
-              <div className="flex items-center justify-between">
-                <h1 className="text-2xl font-extrabold text-white tracking-tight">
-                  Insights
-                </h1>
-                <span className="text-[10px] font-semibold text-cyan-300 bg-cyan-500/15 border border-cyan-400/25 px-2.5 py-1 rounded-full">
-                  Benchmark Model Data
-                </span>
-              </div>
-
-              {/* Card 1: Top Picks This Week — 78% Success Rate + Trend Chart (Matches Reference Screenshot) */}
-              <div className="scraypr-glass-card rounded-3xl p-5 flex items-center justify-between gap-4 border border-cyan-400/30">
-                <div className="space-y-1">
-                  <p className="text-sm font-bold text-slate-200">
-                    Top Picks
-                    <span className="block text-white font-extrabold text-base">
-                      This Week
-                    </span>
-                  </p>
-                  <p className="pt-2 text-sm font-semibold text-slate-200">
-                    <span className="text-xl font-extrabold text-cyan-300">
-                      78%
-                    </span>{" "}
-                    Success Rate
-                  </p>
-                </div>
-
-                {/* Upward Glowing Line & Bar Graph matching Reference Screenshot */}
-                <div className="w-36 h-24 shrink-0">
-                  <svg viewBox="0 0 140 90" className="w-full h-full">
-                    {/* Background subtle bars */}
-                    <rect
-                      x="18"
-                      y="52"
-                      width="14"
-                      height="30"
-                      rx="3"
-                      fill="rgba(56,189,248,0.18)"
-                    />
-                    <rect
-                      x="42"
-                      y="44"
-                      width="14"
-                      height="38"
-                      rx="3"
-                      fill="rgba(56,189,248,0.22)"
-                    />
-                    <rect
-                      x="66"
-                      y="36"
-                      width="14"
-                      height="46"
-                      rx="3"
-                      fill="rgba(56,189,248,0.28)"
-                    />
-                    <rect
-                      x="90"
-                      y="24"
-                      width="14"
-                      height="58"
-                      rx="3"
-                      fill="rgba(56,189,248,0.34)"
-                    />
-                    <rect
-                      x="114"
-                      y="14"
-                      width="14"
-                      height="68"
-                      rx="3"
-                      fill="rgba(34,211,238,0.45)"
-                    />
-                    {/* Glowing Upward Arrow Line */}
-                    <path
-                      d="M16 64 L48 44 L74 52 L118 16"
-                      stroke="#22D3EE"
-                      strokeWidth="5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      fill="none"
-                    />
-                    <path
-                      d="M104 14 H120 V30"
-                      stroke="#22D3EE"
-                      strokeWidth="5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      fill="none"
-                    />
-                  </svg>
-                </div>
-              </div>
-
-              {/* Card 2: Most Predicted Team — Man United (Matches Reference Screenshot) */}
-              <button
-                type="button"
-                onClick={() => openMatchAnalysis(SCRAYPR_MATCHES[0], "analysis")}
-                className="w-full scraypr-glass-card rounded-3xl p-5 flex items-center justify-between text-left hover:border-cyan-400/50 transition-all cursor-pointer"
-              >
-                <div>
-                  <span className="text-xs font-semibold text-slate-300">
-                    Most Predicted Team
-                  </span>
-                  <h2 className="mt-1 text-xl font-extrabold text-white">
-                    Man United
-                  </h2>
-                  <span className="mt-1 inline-block text-[11px] font-semibold text-cyan-300">
-                    65% Home Win Projection vs Arsenal →
-                  </span>
-                </div>
-                <TeamCrest code="MUN" size={56} />
-              </button>
-
-              {/* Card 3: Trending League — Premier League (Matches Reference Screenshot) */}
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedLeagueId("premier-league");
-                  setActiveScreen("leagues");
-                }}
-                className="w-full scraypr-glass-card rounded-3xl p-5 flex items-center justify-between text-left hover:border-purple-400/50 transition-all cursor-pointer"
-              >
-                <div>
-                  <span className="text-xs font-semibold text-slate-300">
-                    Trending League
-                  </span>
-                  <h2 className="mt-1 text-xl font-extrabold text-white">
-                    Premier League
-                  </h2>
-                  <span className="mt-1 inline-block text-[11px] font-semibold text-purple-300">
-                    3 High-Confidence Matches Today →
-                  </span>
-                </div>
-                <LeagueBadge leagueId="premier-league" size={56} />
-              </button>
-
-              {/* Expandable View More Analytics Section */}
-              <button
-                type="button"
-                onClick={() => setInsightsExpanded(!insightsExpanded)}
-                className="w-full py-3.5 rounded-2xl bg-[#121B3A] hover:bg-[#18244D] border border-blue-400/25 text-xs font-bold text-slate-200 flex items-center justify-center gap-2 transition-all cursor-pointer"
-              >
-                <span>
-                  {insightsExpanded
-                    ? "Hide Detailed Trend Breakdown ↑"
-                    : "View More →"}
-                </span>
-              </button>
-
-              {insightsExpanded && (
-                <div className="space-y-4 pt-1">
-                  {/* Historical Model Performance Visualization */}
-                  <div className="scraypr-glass-card rounded-3xl p-5 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-sm font-bold text-white">
-                        Historical Model Accuracy (6-Week Benchmark)
-                      </h3>
-                      <span className="text-[10px] text-slate-400">
-                        Reference Dataset
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-6 gap-2 items-end h-28 pt-4">
-                      {[
-                        { wk: "W1", pct: 71 },
-                        { wk: "W2", pct: 74 },
-                        { wk: "W3", pct: 69 },
-                        { wk: "W4", pct: 76 },
-                        { wk: "W5", pct: 80 },
-                        { wk: "W6", pct: 78 },
-                      ].map((bar) => (
-                        <div
-                          key={bar.wk}
-                          className="flex flex-col items-center gap-1.5 h-full justify-end"
-                        >
-                          <span className="text-[10px] font-bold text-cyan-300">
-                            {bar.pct}%
-                          </span>
-                          <div
-                            className="w-full rounded-t-lg bg-gradient-to-t from-blue-600 to-cyan-400"
-                            style={{ height: `${bar.pct}%` }}
-                          />
-                          <span className="text-[10px] text-slate-400">
-                            {bar.wk}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Prediction Outcome Distribution */}
-                  <div className="scraypr-glass-card rounded-3xl p-5 space-y-3">
-                    <h3 className="text-sm font-bold text-white">
-                      Prediction Outcome Distribution
-                    </h3>
-                    <div className="space-y-2 text-xs">
-                      <div className="flex justify-between">
-                        <span className="text-slate-300">
-                          Home Win Favorites
-                        </span>
-                        <span className="font-bold text-cyan-300">58%</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-slate-300">
-                          Risk Pick (Draw Angles)
-                        </span>
-                        <span className="font-bold text-indigo-300">24%</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-slate-300">
-                          Value Play (Away Upsets)
-                        </span>
-                        <span className="font-bold text-purple-300">18%</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* SCREEN H: LEAGUES */}
-          {authState === "signed_in" && activeScreen === "leagues" && (
-            <div className="flex flex-col pb-24 px-4 pt-4 space-y-4">
-              {selectedLeagueId ? (
-                /* League Detail Sub-Screen */
-                (() => {
-                  const league =
-                    SCRAYPR_LEAGUES.find((l) => l.id === selectedLeagueId) ||
-                    SCRAYPR_LEAGUES[0];
-                  const leagueMatches = SCRAYPR_MATCHES.filter(
-                    (m) => m.leagueId === league.id
-                  );
-
-                  return (
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedLeagueId(null)}
-                          className="w-10 h-10 rounded-xl scraypr-glass-pill flex items-center justify-center text-slate-200 hover:text-white cursor-pointer"
-                        >
-                          <ArrowLeft className="w-5 h-5" />
-                        </button>
-                        <h1 className="text-lg font-extrabold text-white">
-                          {league.name}
-                        </h1>
-                        <div className="w-10" />
-                      </div>
-
-                      <div className="scraypr-glass-card rounded-3xl p-5 flex items-center gap-4 border border-cyan-400/30">
-                        <LeagueBadge leagueId={league.id} size={58} />
-                        <div>
-                          <div className="text-xs font-semibold text-cyan-300">
-                            {league.country}
-                          </div>
-                          <h2 className="text-xl font-extrabold text-white">
-                            {league.name}
-                          </h2>
-                          <p className="mt-1 text-xs text-slate-300 leading-relaxed">
-                            {league.description}
-                          </p>
-                        </div>
-                      </div>
-
-                      <h3 className="text-sm font-bold text-white pt-1">
-                        Featured {league.name} Fixtures
-                      </h3>
-
-                      {leagueMatches.length === 0 ? (
-                        <div className="scraypr-glass-card rounded-2xl p-5 text-xs text-slate-300">
-                          Next round fixtures for {league.name} are being calibrated. Explore all active matches in Fixtures.
-                        </div>
-                      ) : (
-                        <div className="space-y-2.5">
-                          {leagueMatches.map((m) => (
-                            <button
-                              key={m.id}
-                              type="button"
-                              onClick={() => openMatchAnalysis(m, "analysis")}
-                              className="w-full p-4 rounded-2xl scraypr-glass-card hover:border-cyan-400/50 flex items-center justify-between text-left cursor-pointer"
-                            >
-                              <div className="flex items-center gap-3">
-                                <TeamCrest code={m.homeCode} size={38} />
-                                <div>
-                                  <div className="text-sm font-extrabold text-white">
-                                    {m.homeShort} vs {m.awayShort}
-                                  </div>
-                                  <div className="text-xs text-slate-400">
-                                    {m.venue} • {m.kickoff}
-                                  </div>
-                                </div>
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <span className="px-2.5 py-1 rounded-full bg-cyan-500/20 text-cyan-200 text-xs font-bold">
-                                  {m.homeWinProb}% Home
-                                </span>
-                                <ChevronRight className="w-4 h-4 text-slate-400" />
-                              </div>
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })()
-              ) : (
-                /* Main Leagues Directory (Matches Reference Screenshot) */
-                <>
-                  <h1 className="text-2xl font-extrabold text-white tracking-tight">
-                    Leagues
-                  </h1>
-                  <div className="space-y-2.5">
-                    {SCRAYPR_LEAGUES.map((lg) => (
-                      <button
-                        key={lg.id}
-                        type="button"
-                        onClick={() => setSelectedLeagueId(lg.id)}
-                        className="w-full px-4 py-3.5 rounded-2xl scraypr-glass-card hover:border-cyan-400/45 flex items-center justify-between transition-all cursor-pointer group"
-                      >
-                        <div className="flex items-center gap-3.5">
-                          <LeagueBadge leagueId={lg.id} size={42} />
-                          <div className="text-left">
-                            <div className="text-sm font-extrabold text-white">
-                              {lg.name}
-                            </div>
-                            <div className="text-[11px] text-slate-400">
-                              {lg.country} • {lg.modelAccuracyLabel}
-                            </div>
-                          </div>
-                        </div>
-                        <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-cyan-300 transition-colors" />
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
           )}
 
           {/* SCREEN M: EXPLORE — news reader + world club directory */}
@@ -1666,6 +953,11 @@ export function ScrayprApp() {
               user={{ ...user, membershipTier: planLabel }}
               predictions={predictions}
               savedMatchIds={savedMatchIds}
+              onToggleSavedMatch={(id) => void handleToggleSaveMatch(id)}
+              notices={notices}
+              unreadNotices={unreadNotices}
+              onMarkNoticesRead={markAllNoticesRead}
+              onClearNotices={clearNotices}
               onDeletePrediction={handleDeletePrediction}
               onOpenMatch={(m) => openMatchAnalysis(m, "analysis")}
               onOpenSettings={() => setActiveScreen("settings")}
@@ -1747,7 +1039,6 @@ export function ScrayprApp() {
                       key={nav.id}
                       type="button"
                       onClick={() => {
-                        if (nav.id === "booking") setSelectedLeagueId(null);
                         if (nav.id === "booking") setSlipMode("slip");
                         setNavNonce((n) => n + 1);
                         setActiveScreen(nav.id);
@@ -1826,10 +1117,16 @@ export function ScrayprApp() {
 
             <button
               type="button"
-              onClick={() => openMatchAnalysis(selectedMatch, "analysis")}
+              onClick={() =>
+                featuredMatch ? openMatchAnalysis(featuredMatch, "analysis") : setActiveScreen("fixtures")
+              }
               className="w-full py-2.5 rounded-xl text-xs font-bold text-white scraypr-btn-gradient flex items-center justify-center gap-1 cursor-pointer"
             >
-              <span>Analyze {selectedMatch.homeShort}</span>
+              <span>
+                {featuredMatch
+                  ? `${featuredMatch.status === "live" ? "Live: " : "Next: "}${featuredMatch.home.short} v ${featuredMatch.away.short}`
+                  : "Open fixtures"}
+              </span>
               <ArrowUpRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -1847,8 +1144,10 @@ export function ScrayprApp() {
             </div>
             <p className="text-xs text-slate-300 leading-relaxed">
               Join predictors discussing{" "}
-              <strong className="text-white">Man United vs. Arsenal</strong> and
-              share stadium photos & picks in real time.
+              <strong className="text-white">
+                {featuredMatch ? `${featuredMatch.home.short} vs. ${featuredMatch.away.short}` : "today's matches"}
+              </strong>{" "}
+              and share picks in real time.
             </p>
             <button
               type="button"
@@ -1881,5 +1180,14 @@ export function ScrayprApp() {
       </main>
 
     </div>
+  );
+}
+
+/** The app, with one live-fixtures loop shared by every screen. */
+export function ScrayprApp() {
+  return (
+    <FixturesProvider>
+      <ScrayprAppInner />
+    </FixturesProvider>
   );
 }

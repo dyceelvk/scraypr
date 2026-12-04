@@ -47,8 +47,8 @@ export const MARKET_BY_ID: Record<SelectionMarketId, MarketDefinition> =
   }, {} as Record<SelectionMarketId, MarketDefinition>);
 
 /**
- * The subset of `MatchData` the pricing engine needs. Keeping this structural
- * (rather than importing the full MatchData type) lets both client and server
+ * The subset of a fixture the pricing engine needs. Keeping this structural
+ * (rather than importing the full Fixture type) lets both client and server
  * price a selection from either the real match object or a persisted snapshot.
  */
 export interface PriceableMatch {
@@ -65,6 +65,9 @@ export interface PriceableMatch {
     awayDecimal: string;
     over25Decimal: string;
     bttsYesDecimal: string;
+    /** Real bookmaker prices for the complementary outcomes. Empty = not offered. */
+    under25Decimal?: string;
+    bttsNoDecimal?: string;
   };
 }
 
@@ -98,15 +101,18 @@ export function toOdds(value: string | number | null | undefined): number {
   return round(parsed, 2);
 }
 
+function clampPercent(value: number | null | undefined): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return 0;
+  return Math.min(100, Math.max(0, value));
+}
+
 /**
  * Offers for every market Scraypr can price for a match.
  *
- * IMPORTANT: the existing match data only carries prices for the 4 outcomes the
- * model was benchmarked on (1, X, 2, Over 2.5, BTTS Yes). The complementary
- * outcomes (Under 2.5, BTTS No) have no stored price, so we DERIVE them from the
- * model probability with a bookmaker-standard margin. Derived prices are flagged
- * with `isDerived` so the UI can label them as model-estimated rather than
- * sourced, exactly as required (no fabricated "verified" odds).
+ * Every price here is a real bookmaker price from the live feed. A market the
+ * bookmaker is not offering is simply `available: false` — Scraypr never derives
+ * or invents a price to fill the gap. `isDerived` is kept (always false) so older
+ * saved slips and shared links that carry the flag still read correctly.
  */
 export function marketOffersForMatch(
   match: PriceableMatch
@@ -122,62 +128,28 @@ export function marketOffersForMatch(
   const overProb = clampPercent(match.stats?.over25Prob);
   const bttsProb = clampPercent(match.stats?.bttsProb);
 
-  const stored: Record<string, { price: number; prob: number }> = {
+  const priced: Record<SelectionMarketId, { price: number; prob: number }> = {
     HOME_WIN: { price: toOdds(match.odds?.homeDecimal), prob: clampPercent(match.homeWinProb) },
     DRAW: { price: toOdds(match.odds?.drawDecimal), prob: clampPercent(match.drawProb) },
     AWAY_WIN: { price: toOdds(match.odds?.awayDecimal), prob: clampPercent(match.awayWinProb) },
     OVER_2_5: { price: toOdds(match.odds?.over25Decimal), prob: overProb },
+    UNDER_2_5: { price: toOdds(match.odds?.under25Decimal), prob: overProb > 0 ? clampPercent(100 - overProb) : 0 },
     BTTS_YES: { price: toOdds(match.odds?.bttsYesDecimal), prob: bttsProb },
+    BTTS_NO: { price: toOdds(match.odds?.bttsNoDecimal), prob: bttsProb > 0 ? clampPercent(100 - bttsProb) : 0 },
   };
 
   return SELECTION_MARKETS.map((def) => {
-    if (stored[def.id]) {
-      const { price, prob } = stored[def.id];
-      return {
-        market: def.id,
-        label: def.label,
-        short: def.short,
-        odds: price,
-        modelPercent: prob,
-        isDerived: false,
-        available: price > 1 && prob > 0,
-      };
-    }
-
-    // Complementary outcome: derive a price from the model probability.
-    const complementProb =
-      def.id === "UNDER_2_5" ? 100 - overProb : 100 - bttsProb;
-    const prob = clampPercent(complementProb);
-    const derived = derivePriceFromProbability(prob);
+    const { price, prob } = priced[def.id];
     return {
       market: def.id,
       label: def.label,
       short: def.short,
-      odds: derived,
+      odds: price,
       modelPercent: prob,
-      isDerived: true,
-      available: derived > 1 && prob > 0,
+      isDerived: false,
+      available: price > 1 && prob > 0,
     };
   });
-}
-
-/**
- * Turn a model probability into a decimal price with a standard margin applied,
- * mirroring how a sportsbook converts a fair probability into an offered price.
- */
-export function derivePriceFromProbability(probability: number): number {
-  const prob = clampPercent(probability);
-  if (prob <= 0) return 0;
-  const fair = 100 / prob;
-  return round(fair * (1 - BOOKMAKER_MARGIN), 2);
-}
-
-/** House margin applied to derived prices, expressed as a fraction of the fair price. */
-export const BOOKMAKER_MARGIN = 0.05;
-
-function clampPercent(value: number | null | undefined): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) return 0;
-  return Math.min(100, Math.max(0, value));
 }
 
 /**

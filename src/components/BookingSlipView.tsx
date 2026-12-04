@@ -23,8 +23,13 @@ import {
   RotateCcw,
   Gauge,
 } from "lucide-react";
-import { ScrayprLogo, TeamCrest } from "./ScrayprGraphics";
-import { SCRAYPR_MATCHES, MatchData } from "@/lib/scraypr-data";
+import { ScrayprLogo } from "./ScrayprGraphics";
+import { TeamLogo } from "./TeamLogo";
+import { useFixtures } from "@/lib/use-fixtures";
+import type { Fixture } from "@/lib/football/types";
+import { bookableLeg } from "@/lib/football/slip";
+import { dayLabel, kickoffTime } from "@/lib/football/client";
+import { toPriceable } from "@/lib/match-registry";
 import {
   MARKET_BY_ID,
   SELECTION_MARKETS,
@@ -34,7 +39,7 @@ import {
   marketOffersForMatch,
   riskBandClasses,
 } from "@/lib/booking-slip";
-import { analyseSelection, SlipAnalysis } from "@/lib/booking-analysis";
+import { SlipAnalysis } from "@/lib/booking-analysis";
 import {
   BookingSlipController,
   LiveLegMeta,
@@ -55,7 +60,7 @@ export function BookingSlipView({
   /** @deprecated the Slip has no back button any more; kept for call-site compatibility. */
   onBack?: () => void;
   onOpenFixtures: () => void;
-  onOpenMatch: (match: MatchData) => void;
+  onOpenMatch: (match: Fixture) => void;
   showToast: (message: string) => void;
 }) {
   const [tab, setTab] = useState<SlipTab>("builder");
@@ -107,40 +112,48 @@ export function BookingSlipView({
 
   const shownAnalysis = serverAnalysis ?? analysis;
 
-  const leagues = useMemo(() => {
-    const seen = new Map<string, string>();
-    SCRAYPR_MATCHES.forEach((m) => seen.set(m.leagueId, m.leagueName));
-    return Array.from(seen.entries());
-  }, []);
-
-  const visibleMatches = useMemo(
+  // Everything you can actually book right now, straight from the live board.
+  const { fixtures: boardFixtures } = useFixtures();
+  const bookable = useMemo(
     () =>
-      leagueFilter === "all"
-        ? SCRAYPR_MATCHES
-        : SCRAYPR_MATCHES.filter((m) => m.leagueId === leagueFilter),
-    [leagueFilter]
+      boardFixtures
+        .filter((f) => f.bookable && f.prices && f.forecast)
+        .sort((a, b) => a.kickoff.localeCompare(b.kickoff)),
+    [boardFixtures]
   );
 
-  /** Matches the model rates most highly — a starting point, not a guarantee. */
+  const leagues = useMemo(() => {
+    const seen = new Map<string, { name: string; priority: number }>();
+    bookable.forEach((f) => seen.set(f.league.id, { name: f.league.name, priority: f.league.priority }));
+    return Array.from(seen.entries())
+      .sort((a, b) => a[1].priority - b[1].priority || a[1].name.localeCompare(b[1].name))
+      .map(([id, v]) => [id, v.name] as [string, string]);
+  }, [bookable]);
+
+  const visibleMatches = useMemo(
+    () => (leagueFilter === "all" ? bookable : bookable.filter((f) => f.league.id === leagueFilter)),
+    [bookable, leagueFilter]
+  );
+
+  /** The clearest favourites on the board — a starting point, not a guarantee. */
   const modelPicks = useMemo(
     () =>
-      SCRAYPR_MATCHES.map((match) => {
-        const best = SELECTION_MARKETS.map((def) => ({
-          def,
-          priced: analyseSelection({ matchId: match.id, market: def.id }),
-        }))
-          .filter((entry) => entry.priced)
-          .sort(
-            (a, b) =>
-              (b.priced?.confidencePercent ?? 0) -
-              (a.priced?.confidencePercent ?? 0)
-          )[0];
-        return best ? { match, selection: best.priced! } : null;
-      })
-        .filter((x): x is { match: MatchData; selection: NonNullable<ReturnType<typeof analyseSelection>> } => x !== null)
-        .sort((a, b) => b.selection.confidencePercent - a.selection.confidencePercent)
+      bookable
+        .map((f) => {
+          const fc = f.forecast!;
+          const best =
+            fc.home >= fc.draw && fc.home >= fc.away
+              ? { market: "HOME_WIN" as SelectionMarketId, pct: fc.home }
+              : fc.away >= fc.draw
+              ? { market: "AWAY_WIN" as SelectionMarketId, pct: fc.away }
+              : { market: "DRAW" as SelectionMarketId, pct: fc.draw };
+          const leg = bookableLeg(f, best.market);
+          return leg && leg.odds >= 1.2 ? { fixture: f, leg, market: best.market, pct: best.pct } : null;
+        })
+        .filter((x): x is NonNullable<typeof x> => x !== null)
+        .sort((a, b) => b.pct - a.pct)
         .slice(0, 3),
-    []
+    [bookable]
   );
 
   const legMatchIds = new Set(legs.map((l) => l.matchId));
@@ -391,30 +404,38 @@ export function BookingSlipView({
               <div className="flex items-center gap-1.5">
                 <Gauge className="w-3.5 h-3.5 text-cyan-400" />
                 <h2 className="text-xs font-extrabold text-white">
-                  Highest model probability
+                  Clearest favourites on the board
                 </h2>
               </div>
               <div className="space-y-2">
-                {modelPicks.map(({ match, selection }) => (
+                {modelPicks.length === 0 && (
+                  <p className="text-[11px] text-slate-400">
+                    No priced matches on the board right now — check back closer to kick-off.
+                  </p>
+                )}
+                {modelPicks.map(({ fixture: f, leg, market, pct }) => (
                   <button
-                    key={match.id}
+                    key={f.id}
                     type="button"
-                    onClick={() => toggleMarket(match.id, selection.market)}
+                    onClick={() => {
+                      selectLiveMarket(leg, market);
+                      showToast(`${leg.marketLabel} added — ${formatOdds(leg.odds)}`);
+                    }}
                     className="w-full p-3 rounded-2xl scraypr-glass-card flex items-center justify-between gap-2 text-left hover:border-cyan-400/50 cursor-pointer"
                   >
                     <div className="flex items-center gap-2 min-w-0">
-                      <TeamCrest code={match.homeCode} size={28} />
+                      <TeamLogo team={f.home} size={28} />
                       <div className="min-w-0">
                         <div className="text-xs font-bold text-white truncate">
-                          {match.homeTeam} vs {match.awayTeam}
+                          {f.home.short} vs {f.away.short}
                         </div>
                         <div className="text-[10px] text-cyan-300">
-                          {selection.marketLabel} • {selection.confidencePercent}% model
+                          {leg.marketLabel} • {pct}% implied
                         </div>
                       </div>
                     </div>
                     <span className="text-sm font-extrabold text-white shrink-0">
-                      {formatOdds(selection.odds)}
+                      {formatOdds(leg.odds)}
                     </span>
                   </button>
                 ))}
@@ -453,10 +474,34 @@ export function BookingSlipView({
 
           {/* Match list with market chips */}
           <div className="space-y-2.5">
-            {visibleMatches.map((match) => {
-              const activeLeg = legs.find((l) => l.matchId === match.id);
-              const offers = marketOffersForMatch(match);
+            {visibleMatches.length === 0 && (
+              <div className="scraypr-glass-card rounded-2xl p-5 text-center text-xs text-slate-300">
+                No bookable matches right now. Prices open a day or two before kick-off.
+              </div>
+            )}
+            {visibleMatches.slice(0, 40).map((match) => {
+              const slipKey = match.sportyId ?? match.id;
+              const activeLeg = legs.find((l) => l.matchId === slipKey);
+              const priceable = toPriceable(match);
+              const offers = priceable ? marketOffersForMatch(priceable) : [];
               const expanded = expandedMatchId === match.id || !!activeLeg;
+              const chip = (offer: (typeof offers)[number]) => (
+                <MarketChip
+                  key={offer.market}
+                  label={MARKET_BY_ID[offer.market].short}
+                  odds={offer.odds}
+                  available={offer.available}
+                  selected={activeLeg?.market === offer.market}
+                  onClick={() => {
+                    const leg = bookableLeg(match, offer.market);
+                    if (!leg) {
+                      showToast("That price isn't available right now.");
+                      return;
+                    }
+                    selectLiveMarket(leg, offer.market);
+                  }}
+                />
+              );
               return (
                 <div
                   key={match.id}
@@ -468,22 +513,21 @@ export function BookingSlipView({
                 >
                   <button
                     type="button"
-                    onClick={() =>
-                      setExpandedMatchId(expandedMatchId === match.id ? null : match.id)
-                    }
-                    className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
+                    onClick={() => setExpandedMatchId(expandedMatchId === match.id ? null : match.id)}
+                    aria-expanded={expanded}
+                    className="w-full min-h-[44px] flex items-center justify-between gap-2 text-left cursor-pointer"
                   >
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <TeamCrest code={match.homeCode} size={24} />
+                      <TeamLogo team={match.home} size={24} />
                       <div className="min-w-0">
                         <div className="text-[10px] font-bold text-cyan-300 uppercase tracking-wider truncate">
-                          {match.leagueName} • {match.kickoff}
+                          {match.league.name} • {dayLabel(match.kickoff)} {kickoffTime(match.kickoff)}
                         </div>
                         <div className="text-xs font-extrabold text-white truncate">
-                          {match.homeShort} vs {match.awayShort}
+                          {match.home.short} vs {match.away.short}
                         </div>
                       </div>
-                      <TeamCrest code={match.awayCode} size={24} />
+                      <TeamLogo team={match.away} size={24} />
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       {activeLeg && (
@@ -492,9 +536,7 @@ export function BookingSlipView({
                         </span>
                       )}
                       <ChevronRight
-                        className={`w-3.5 h-3.5 text-slate-400 transition-transform ${
-                          expanded ? "rotate-90" : ""
-                        }`}
+                        className={`w-3.5 h-3.5 text-slate-400 transition-transform ${expanded ? "rotate-90" : ""}`}
                       />
                     </div>
                   </button>
@@ -502,62 +544,32 @@ export function BookingSlipView({
                   {expanded && (
                     <>
                       <div className="grid grid-cols-3 gap-1.5">
-                        {offers
-                          .filter((o) => MARKET_BY_ID[o.market]?.group === "1X2")
-                          .map((offer) => (
-                            <MarketChip
-                              key={offer.market}
-                              label={MARKET_BY_ID[offer.market].short}
-                              odds={offer.odds}
-                              available={offer.available}
-                              selected={activeLeg?.market === offer.market}
-                              onClick={() => toggleMarket(match.id, offer.market)}
-                            />
-                          ))}
+                        {offers.filter((o) => MARKET_BY_ID[o.market]?.group === "1X2").map(chip)}
                       </div>
                       <div className="grid grid-cols-2 gap-1.5">
-                        {offers
-                          .filter((o) => MARKET_BY_ID[o.market]?.group === "Goals")
-                          .map((offer) => (
-                            <MarketChip
-                              key={offer.market}
-                              label={MARKET_BY_ID[offer.market].short}
-                              odds={offer.odds}
-                              available={offer.available}
-                              selected={activeLeg?.market === offer.market}
-                              derived={offer.isDerived}
-                              onClick={() => toggleMarket(match.id, offer.market)}
-                            />
-                          ))}
+                        {offers.filter((o) => MARKET_BY_ID[o.market]?.group === "Goals").map(chip)}
                       </div>
                       <div className="grid grid-cols-2 gap-1.5">
-                        {offers
-                          .filter((o) => MARKET_BY_ID[o.market]?.group === "Both Teams")
-                          .map((offer) => (
-                            <MarketChip
-                              key={offer.market}
-                              label={MARKET_BY_ID[offer.market].short}
-                              odds={offer.odds}
-                              available={offer.available}
-                              selected={activeLeg?.market === offer.market}
-                              derived={offer.isDerived}
-                              onClick={() => toggleMarket(match.id, offer.market)}
-                            />
-                          ))}
+                        {offers.filter((o) => MARKET_BY_ID[o.market]?.group === "Both Teams").map(chip)}
                       </div>
                       <button
                         type="button"
                         onClick={() => onOpenMatch(match)}
-                        className="w-full text-[10px] font-semibold text-slate-400 hover:text-cyan-300 flex items-center justify-center gap-1 cursor-pointer pt-0.5"
+                        className="w-full min-h-[40px] text-[11px] font-semibold text-slate-400 hover:text-cyan-300 flex items-center justify-center gap-1 cursor-pointer"
                       >
                         <Info className="w-3 h-3" />
-                        Full match analysis
+                        Full match details
                       </button>
                     </>
                   )}
                 </div>
               );
             })}
+            {visibleMatches.length > 40 && (
+              <p className="text-center text-[11px] text-slate-500">
+                Showing the first 40 — pick a league above to narrow it down.
+              </p>
+            )}
           </div>
 
           {/* Slip summary */}
