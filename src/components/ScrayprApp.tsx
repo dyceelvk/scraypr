@@ -19,9 +19,11 @@ import { ScrayprLogo } from "./ScrayprGraphics";
 import { INITIAL_CHAT_CONVERSATIONS, INITIAL_CHAT_MESSAGES } from "@/lib/chat-seed";
 import { FixturesProvider, useFixtures } from "@/lib/use-fixtures";
 import type { Fixture } from "@/lib/football/types";
+import { kickoffTime } from "@/lib/football/client";
 import { bookableLeg, topOutcome } from "@/lib/football/slip";
 import { pushNotices, useNotices, markAllNoticesRead, clearNotices } from "@/lib/use-notifications";
 import { rememberMatches } from "@/lib/saved-snapshots";
+import { PICK_STAKE_POINTS } from "@/lib/predictions";
 import {
   ScreenId,
   SplashScreen,
@@ -376,7 +378,7 @@ function ScrayprAppInner() {
         body: JSON.stringify({
           action: "submit_prediction",
           ...payload,
-          stakePoints: 150,
+          stakePoints: PICK_STAKE_POINTS,
         }),
       });
       const data = await res.json();
@@ -524,7 +526,7 @@ function ScrayprAppInner() {
                 type="button"
                 onClick={() => setActiveScreen("account")}
                 aria-label={`${livePoints.toLocaleString()} points — open account`}
-                className="flex items-center gap-1 h-9 pl-2 pr-2 rounded-full bg-[#12213F] border border-amber-300/40 text-[12.5px] font-bold text-amber-200 cursor-pointer hover:border-amber-300/70 shrink-0"
+                className="flex items-center gap-1 h-10 pl-2.5 pr-2.5 rounded-full bg-[#12213F] border border-amber-300/40 text-[12.5px] font-bold text-amber-200 cursor-pointer hover:border-amber-300/70 shrink-0"
               >
                 <Coins className="w-3.5 h-3.5 text-amber-300" />
                 {formatPoints(livePoints)}
@@ -536,14 +538,15 @@ function ScrayprAppInner() {
               <button
                 type="button"
                 onClick={() => setActiveScreen("premium")}
-                className={`flex items-center gap-1 h-9 pl-1.5 pr-2.5 rounded-full border text-[12.5px] font-semibold cursor-pointer shrink-0 ${
+                className={`flex items-center gap-1 h-10 pl-2 pr-2.5 rounded-full border text-[12.5px] font-semibold cursor-pointer shrink-0 ${
                   isPremium
                     ? "bg-emerald-500/15 border-emerald-400/45 text-emerald-200"
                     : "bg-[#0C1633] border-[#22305A] text-slate-200 hover:text-white"
                 }`}
               >
                 <Crown className="w-3.5 h-3.5" />
-                {isPremium ? "Premium" : "Upgrade"}
+                <span className="hidden min-[360px]:inline">{isPremium ? "Premium" : "Upgrade"}</span>
+                <span className="sr-only min-[360px]:hidden">{isPremium ? "Premium" : "Upgrade"}</span>
               </button>
             )}
 
@@ -551,12 +554,12 @@ function ScrayprAppInner() {
               <button
                 type="button"
                 onClick={() => setActiveScreen("account")}
-                className="shrink-0 min-w-0 flex items-center gap-1.5 h-9 pl-1 pr-2.5 rounded-full bg-[#0C1633] border border-[#22305A] cursor-pointer"
+                className="shrink-0 min-w-0 flex items-center gap-1.5 h-10 pl-1.5 pr-2.5 rounded-full bg-[#0C1633] border border-[#22305A] cursor-pointer"
               >
                 <span className="w-[26px] h-[26px] rounded-full bg-[linear-gradient(135deg,#22D3EE,#3B82F6)] flex items-center justify-center text-[11px] font-extrabold text-[#04101F] shrink-0">
                   {signedInIdentity.charAt(0).toUpperCase()}
                 </span>
-                <span className="text-[12.5px] font-semibold text-slate-200 max-w-[88px] truncate">
+                <span className="text-[12.5px] font-semibold text-slate-200 max-w-[64px] min-[360px]:max-w-[88px] truncate">
                   {signedInIdentity}
                 </span>
               </button>
@@ -597,12 +600,27 @@ function ScrayprAppInner() {
               className="w-full h-56 object-cover"
             />
             <div className="p-3 bg-[#090E26]/95 border-t border-white/10 flex items-center justify-between text-xs">
-              <span className="font-bold text-cyan-300">
-                Featured: Man United vs. Arsenal
+              <span className="min-w-0 truncate font-bold text-cyan-300">
+                {featuredMatch
+                  ? `${featuredMatch.status === "scheduled" ? "Next" : "Live"}: ${featuredMatch.home.short} v ${featuredMatch.away.short}`
+                  : "Live fixtures, updated by the minute"}
               </span>
-              <span className="px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-200 font-bold">
-                65% Home Win
-              </span>
+              {featuredMatch && (
+                <span className="shrink-0 px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-200 font-bold tabular-nums">
+                  {featuredMatch.status !== "scheduled"
+                    ? `${featuredMatch.home.score ?? 0}-${featuredMatch.away.score ?? 0} · ${featuredMatch.clock}`
+                    : featuredMatch.forecast
+                    ? (() => {
+                        const fc = featuredMatch.forecast;
+                        return fc.home >= fc.draw && fc.home >= fc.away
+                          ? `${fc.home}% ${featuredMatch.home.abbr}`
+                          : fc.away >= fc.draw
+                          ? `${fc.away}% ${featuredMatch.away.abbr}`
+                          : `${fc.draw}% draw`;
+                      })()
+                    : kickoffTime(featuredMatch.kickoff)}
+                </span>
+              )}
             </div>
           </div>
 

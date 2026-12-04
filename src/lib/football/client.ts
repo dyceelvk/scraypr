@@ -127,3 +127,17 @@ export function agoText(ms: number | null, nowMs: number): string {
   const m = Math.round(s / 60);
   return m < 60 ? `${m} min ago` : `${Math.round(m / 60)} h ago`;
 }
+
+/** "2026-03-01" → "1 Mar 2026" (a calendar date, not a moment — no timezone shift). */
+export function plainDate(isoDate: string): string {
+  const t = Date.parse(`${isoDate.slice(0, 10)}T00:00:00Z`);
+  if (!Number.isFinite(t)) return isoDate;
+  return new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}
+
+/** "2026-11-29" → "29 Nov". */
+export function plainDayMonth(isoDate: string): string {
+  const t = Date.parse(`${isoDate.slice(0, 10)}T00:00:00Z`);
+  if (!Number.isFinite(t)) return isoDate;
+  return new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+}

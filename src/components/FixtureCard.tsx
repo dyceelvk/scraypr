@@ -13,7 +13,8 @@
  */
 
 import React from "react";
-import { Bookmark, ChevronRight, Goal, Plus } from "lucide-react";
+import { Bookmark, ChevronRight, Plus } from "lucide-react";
+import { BallIcon } from "./BallIcon";
 import type { Fixture, FixtureEvent } from "@/lib/football/types";
 import { countdown, dayLabel, hasStarted, kickoffTime } from "@/lib/football/client";
 import { StatusChip } from "./StatusChip";
@@ -22,7 +23,7 @@ import { TeamLogo } from "./TeamLogo";
 function EventMark({ kind }: { kind: FixtureEvent["kind"] }) {
   if (kind === "yellow") return <span aria-label="Yellow card" className="inline-block h-3 w-2 rounded-[2px] bg-yellow-400" />;
   if (kind === "red") return <span aria-label="Red card" className="inline-block h-3 w-2 rounded-[2px] bg-red-500" />;
-  return <Goal aria-label={kind === "own-goal" ? "Own goal" : "Goal"} className="h-3.5 w-3.5 text-emerald-300" />;
+  return <BallIcon className="h-3.5 w-3.5 text-emerald-300" />;
 }
 
 function TeamRow({

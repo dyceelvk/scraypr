@@ -19,7 +19,6 @@ import {
   Bookmark,
   CheckCircle2,
   ExternalLink,
-  Goal,
   Lightbulb,
   Loader2,
   ShieldAlert,
@@ -36,13 +35,17 @@ import {
   isLive,
   kickoffTime,
   longDayLabel,
+  plainDate,
+  plainDayMonth,
 } from "@/lib/football/client";
 import { useFixtures } from "@/lib/use-fixtures";
 import { StatusChip } from "./StatusChip";
+import { BallIcon } from "./BallIcon";
 import { TeamLogo } from "./TeamLogo";
 import { StreamPlayer } from "./StreamPlayer";
 import { SelectionMarketId, formatOdds, SELECTION_MARKETS } from "@/lib/booking-slip";
 import { priceFor } from "@/lib/football/slip";
+import { PICK_STAKE_POINTS } from "@/lib/predictions";
 
 type Tab = "analysis" | "stats" | "odds";
 type DetailResult = { status: "ready"; detail: FixtureDetail } | { status: "error"; message: string };
@@ -137,7 +140,7 @@ function EventLine({ e, f }: { e: FixtureEvent; f: Fixture }) {
       ) : e.kind === "red" ? (
         <span className="h-3.5 w-2.5 shrink-0 rounded-[2px] bg-red-500" aria-hidden />
       ) : (
-        <Goal className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden />
+        <BallIcon className="h-4 w-4 shrink-0 text-emerald-300" />
       )}
       <span className="min-w-0 truncate text-slate-100">
         <span className="font-semibold">{e.player || team}</span>
@@ -150,7 +153,7 @@ function EventLine({ e, f }: { e: FixtureEvent; f: Fixture }) {
 function FormGameRow({ g }: { g: FormGame }) {
   return (
     <li className="flex items-center justify-between gap-2 rounded-xl bg-[#0D142E]/80 px-3 py-2 text-[12px]">
-      <span className="w-[72px] shrink-0 text-slate-400 tabular-nums">{g.date.slice(5).replace("-", "/")}</span>
+      <span className="w-[56px] shrink-0 text-slate-400 tabular-nums">{plainDayMonth(g.date)}</span>
       <span className="min-w-0 flex-1 truncate text-slate-200">
         {g.atHome ? "vs" : "@"} {g.opponent}
       </span>
@@ -335,6 +338,14 @@ export function MatchAnalysisView({
   const circumference = 2 * Math.PI * radius;
   const homeArc = fc ? (fc.home / 100) * circumference : 0;
   const drawArc = fc ? (fc.draw / 100) * circumference : 0;
+  const awayArc = fc ? (fc.away / 100) * circumference : 0;
+  const lead = fc
+    ? fc.home >= fc.draw && fc.home >= fc.away
+      ? { pct: fc.home, label: `${f.home.abbr} win` }
+      : fc.away >= fc.draw
+      ? { pct: fc.away, label: `${f.away.abbr} win` }
+      : { pct: fc.draw, label: "Draw" }
+    : null;
 
   const addable = SELECTION_MARKETS.map((def) => ({ def, odds: priceFor(f, def.id) })).filter(
     (o): o is { def: (typeof SELECTION_MARKETS)[number]; odds: number } => o.odds !== null
@@ -569,12 +580,13 @@ export function MatchAnalysisView({
                 <div className="relative flex h-28 w-28 shrink-0 items-center justify-center">
                   <svg className="h-28 w-28 -rotate-90" viewBox="0 0 100 100" role="img" aria-label={`${f.home.short} ${fc.home}%, draw ${fc.draw}%, ${f.away.short} ${fc.away}%`}>
                     <circle cx="50" cy="50" r={radius} stroke="#1E293B" strokeWidth="10" fill="transparent" />
-                    <circle cx="50" cy="50" r={radius} stroke="#818CF8" strokeWidth="10" strokeDasharray={`${homeArc + drawArc} ${circumference}`} strokeLinecap="round" fill="transparent" />
-                    <circle cx="50" cy="50" r={radius} stroke="#22D3EE" strokeWidth="10" strokeDasharray={`${homeArc} ${circumference}`} strokeLinecap="round" fill="transparent" />
+                    <circle cx="50" cy="50" r={radius} stroke="#22D3EE" strokeWidth="10" strokeDasharray={`${homeArc} ${circumference}`} strokeDashoffset={0} fill="transparent" />
+                    <circle cx="50" cy="50" r={radius} stroke="#818CF8" strokeWidth="10" strokeDasharray={`${drawArc} ${circumference}`} strokeDashoffset={-homeArc} fill="transparent" />
+                    <circle cx="50" cy="50" r={radius} stroke="#C084FC" strokeWidth="10" strokeDasharray={`${awayArc} ${circumference}`} strokeDashoffset={-(homeArc + drawArc)} fill="transparent" />
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                    <span className="text-xl font-extrabold leading-none text-white">{fc.home}%</span>
-                    <span className="mt-1 text-[10px] font-semibold text-cyan-300">{f.home.abbr} win</span>
+                    <span className="text-xl font-extrabold leading-none text-white">{lead?.pct}%</span>
+                    <span className="mt-1 text-[10px] font-semibold text-cyan-300">{lead?.label}</span>
                   </div>
                 </div>
                 <div className="flex-1 space-y-2.5">
@@ -726,6 +738,9 @@ export function MatchAnalysisView({
                     {submitting ? "Saving Pick..." : "Save to My Predictions"}
                   </button>
                 </div>
+                <p className="mt-2 text-[11px] leading-snug text-slate-400">
+                  Saving a pick uses <strong className="text-slate-200">{PICK_STAKE_POINTS} points</strong> from your balance.
+                </p>
                 {scoreError && <p className="mt-2 text-[11.5px] text-red-300">{scoreError}</p>}
                 {submittedNotice && (
                   <div className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-500/15 p-2.5 text-xs text-emerald-200">
@@ -807,7 +822,7 @@ export function MatchAnalysisView({
               <ul className="space-y-2">
                 {detail.h2h.meetings.map((m, i) => (
                   <li key={i} className="flex items-center justify-between gap-2 rounded-xl bg-[#0D142E]/80 px-3 py-2 text-xs">
-                    <span className="w-[72px] shrink-0 text-slate-400 tabular-nums">{m.date.slice(2).replace(/-/g, "/")}</span>
+                    <span className="w-[84px] shrink-0 text-slate-400 tabular-nums">{plainDate(m.date)}</span>
                     <span className="min-w-0 flex-1 truncate text-center text-slate-200">
                       {m.home} <span className="font-bold text-white">{m.score}</span> {m.away}
                     </span>
@@ -969,17 +984,27 @@ export function MatchAnalysisView({
                 <div className="grid grid-cols-3 gap-2.5">
                   {(
                     [
-                      ["HOME (1)", f.prices.home, fc?.home, "border-cyan-400/40 bg-cyan-500/15 text-cyan-200", "text-cyan-300"],
-                      ["DRAW (X)", f.prices.draw, fc?.draw, "border-blue-400/20 bg-[#101836] text-slate-300", "text-indigo-300"],
-                      ["AWAY (2)", f.prices.away, fc?.away, "border-purple-400/20 bg-[#101836] text-slate-300", "text-purple-300"],
+                      ["HOME (1)", f.prices.home, fc?.home, "text-cyan-300"],
+                      ["DRAW (X)", f.prices.draw, fc?.draw, "text-indigo-300"],
+                      ["AWAY (2)", f.prices.away, fc?.away, "text-purple-300"],
                     ] as const
-                  ).map(([label, odds, pct, box, tint]) => (
-                    <div key={label} className={`rounded-2xl border p-3.5 text-center ${box}`}>
-                      <div className="text-[11px] font-semibold">{label}</div>
-                      <div className="mt-1 text-xl font-extrabold text-white">{odds ? formatOdds(odds) : "–"}</div>
-                      <div className={`mt-1 text-[10px] ${tint}`}>{pct !== undefined ? `Implied: ${pct}%` : ""}</div>
-                    </div>
-                  ))}
+                  ).map(([label, odds, pct, tint]) => {
+                    // The favourite (shortest price) is the highlighted tile.
+                    const shortest = Math.min(...[f.prices!.home, f.prices!.draw, f.prices!.away].filter((v): v is number => !!v));
+                    const fav = !!odds && odds === shortest;
+                    return (
+                      <div
+                        key={label}
+                        className={`rounded-2xl border p-3.5 text-center ${
+                          fav ? "border-cyan-400/40 bg-cyan-500/15 text-cyan-200" : "border-blue-400/20 bg-[#101836] text-slate-300"
+                        }`}
+                      >
+                        <div className="text-[11px] font-semibold">{label}</div>
+                        <div className="mt-1 text-xl font-extrabold text-white">{odds ? formatOdds(odds) : "–"}</div>
+                        <div className={`mt-1 text-[10px] ${tint}`}>{pct !== undefined ? `Implied: ${pct}%` : ""}</div>
+                      </div>
+                    );
+                  })}
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-2.5">
                   {(

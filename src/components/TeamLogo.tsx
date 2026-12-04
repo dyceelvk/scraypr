@@ -5,9 +5,36 @@ import { teamLogoUrl } from "@/lib/football/crest";
 import type { FixtureTeam } from "@/lib/football/types";
 
 /**
- * A club crest from the data feed. When there is no crest (or it fails to load)
- * the club's three-letter code is shown on a plain badge — an honest placeholder,
- * never a drawn imitation of someone's real crest.
+ * Clubs the feed has no dark-mode crest for. Remembered on the device so the missing
+ * variant is requested at most once, ever.
+ */
+const NO_DARK_KEY = "scraypr.noDarkCrests.v1";
+const NO_DARK = new Set<string>(
+  (() => {
+    try {
+      return typeof window === "undefined" ? [] : (JSON.parse(window.localStorage.getItem(NO_DARK_KEY) ?? "[]") as string[]);
+    } catch {
+      return [];
+    }
+  })()
+);
+
+function rememberNoDark(path: string): void {
+  if (NO_DARK.has(path)) return;
+  NO_DARK.add(path);
+  try {
+    window.localStorage.setItem(NO_DARK_KEY, JSON.stringify([...NO_DARK].slice(-400)));
+  } catch {
+    /* storage unavailable — it is only a request-saving hint */
+  }
+}
+
+/**
+ * A club crest from the data feed, on a dark UI:
+ *   1. the dark-mode crest (white/light where the regular one would vanish),
+ *   2. else the regular crest,
+ *   3. else the club's three-letter code on a plain badge — an honest placeholder,
+ *      never a drawn imitation of someone's real crest.
  */
 export function TeamLogo({
   team,
@@ -18,8 +45,11 @@ export function TeamLogo({
   size?: number;
   className?: string;
 }) {
-  const [failed, setFailed] = useState(false);
-  const url = failed ? null : teamLogoUrl(team.logo, size);
+  // 0 = dark crest, 1 = regular crest, 2 = initials
+  const [stage, setStage] = useState<0 | 1 | 2>(0);
+  const start = team.logo && NO_DARK.has(team.logo) ? 1 : 0;
+  const level = Math.max(stage, start) as 0 | 1 | 2;
+  const url = level === 2 ? null : teamLogoUrl(team.logo, size, level === 0 ? "dark" : "default");
 
   if (!url) {
     return (
@@ -37,13 +67,17 @@ export function TeamLogo({
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
+      key={url}
       src={url}
       alt=""
       width={size}
       height={size}
       loading="lazy"
       decoding="async"
-      onError={() => setFailed(true)}
+      onError={() => {
+        if (level === 0 && team.logo) rememberNoDark(team.logo);
+        setStage(level === 0 ? 1 : 2);
+      }}
       style={{ width: size, height: size }}
       className={`shrink-0 object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)] ${className}`}
     />

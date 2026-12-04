@@ -23,6 +23,7 @@ import {
   Radio,
   RefreshCw,
   Search,
+  Table2,
   Trophy,
   WifiOff,
   X,
@@ -50,12 +51,13 @@ import { r2Src } from "./R2Image";
 export type DayTab = "live" | "results" | "today" | "tomorrow" | "week";
 export type FixtureMode = "matches" | "tables";
 
-const DAY_TABS: { id: DayTab; label: string; icon: typeof Calendar }[] = [
+const DAY_TABS: { id: DayTab | "tables"; label: string; icon: typeof Calendar }[] = [
   { id: "live", label: "Live", icon: Radio },
   { id: "today", label: "Today", icon: Calendar },
   { id: "tomorrow", label: "Tomorrow", icon: Clock },
   { id: "week", label: "This Week", icon: CalendarDays },
   { id: "results", label: "Results", icon: ListOrdered },
+  { id: "tables", label: "Tables", icon: Table2 },
 ];
 
 const PILL_IDLE = "border-white/[0.08] bg-[#081228]/85 text-slate-100 hover:border-white/20";
@@ -189,14 +191,17 @@ export function FixturesScreen({
 
   // Searching looks everywhere; otherwise honour the league filter.
   const effectiveFilter = search.trim() ? "all" : leagueFilter;
-  const visible = useMemo(() => {
+  const { visible, fellBack } = useMemo(() => {
     const filtered =
       effectiveFilter === "all"
         ? dayList
         : effectiveFilter === "top"
         ? dayList.filter((f) => f.league.priority < 100)
         : dayList.filter((f) => f.league.id === effectiveFilter);
-    return sortFor(day, filtered);
+    // "Top competitions" is a preference, not a trap: when none of them are on, show
+    // everything that is rather than an empty screen next to a "26 Live" badge.
+    const fellBack = effectiveFilter === "top" && filtered.length === 0 && dayList.length > 0;
+    return { visible: sortFor(day, fellBack ? dayList : filtered), fellBack };
   }, [dayList, effectiveFilter, day]);
 
   const grouped = useMemo(
@@ -317,63 +322,46 @@ export function FixturesScreen({
             )}
           </div>
 
-          {/* Matches | Tables */}
-          <div role="tablist" aria-label="View" className="mt-3 grid grid-cols-2 gap-1.5 rounded-2xl border border-white/[0.08] bg-[#081228]/85 p-1">
-            {(
-              [
-                ["matches", "Matches"],
-                ["tables", "Tables"],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={mode === id}
-                onClick={() => onModeChange(id)}
-                className={`h-[40px] rounded-xl text-[13.5px] font-bold cursor-pointer transition-colors ${
-                  mode === id
-                    ? "bg-[linear-gradient(135deg,#0EA5E9_0%,#2563EB_48%,#3B2FD1_100%)] text-white shadow-[0_4px_16px_rgba(37,99,235,0.45)]"
-                    : "text-slate-300 hover:text-white"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
+          {/* day tabs — and Tables, the league standings */}
+          <div
+            role="tablist"
+            aria-label="View"
+            className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {DAY_TABS.map((tab) => {
+              const active = tab.id === "tables" ? mode === "tables" : mode === "matches" && day === tab.id;
+              const Icon = tab.icon;
+              const n = tab.id === "tables" ? 0 : dayCounts[tab.id];
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    if (tab.id === "tables") {
+                      onModeChange("tables");
+                    } else {
+                      onModeChange("matches");
+                      onDayChange(tab.id);
+                    }
+                  }}
+                  className={`inline-flex h-[46px] shrink-0 items-center justify-center gap-1.5 rounded-[17px] border px-4 text-[14px] font-semibold cursor-pointer transition-colors ${
+                    active ? PILL_ACTIVE : PILL_IDLE
+                  }`}
+                >
+                  <Icon className={`h-[17px] w-[17px] ${tab.id === "live" && n > 0 && !active ? "text-red-400" : active ? "text-white" : "text-slate-300"}`} />
+                  {tab.label}
+                  {tab.id === "live" && n > 0 && (
+                    <span className="rounded-full bg-red-500 px-1.5 py-px text-[10.5px] font-extrabold leading-none text-white">{n}</span>
+                  )}
+                </button>
+              );
+            })}
           </div>
 
           {mode === "matches" && (
             <>
-              {/* day tabs */}
-              <div
-                role="tablist"
-                aria-label="Day"
-                className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-              >
-                {DAY_TABS.map((tab) => {
-                  const active = day === tab.id;
-                  const Icon = tab.icon;
-                  const n = dayCounts[tab.id];
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      onClick={() => onDayChange(tab.id)}
-                      className={`inline-flex h-[46px] shrink-0 items-center justify-center gap-1.5 rounded-[17px] border px-4 text-[14px] font-semibold cursor-pointer transition-colors ${
-                        active ? PILL_ACTIVE : PILL_IDLE
-                      }`}
-                    >
-                      <Icon className={`h-[17px] w-[17px] ${tab.id === "live" && n > 0 && !active ? "text-red-400" : active ? "text-white" : "text-slate-300"}`} />
-                      {tab.label}
-                      {tab.id === "live" && n > 0 && (
-                        <span className="rounded-full bg-red-500 px-1.5 py-px text-[10.5px] font-extrabold leading-none text-white">{n}</span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
 
               {/* search */}
               <label className="mt-3 flex h-[46px] items-center gap-3 rounded-[17px] border border-white/[0.08] bg-[#081228]/85 px-4">
@@ -503,7 +491,11 @@ export function FixturesScreen({
               </p>
             )}
 
-            <TelegramCard variant="banner" />
+            {fellBack && status === "ready" && (
+              <p className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-[11.5px] text-slate-300">
+                No top-competition matches {day === "live" ? "in play" : "in this view"} — showing all {visible.length}.
+              </p>
+            )}
 
             {status === "loading" && (
               <div className="space-y-2.5" aria-busy="true" aria-label="Loading fixtures">
@@ -557,42 +549,61 @@ export function FixturesScreen({
                         ? "No top-competition matches in this view."
                         : "No matches in this view."}
                     </p>
-                    <button
-                      type="button"
-                      onClick={emptyReset}
-                      className="rounded-xl border border-cyan-400/35 bg-cyan-500/15 px-4 py-2.5 text-[12.5px] font-bold text-cyan-200 cursor-pointer"
-                    >
-                      {dayList.length > 0 ? `Show all ${dayList.length} matches` : "Clear filters"}
-                    </button>
+                    <div className="flex flex-wrap justify-center gap-2">
+                      {search.trim() && day !== "week" && (
+                        <button
+                          type="button"
+                          onClick={() => onDayChange("week")}
+                          className="min-h-[44px] rounded-xl border border-cyan-400/35 bg-cyan-500/15 px-4 py-2.5 text-[12.5px] font-bold text-cyan-200 cursor-pointer"
+                        >
+                          Search the whole week
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={emptyReset}
+                        className="min-h-[44px] rounded-xl border border-white/15 bg-white/[0.05] px-4 py-2.5 text-[12.5px] font-bold text-slate-200 cursor-pointer"
+                      >
+                        {dayList.length > 0 && !search.trim() ? `Show all ${dayList.length} matches` : "Clear filters"}
+                      </button>
+                    </div>
                   </>
                 )}
               </div>
             )}
 
             {status === "ready" &&
-              grouped?.map((g) =>
-                renderGroup(
-                  `${day}:${g.league.id}`,
-                  g.items,
-                  <h2 className="flex items-center gap-2 pt-1 text-[13px] font-extrabold uppercase tracking-wide text-[#38D6F5]">
-                    <LeagueMark leagueId={g.league.id} size={22} />
-                    <span className="min-w-0 truncate">{g.league.name}</span>
-                    <span className="text-[11px] font-semibold text-slate-500">{g.items.length}</span>
-                  </h2>
-                )
-              )}
+              grouped?.map((g, i) => (
+                <React.Fragment key={`${day}:${g.league.id}`}>
+                  {renderGroup(
+                    `${day}:${g.league.id}`,
+                    g.items,
+                    <h2 className="flex items-center gap-2 pt-1 text-[13px] font-extrabold uppercase tracking-wide text-[#38D6F5]">
+                      <LeagueMark leagueId={g.league.id} size={22} />
+                      <span className="min-w-0 truncate">{g.league.name}</span>
+                      <span className="text-[11px] font-semibold text-slate-500">{g.items.length}</span>
+                    </h2>
+                  )}
+                  {i === 0 && <TelegramCard variant="banner" />}
+                </React.Fragment>
+              ))}
 
             {status === "ready" &&
-              byDay?.map((g) =>
-                renderGroup(
-                  `week:${g.key}`,
-                  g.items,
-                  <h2 className="pt-1 text-[13px] font-extrabold uppercase tracking-wide text-[#38D6F5]">
-                    {g.label}
-                    <span className="ml-2 text-[11px] font-semibold text-slate-500">{g.items.length}</span>
-                  </h2>
-                )
-              )}
+              byDay?.map((g, i) => (
+                <React.Fragment key={`week:${g.key}`}>
+                  {renderGroup(
+                    `week:${g.key}`,
+                    g.items,
+                    <h2 className="pt-1 text-[13px] font-extrabold uppercase tracking-wide text-[#38D6F5]">
+                      {g.label}
+                      <span className="ml-2 text-[11px] font-semibold text-slate-500">{g.items.length}</span>
+                    </h2>
+                  )}
+                  {i === 0 && <TelegramCard variant="banner" />}
+                </React.Fragment>
+              ))}
+
+            {status === "ready" && visible.length === 0 && <TelegramCard variant="banner" />}
 
             <p className="px-1 pb-1 text-[10.5px] leading-snug text-slate-500">
               Schedules and scores come from live football data feeds; prices from SportyBet. Percentages are the
