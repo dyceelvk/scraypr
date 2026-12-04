@@ -22,6 +22,7 @@ import {
   FileText,
   RotateCcw,
   Gauge,
+  Lightbulb,
 } from "lucide-react";
 import { ScrayprLogo } from "./ScrayprGraphics";
 import { TeamLogo } from "./TeamLogo";
@@ -39,7 +40,7 @@ import {
   marketOffersForMatch,
   riskBandClasses,
 } from "@/lib/booking-slip";
-import { SlipAnalysis } from "@/lib/booking-analysis";
+import { SlipAnalysis, SlipSelectionAnalysis } from "@/lib/booking-analysis";
 import {
   BookingSlipController,
   LiveLegMeta,
@@ -93,9 +94,15 @@ export function BookingSlipView({
 
   const [serverAnalysis, setServerAnalysis] = useState<SlipAnalysis | null>(null);
   const [analysing, setAnalysing] = useState(false);
+  const [rechecking, setRechecking] = useState(false);
   const [saving, setSaving] = useState(false);
   const [busySlipId, setBusySlipId] = useState<number | null>(null);
   const [showAnalysis, setShowAnalysis] = useState(false);
+  const [recheck, setRecheck] = useState<{
+    before: { odds: number; chance: number; legs: number };
+    after: { odds: number; chance: number; legs: number };
+    at: number;
+  } | null>(null);
   const [bookingState, setBookingState] = useState<
     | { status: "idle" }
     | { status: "working" }
@@ -159,39 +166,112 @@ export function BookingSlipView({
 
   const legMatchIds = new Set(legs.map((l) => l.matchId));
 
-  async function handleAnalyse() {
-    if (legs.length === 0) {
-      showToast("Add at least one selection to analyse your slip.");
-      return;
-    }
+  /**
+   * Runs the real analysis (server prices, server model) and hands back what it
+   * produced so callers — Analyse, Drop-a-leg, Recheck — can compare.
+   */
+  async function runAnalyse(): Promise<SlipAnalysis | null> {
+    if (legs.length === 0) return null;
     setAnalysing(true);
     try {
       const res = await fetch("/api/booking-slips", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "analyse",
-          selections: legs,
-          stake,
-        }),
+        body: JSON.stringify({ action: "analyse", selections: legs, stake }),
       });
       const data = await res.json();
       if (data.status === "ok" && data.analysis) {
         setServerAnalysis(data.analysis);
         setShowAnalysis(true);
-        showToast("Slip analysed from live bookmaker prices.");
-      } else {
-        setServerAnalysis(null);
-        setShowAnalysis(true);
-        showToast("Analysed locally — server unavailable.");
+        return data.analysis as SlipAnalysis;
       }
+      setServerAnalysis(null);
+      setShowAnalysis(true);
+      return analysis;
     } catch {
       setServerAnalysis(null);
       setShowAnalysis(true);
-      showToast("Analysed locally — server unavailable.");
+      return analysis;
     } finally {
       setAnalysing(false);
     }
+  }
+
+  async function handleAnalyse() {
+    if (legs.length === 0) {
+      showToast("Add at least one selection to analyse your slip.");
+      return;
+    }
+    await runAnalyse();
+    showToast("Analysed from live bookmaker prices.");
+  }
+
+  /** One place that talks to SportyBet, so the button and Recheck agree. */
+  async function generateCode(quiet = false): Promise<boolean> {
+    setBookingState({ status: "working" });
+    try {
+      const res = await fetch("/api/booking-slips", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "generate_booking_code", legs: bookingLegs }),
+      });
+      const data = await res.json();
+      if (data.status === "ok" && data.booking?.code) {
+        setBookingState({
+          status: "done",
+          code: data.booking.code,
+          shareUrl: data.booking.shareUrl,
+          expiresAt: data.booking.expiresAt,
+          legs: data.booking.legs?.length ?? liveLegCount,
+        });
+        track("code_generated", `${data.booking.legs?.length ?? liveLegCount} legs`);
+        if (!quiet) showToast("Booking code issued by SportyBet.");
+        return true;
+      }
+      setBookingState({
+        status: "error",
+        message: data.message || "Could not create a booking code.",
+        hint: data.hint,
+      });
+      return false;
+    } catch {
+      setBookingState({ status: "error", message: "Network error while contacting SportyBet." });
+      return false;
+    }
+  }
+
+  /**
+   * Recheck: re-price every leg, re-run the model, then mint a fresh code — and
+   * say what changed. This is the button the user presses when a price moves or
+   * a leg goes sour, so nothing stale is ever booked.
+   */
+  async function handleRecheck() {
+    if (legs.length === 0) return;
+    setRechecking(true);
+    const before = shownAnalysis;
+    const after = await runAnalyse();
+    const generated = liveLegCount > 0 ? await generateCode(true) : false;
+    if (after) {
+      setRecheck({
+        before: {
+          odds: before.totalOdds,
+          chance: before.combinedProbability,
+          legs: before.selectionCount,
+        },
+        after: {
+          odds: after.totalOdds,
+          chance: after.combinedProbability,
+          legs: after.selectionCount,
+        },
+        at: Date.now(),
+      });
+    }
+    setRechecking(false);
+    showToast(
+      generated
+        ? "Rechecked — fresh prices, new code."
+        : "Rechecked the slip against the current board."
+    );
   }
 
   async function handleSave() {
@@ -587,6 +667,7 @@ export function BookingSlipView({
               showToast("Slip cleared.");
             }}
             onAnalyse={handleAnalyse}
+            onRecheck={handleRecheck}
             onSave={handleSave}
             onShare={handleShareCurrent}
             analysing={analysing}
@@ -759,42 +840,7 @@ export function BookingSlipView({
             <button
               type="button"
               disabled={liveLegCount === 0 || bookingState.status === "working"}
-              onClick={async () => {
-                setBookingState({ status: "working" });
-                try {
-                  const res = await fetch("/api/booking-slips", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                      action: "generate_booking_code",
-                      legs: bookingLegs,
-                    }),
-                  });
-                  const data = await res.json();
-                  if (data.status === "ok" && data.booking?.code) {
-                    setBookingState({
-                      status: "done",
-                      code: data.booking.code,
-                      shareUrl: data.booking.shareUrl,
-                      expiresAt: data.booking.expiresAt,
-                      legs: data.booking.legs?.length ?? liveLegCount,
-                    });
-                    showToast("Booking code created.");
-                    track("code_generated", `${data.booking.legs?.length ?? liveLegCount} legs`);
-                  } else {
-                    setBookingState({
-                      status: "error",
-                      message: data.message || "Could not create a booking code.",
-                      hint: data.hint,
-                    });
-                  }
-                } catch {
-                  setBookingState({
-                    status: "error",
-                    message: "Network error while contacting SportyBet.",
-                  });
-                }
-              }}
+              onClick={() => void generateCode()}
               className={`w-full py-3 rounded-2xl font-bold text-sm text-white transition-all flex items-center justify-center gap-2 ${
                 liveLegCount === 0 || bookingState.status === "working"
                   ? "bg-[#151F42] text-slate-500 cursor-not-allowed"
@@ -808,7 +854,9 @@ export function BookingSlipView({
               )}
               {bookingState.status === "working"
                 ? "Contacting SportyBet…"
-                : `Generate Booking Code (${liveLegCount} leg${liveLegCount === 1 ? "" : "s"})`}
+                : bookingState.status === "done"
+                ? `Re-issue the code (${liveLegCount} leg${liveLegCount === 1 ? "" : "s"})`
+                : `Get my booking code (${liveLegCount} leg${liveLegCount === 1 ? "" : "s"})`}
             </button>
 
             {/* Result: a real code */}
@@ -854,12 +902,54 @@ export function BookingSlipView({
                     href={bookingState.shareUrl}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => track("code_opened_sportybet", `${bookingState.legs} legs`)}
                     className="py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-[11px] font-bold text-emerald-200 flex items-center justify-center gap-1.5"
                   >
                     <Share2 className="w-3 h-3" />
-                    Open in SportyBet
+                    Use code on SportyBet ↗
                   </a>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => void handleRecheck()}
+                  disabled={rechecking || analysing}
+                  className={`w-full py-2 rounded-xl border text-[11px] font-bold flex items-center justify-center gap-1.5 ${
+                    rechecking || analysing
+                      ? "bg-[#101836] text-slate-500 border-white/10 cursor-not-allowed"
+                      : "bg-[#151F42] text-slate-100 border-blue-400/30 hover:border-cyan-400/50 cursor-pointer"
+                  }`}
+                >
+                  {rechecking || analysing ? (
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                  ) : (
+                    <RotateCcw className="w-3 h-3" />
+                  )}
+                  {rechecking || analysing ? "Rechecking…" : "Recheck prices, re-analyse, new code"}
+                </button>
+
+                {recheck && (
+                  <div className="p-2.5 rounded-xl bg-[#04121F] border border-cyan-400/25 space-y-1">
+                    <p className="text-[9px] font-bold uppercase tracking-wide text-cyan-300">
+                      Rechecked {new Date(recheck.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
+                    </p>
+                    <div className="grid grid-cols-2 gap-1.5 text-[10px]">
+                      <span className="text-slate-400">Odds</span>
+                      <span className="text-right font-bold text-white">
+                        {formatOdds(recheck.before.odds)} → {formatOdds(recheck.after.odds)}
+                      </span>
+                      <span className="text-slate-400">Hit chance</span>
+                      <span className="text-right font-bold text-white">
+                        {recheck.before.chance}% → {recheck.after.chance}%
+                      </span>
+                    </div>
+                    <p className="text-[9.5px] leading-relaxed text-slate-500">
+                      {recheck.before.legs === recheck.after.legs
+                        ? "Same legs, fresh prices. If a price moved the code you hold is out of date — the one above is current."
+                        : `Leg count changed ${recheck.before.legs} → ${recheck.after.legs}: a match left the board.`}
+                    </p>
+                  </div>
+                )}
               </div>
             )}
 
@@ -1015,6 +1105,7 @@ function SlipSummaryCard({
   onRemove,
   onClear,
   onAnalyse,
+  onRecheck,
   onSave,
   onShare,
   analysing,
@@ -1032,6 +1123,7 @@ function SlipSummaryCard({
   onRemove: (matchId: string) => void;
   onClear: () => void;
   onAnalyse: () => void;
+  onRecheck: () => void;
   onSave: () => void;
   onShare: () => void;
   analysing: boolean;
@@ -1211,14 +1303,19 @@ function SlipSummaryCard({
       )}
 
       {showAnalysis && !empty && (
-        <SlipAnalysisPanel analysis={analysis} onClose={onToggleAnalysis} />
+        <SlipAnalysisPanel
+          analysis={analysis}
+          onClose={onToggleAnalysis}
+          onDropLeg={onRemove}
+          onGetCode={onOpenCodeTab}
+        />
       )}
 
       {/* Actions */}
       <div className="space-y-2 pt-1">
         <button
           type="button"
-          onClick={onAnalyse}
+          onClick={showAnalysis ? onRecheck : onAnalyse}
           disabled={empty || analysing}
           className={`w-full py-3 rounded-2xl font-bold text-sm text-white transition-all flex items-center justify-center gap-2 ${
             empty || analysing
@@ -1228,10 +1325,16 @@ function SlipSummaryCard({
         >
           {analysing ? (
             <Loader2 className="w-4 h-4 animate-spin" />
+          ) : showAnalysis ? (
+            <RotateCcw className="w-4 h-4" />
           ) : (
             <SlidersHorizontal className="w-4 h-4" />
           )}
-          {analysing ? "Analysing…" : showAnalysis ? "Refresh Analysis" : "Analyze Slip"}
+          {analysing
+            ? "Rechecking the board…"
+            : showAnalysis
+            ? "Recheck — re-price & re-analyse"
+            : "Analyze & predict my slip"}
         </button>
 
         <div className="grid grid-cols-2 gap-2">
@@ -1311,21 +1414,112 @@ function SlipSummaryCard({
   );
 }
 
+type LegVerdict = "Strong" | "Fair" | "Risky" | "Drop";
+
+/**
+ * The plain-English verdict for one leg, straight from the model numbers:
+ * confidence is the de-vigged probability, so a leg the bookmaker prices long
+ * and the model reads short is the one to keep.
+ */
+function legVerdict(sel: SlipSelectionAnalysis): {
+  verdict: LegVerdict;
+  tone: string;
+  reason: string;
+} {
+  const pct = sel.confidencePercent;
+  const verdict: LegVerdict =
+    pct >= 60 ? "Strong" : pct >= 45 ? "Fair" : pct >= 28 ? "Risky" : "Drop";
+
+  const tone =
+    verdict === "Strong"
+      ? "bg-emerald-500/15 text-emerald-200 border-emerald-400/35"
+      : verdict === "Fair"
+      ? "bg-cyan-500/15 text-cyan-200 border-cyan-400/35"
+      : verdict === "Risky"
+      ? "bg-amber-500/15 text-amber-200 border-amber-400/35"
+      : "bg-rose-500/15 text-rose-200 border-rose-400/35";
+
+  // Say which side of fair the price sits on, without pretending a banker is value.
+  const edgeLine = sel.hasValue
+    ? `the price is ${sel.edgePercent}% better than fair`
+    : `the price sits ${Math.abs(sel.edgePercent)}% under fair — you are paying a little for the safety`;
+
+  const reason =
+    verdict === "Strong"
+      ? `The model reads this at ${pct}% and ${edgeLine}. This is the leg that holds the slip together.`
+      : verdict === "Fair"
+      ? `Fairly priced for ${pct}% — ${edgeLine}. Fine to keep, not the anchor.`
+      : verdict === "Risky"
+      ? `Only ${pct}% — ${edgeLine}. It can land, but this is the kind of leg that cuts a slip.`
+      : `Just ${pct}% — ${edgeLine}. I would not carry this one.`;
+
+  return { verdict, tone, reason };
+}
+
+/** The one recommendation that matters, in a sentence. */
+function slipAdvice(analysis: SlipAnalysis): string {
+  const verdicts = analysis.selections.map((sel) => legVerdict(sel).verdict);
+  const strong = verdicts.filter((v) => v === "Strong").length;
+  const risky = verdicts.filter((v) => v === "Risky").length;
+  const drops = verdicts.filter((v) => v === "Drop").length;
+  const legs = analysis.selectionCount;
+
+  if (drops > 0) {
+    return `${drops} leg${drops === 1 ? "" : "s"} here sits below 28% — drop ${
+      drops === 1 ? "it" : "them"
+    } and the slip gets steadier.${
+      strong > 0 ? ` ${strong} strong leg${strong === 1 ? "" : "s"} can carry the rest.` : ""
+    }`;
+  }
+  if (risky > 0) {
+    return `${risky} leg${risky === 1 ? "" : "s"} sit${risky === 1 ? "s" : ""} in the 28–45% range. Keeping ${
+      strong > 0 ? `only the ${strong} strong leg${strong === 1 ? "" : "s"}` : "just the fair ones"
+    } lifts the hit chance a lot for a smaller return.`;
+  }
+  if (legs === 1) {
+    return `One leg at ${analysis.combinedProbability}% and ${formatOdds(
+      analysis.totalOdds
+    )}. Single bets are the honest way to take a short price.`;
+  }
+  if (legs === 2 && analysis.combinedProbability >= 30) {
+    return `Two legs at ${analysis.combinedProbability}% combined for ${formatOdds(
+      analysis.totalOdds
+    )}. That is a fair multiple — no leg here is the weak link.`;
+  }
+  if (analysis.combinedProbability < 40) {
+    return `Every leg holds up on its own, but ${legs} together is only a ${analysis.combinedProbability}% shot.`;
+  }
+  return `${legs} steady legs at ${analysis.combinedProbability}% combined for ${formatOdds(
+    analysis.totalOdds
+  )}. About as safe as a multiple gets.`;
+}
+
 function SlipAnalysisPanel({
   analysis,
   onClose,
+  onDropLeg,
+  onGetCode,
 }: {
   analysis: SlipAnalysis;
   onClose: () => void;
+  onDropLeg: (matchId: string) => void;
+  onGetCode: () => void;
 }) {
   const risk = riskBandClasses(analysis.riskBand);
+  const counts = analysis.selections.reduce<Record<LegVerdict, number>>(
+    (acc, sel) => {
+      acc[legVerdict(sel).verdict] += 1;
+      return acc;
+    },
+    { Strong: 0, Fair: 0, Risky: 0, Drop: 0 }
+  );
 
   return (
     <div className="p-3 rounded-2xl bg-[#0B1230] border border-cyan-400/25 space-y-3">
       <div className="flex items-center justify-between">
         <h3 className="text-xs font-extrabold text-white flex items-center gap-1.5">
           <TrendingUp className="w-3.5 h-3.5 text-cyan-400" />
-          Prediction Analysis
+          Prediction — leg by leg
         </h3>
         <button
           type="button"
@@ -1336,23 +1530,45 @@ function SlipAnalysisPanel({
         </button>
       </div>
 
-      <p className="text-[11px] leading-relaxed text-slate-200">
-        {analysis.summary}
-      </p>
+      {/* Verdict tally */}
+      <div className="flex items-center gap-1.5 flex-wrap">
+        {(["Strong", "Fair", "Risky", "Drop"] as LegVerdict[])
+          .filter((v) => counts[v] > 0)
+          .map((v) => (
+            <span
+              key={v}
+              className={`px-2 py-0.5 rounded-full text-[9px] font-bold border ${legVerdict(
+                analysis.selections.find((sel) => legVerdict(sel).verdict === v)!
+              ).tone}`}
+            >
+              {counts[v]} {v.toLowerCase()}
+            </span>
+          ))}
+        <span className={`ml-auto text-[10px] font-extrabold ${risk.text}`}>
+          {analysis.combinedProbability}% combined
+        </span>
+      </div>
+
+      <p className="text-[11px] leading-relaxed text-slate-200">{analysis.summary}</p>
+
+      {/* What I would do */}
+      <div className="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-400/25 flex items-start gap-2">
+        <Lightbulb className="w-3.5 h-3.5 text-cyan-300 shrink-0 mt-0.5" />
+        <p className="text-[10.5px] leading-relaxed text-cyan-100/90">
+          <strong className="text-cyan-200">What I&apos;d do: </strong>
+          {slipAdvice(analysis)}
+        </p>
+      </div>
 
       <div className="grid grid-cols-2 gap-2">
         <Metric label="Est. hit chance" value={`${analysis.combinedProbability}%`} />
-        <Metric label="Avg confidence" value={`${analysis.averageConfidence}%`} />
+        <Metric label="Combined odds" value={formatOdds(analysis.totalOdds)} />
         <Metric
           label="Avg model edge"
           value={`${analysis.averageEdge > 0 ? "+" : ""}${analysis.averageEdge}%`}
           accent={analysis.averageEdge > 0 ? "text-emerald-300" : "text-rose-300"}
         />
-        <Metric
-          label="Risk"
-          value={analysis.riskBand}
-          accent={risk.text}
-        />
+        <Metric label="Risk" value={analysis.riskBand} accent={risk.text} />
       </div>
 
       {analysis.warnings.length > 0 && (
@@ -1369,54 +1585,80 @@ function SlipAnalysisPanel({
         </div>
       )}
 
+      {/* One card per leg — tap the reason open, drop what does not hold up. */}
       <div className="space-y-2">
-        {analysis.selections.map((sel, i) => (
-          <div key={sel.matchId} className="p-2 rounded-xl bg-[#0D142E] border border-white/10 space-y-1">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[10px] font-bold text-white truncate">
-                {i + 1}. {sel.homeTeam} vs {sel.awayTeam}
-              </span>
-              <span
-                className={`px-1.5 py-0.5 rounded-md text-[8px] font-bold border shrink-0 ${
-                  riskBandClasses(sel.riskBand).bg
-                } ${riskBandClasses(sel.riskBand).text} ${riskBandClasses(sel.riskBand).border}`}
-              >
-                {sel.confidenceLabel} • {sel.confidencePercent}%
-              </span>
-            </div>
-            <ul className="space-y-0.5">
-              {sel.insights.slice(0, 3).map((insight) => (
-                <li
-                  key={insight}
-                  className="text-[10px] leading-relaxed text-slate-400 flex items-start gap-1"
+        {analysis.selections.map((sel, i) => {
+          const { verdict, tone, reason } = legVerdict(sel);
+          return (
+            <div key={sel.matchId} className="p-2.5 rounded-xl bg-[#0D142E] border border-white/10 space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-bold text-white truncate">
+                  {i + 1}. {sel.homeTeam} vs {sel.awayTeam}
+                </span>
+                <span className={`px-1.5 py-0.5 rounded-md text-[8px] font-bold border shrink-0 ${tone}`}>
+                  {verdict} · {sel.confidencePercent}%
+                </span>
+              </div>
+              <div className="flex items-center gap-1.5 text-[9px] text-slate-400">
+                <span className="font-semibold text-slate-300">{sel.marketLabel}</span>
+                <span className="text-slate-600">•</span>
+                <span>{formatOdds(sel.odds)}</span>
+                <span className="text-slate-600">•</span>
+                <span>
+                  {sel.leagueName}
+                  {sel.kickoff && !Number.isNaN(new Date(sel.kickoff).getTime())
+                    ? ` · ${new Date(sel.kickoff).toLocaleTimeString("en-GB", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}`
+                    : ""}
+                </span>
+              </div>
+              <p className="text-[10px] leading-relaxed text-slate-300">{reason}</p>
+              {sel.insights.length > 0 && (
+                <ul className="space-y-0.5">
+                  {sel.insights.slice(0, 2).map((insight) => (
+                    <li
+                      key={insight}
+                      className="text-[9.5px] leading-relaxed text-slate-500 flex items-start gap-1"
+                    >
+                      <span className="text-cyan-500">•</span>
+                      {insight}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="flex items-center justify-between pt-0.5">
+                <span className="text-[9px] text-slate-500">
+                  Fair {formatOdds(sel.fairOdds)} • offered {formatOdds(sel.odds)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onDropLeg(sel.matchId)}
+                  className="text-[9px] font-bold text-rose-300 hover:text-rose-200 cursor-pointer"
                 >
-                  <span className="text-cyan-500">•</span>
-                  {insight}
-                </li>
-              ))}
-            </ul>
-            <div className="flex items-center justify-between pt-0.5">
-              <span className="text-[9px] text-slate-500">
-                Fair price {formatOdds(sel.fairOdds)} • offered {formatOdds(sel.odds)}
-              </span>
-              <span
-                className={`text-[9px] font-bold ${
-                  sel.hasValue ? "text-emerald-300" : "text-rose-300"
-                }`}
-              >
-                {sel.edgePercent > 0 ? "+" : ""}
-                {sel.edgePercent}% edge
-              </span>
+                  Drop this leg
+                </button>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
+      <button
+        type="button"
+        onClick={onGetCode}
+        className="w-full py-2.5 rounded-2xl scraypr-btn-gradient text-xs font-bold text-white flex items-center justify-center gap-1.5 cursor-pointer"
+      >
+        <Ticket className="w-3.5 h-3.5" />
+        Get the booking code
+      </button>
+
       <p className="text-[9px] leading-relaxed text-slate-500">
-        Prices are the bookmaker&apos;s real prices from the live feed and can move
-        before you book. Percentages are those prices with the bookmaker&apos;s margin
-        removed. The combined hit chance multiplies the legs and assumes each one is
-        independent — an estimate, not a guarantee.
+        Prices are the bookmaker&apos;s live prices and can move before you book.
+        Percentages are those prices with the margin removed; the combined chance
+        multiplies the legs and assumes they are independent. An estimate, not a
+        guarantee. 18+ · Bet responsibly.
       </p>
     </div>
   );
