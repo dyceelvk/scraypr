@@ -21,8 +21,9 @@ import {
   Clock,
   Plus,
   Search,
-  Sparkles,
   Trophy,
+  Activity,
+  LayoutGrid,
 } from "lucide-react";
 import { MatchData } from "@/lib/scraypr-data";
 import { LeagueMark } from "./LeagueMark";
@@ -228,7 +229,7 @@ export function FixturesScreen({
                     leagueFilter === "all" ? "bg-white/25 text-white" : "bg-white/15 text-white"
                   }`}
                 >
-                  ★
+                  <LayoutGrid className="w-3 h-3" />
                 </span>
                 All Leagues
               </button>
@@ -331,8 +332,8 @@ export function FixturesScreen({
                   onClick={() => onOpenMatch(m)}
                   className="flex-1 flex items-center justify-center gap-1 h-[30px] rounded-lg bg-[#12213F] border border-cyan-400/30 text-[10.5px] font-bold text-cyan-200 cursor-pointer"
                 >
-                  <Sparkles className="w-3 h-3" />
-                  AI analysis
+                  <Activity className="w-3 h-3" />
+                  Match analysis
                 </button>
                 <button
                   type="button"

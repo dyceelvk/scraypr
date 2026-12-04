@@ -94,7 +94,11 @@ export function LeagueMark({ leagueId, size = 22 }: { leagueId: string; size?: n
           className="rounded-full bg-white/15 flex items-center justify-center text-white"
           style={{ width: s, height: s, fontSize: s * 0.5 }}
         >
-          ★
+          <svg viewBox="0 0 24 24" width={s * 0.6} height={s * 0.6} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M8 4h8v5a4 4 0 0 1-8 0V4Z" />
+            <path d="M8 6H5v1a3 3 0 0 0 3 3M16 6h3v1a3 3 0 0 1-3 3" />
+            <path d="M12 13v4M9 20h6M10 17h4" />
+          </svg>
         </span>
       );
   }

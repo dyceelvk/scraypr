@@ -10,7 +10,7 @@ import {
   EyeOff,
   CheckCircle2,
   AlertCircle,
-  Sparkles,
+  Activity,
 } from "lucide-react";
 import { ScrayprLogo } from "./ScrayprGraphics";
 
@@ -70,7 +70,7 @@ export function SplashScreen({
           <div className="absolute inset-0 bg-gradient-to-t from-[#070B20] via-transparent to-[#070B20]/40" />
           <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between px-3 py-1.5 rounded-xl bg-[#090F29]/80 backdrop-blur-md border border-white/10 text-xs text-slate-200">
             <span className="flex items-center gap-1.5 font-medium text-cyan-300">
-              <Sparkles className="w-3.5 h-3.5" /> AI Match Probabilities
+              <Activity className="w-3.5 h-3.5" /> Match Probabilities
             </span>
             <span className="text-slate-300">6 Major Leagues</span>
           </div>

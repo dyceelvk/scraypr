@@ -19,10 +19,11 @@ import {
   Loader2,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
   Ticket,
   TrendingUp,
   Zap,
+  Crown,
+  Target,
 } from "lucide-react";
 
 interface Leg {
@@ -281,7 +282,7 @@ export function AIPicksView({
             : "bg-[linear-gradient(120deg,#152A55,#101A38)] border-amber-300/35"
         }`}
       >
-        <Sparkles className={`w-4 h-4 shrink-0 ${paid ? "text-emerald-300" : "text-amber-300"}`} />
+        <Crown className={`w-4 h-4 shrink-0 ${paid ? "text-emerald-300" : "text-amber-300"}`} />
         <span className="min-w-0 flex-1">
           <span className="block text-[11.5px] font-extrabold text-white">
             {paid ? `${plan === "elite" ? "Elite" : "Premium"} — all tiers unlocked` : "Free plan: Sure codes only"}
@@ -299,7 +300,7 @@ export function AIPicksView({
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center">
-              <Sparkles className="w-4 h-4 text-cyan-300" />
+              <Target className="w-4 h-4 text-cyan-300" />
             </div>
             <div>
               <h1 className="text-sm font-extrabold text-white leading-tight">Scraypr AI Picks</h1>

@@ -23,9 +23,9 @@ import {
   KeyRound,
   Loader2,
   Lock,
-  Sparkles,
   X,
   Zap,
+  Crown,
 } from "lucide-react";
 
 interface Plan {
@@ -218,7 +218,7 @@ export function PremiumView({
       {/* hero */}
       <div className="mx-4 mt-3 rounded-[22px] p-4 bg-[linear-gradient(150deg,#12234A,#0A1329)] border border-cyan-300/25">
         <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-amber-400/15 text-[10.5px] font-extrabold text-amber-200">
-          <Sparkles className="w-3 h-3" /> PREMIUM
+          <Crown className="w-3 h-3" /> PREMIUM
         </span>
         <h2 className="mt-2 text-[19px] font-extrabold leading-tight text-white">
           100 AI requests a day.

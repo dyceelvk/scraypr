@@ -17,11 +17,13 @@ import {
   ChevronRight,
   ArrowUpRight,
   ArrowLeft,
-  Sparkles,
   X,
   CheckCircle2,
   Ticket,
   Compass,
+  Coins,
+  Bot,
+  Target,
 } from "lucide-react";
 import {
   ScrayprLogo,
@@ -533,7 +535,7 @@ export function ScrayprApp() {
                 aria-label={`${livePoints.toLocaleString()} points — open account`}
                 className="flex items-center gap-1 h-9 pl-2 pr-2 rounded-full bg-[#12213F] border border-amber-300/40 text-[12.5px] font-bold text-amber-200 cursor-pointer hover:border-amber-300/70 shrink-0"
               >
-                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                <Coins className="w-3.5 h-3.5 text-amber-300" />
                 {formatPoints(livePoints)}
               </button>
             )}
@@ -697,7 +699,7 @@ export function ScrayprApp() {
                   key={t.id}
                   className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[#12213F]/95 border border-amber-300/50 shadow-[0_6px_18px_rgba(0,0,0,0.5)] text-[12px] font-bold text-amber-200"
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                  <Coins className="w-3.5 h-3.5 text-amber-300" />
                   +{t.points} pts
                   <span className="font-medium text-amber-200/70">{t.label}</span>
                 </div>
@@ -1553,7 +1555,7 @@ export function ScrayprApp() {
               <div className="shrink-0 flex gap-1.5 px-3 pt-2.5 pb-2 bg-[#060A1C]">
                 {(
                   [
-                    { id: "ai" as const, label: "Scraypr AI", icon: Sparkles },
+                    { id: "ai" as const, label: "Scraypr AI", icon: Bot },
                     { id: "community" as const, label: "Community", icon: MessageSquare },
                   ]
                 ).map((tab) => {
@@ -1611,7 +1613,7 @@ export function ScrayprApp() {
                 {(
                   [
                     { id: "slip" as const, label: "My Slip", icon: Ticket },
-                    { id: "ai" as const, label: "AI Picks", icon: Sparkles },
+                    { id: "ai" as const, label: "AI Picks", icon: Target },
                   ]
                 ).map((tab) => {
                   const Icon = tab.icon;
@@ -1789,7 +1791,7 @@ export function ScrayprApp() {
           <div className="scraypr-glass-card rounded-3xl p-5 space-y-3.5 border border-cyan-400/25">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-extrabold text-white flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-cyan-400" />
+                <Target className="w-4 h-4 text-cyan-400" />
                 My Predictions ({predictions.length})
               </h3>
               <button

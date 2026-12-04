@@ -6,12 +6,12 @@ import {
   Check,
   Copy,
   Send,
-  Sparkles,
   Loader2,
   ExternalLink,
   ClipboardList,
   ChevronRight,
   AlertTriangle,
+  Ticket,
 } from "lucide-react";
 import { ScrayprLogo } from "./ScrayprGraphics";
 
@@ -489,7 +489,7 @@ export function AIChatView({
                   <div className="mt-2 rounded-2xl border border-cyan-400/35 bg-gradient-to-b from-[#101A3E] to-[#0A1030] p-3">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
-                        <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+                        <Ticket className="w-3.5 h-3.5 text-cyan-400" />
                         <p className="text-[11.5px] font-extrabold text-white">
                           {turn.reply.code.legs.length}-leg code
                         </p>

@@ -5,7 +5,6 @@ import {
   ArrowLeft,
   Bookmark,
   CheckCircle2,
-  Sparkles,
   TrendingUp,
   ShieldAlert,
   BarChart3,
@@ -13,6 +12,7 @@ import {
   Loader2,
   ExternalLink,
   X,
+  Lightbulb,
 } from "lucide-react";
 import { MatchData, SCRAYPR_MATCHES } from "@/lib/scraypr-data";
 import { TeamCrest } from "./ScrayprGraphics";
@@ -490,7 +490,7 @@ export function MatchAnalysisView({
           <div className="scraypr-glass-card rounded-3xl p-5">
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-sm font-bold text-white flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-cyan-400" />
+                <Lightbulb className="w-4 h-4 text-cyan-400" />
                 Key Insights
               </h2>
               <span className="text-[11px] font-semibold text-cyan-300 bg-cyan-500/15 px-2.5 py-0.5 rounded-full">

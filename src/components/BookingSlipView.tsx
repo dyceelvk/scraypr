@@ -14,7 +14,6 @@ import {
   Scissors,
   Share2,
   SlidersHorizontal,
-  Sparkles,
   Ticket,
   Trash2,
   TrendingUp,
@@ -22,6 +21,7 @@ import {
   TriangleAlert,
   FileText,
   RotateCcw,
+  Gauge,
 } from "lucide-react";
 import { ScrayprLogo, TeamCrest } from "./ScrayprGraphics";
 import { SCRAYPR_MATCHES, MatchData } from "@/lib/scraypr-data";
@@ -389,7 +389,7 @@ export function BookingSlipView({
           {legs.length === 0 && (
             <div className="space-y-2">
               <div className="flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
+                <Gauge className="w-3.5 h-3.5 text-cyan-400" />
                 <h2 className="text-xs font-extrabold text-white">
                   Highest model probability
                 </h2>
