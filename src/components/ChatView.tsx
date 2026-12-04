@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import {
   ArrowLeft,
+  Bot,
   MoreHorizontal,
   Search,
   Send,
@@ -61,6 +62,7 @@ export function ChatView({
   myCode,
   onOpenDirect,
   onHome,
+  onOpenAI,
 }: {
   conversations: ChatConversation[];
   messages: ChatMessage[];
@@ -75,6 +77,8 @@ export function ChatView({
   /** Opens the 1:1 chat screen (bottom tabs step aside there). */
   onOpenDirect?: () => void;
   onHome?: () => void;
+  /** Opens the Scraypr AI room. Kept in the header so chat stays a standard messenger. */
+  onOpenAI?: () => void;
 }) {
   // Default to active conversation view matching the reference screenshot, with instant toggle to Chat List
   const [viewMode, setViewMode] = useState<"conversation" | "list">(
@@ -175,8 +179,8 @@ export function ChatView({
             className="w-9 h-9 rounded-xl scraypr-glass-pill flex items-center justify-center text-slate-200 hover:text-white cursor-pointer"
             title={
               viewMode === "conversation"
-                ? "View All Chat Conversations"
-                : "Back to Active Chat"
+                ? "Back to the chat list"
+                : "Back to Scraypr home"
             }
           >
             <ArrowLeft className="w-4 h-4" />
@@ -202,17 +206,28 @@ export function ChatView({
           </div>
         </div>
 
-        {/* View Mode Switcher Pill + Menu */}
-        <div className="flex items-center gap-2">
+        {/* Standard messenger actions: AI room, list, direct, more. */}
+        <div className="flex items-center gap-1.5">
+          {onOpenAI && (
+            <button
+              type="button"
+              onClick={onOpenAI}
+              className="px-2.5 py-1.5 rounded-xl scraypr-glass-pill text-[11px] font-semibold text-cyan-200 hover:text-white flex items-center gap-1.5 cursor-pointer"
+              aria-label="Ask Scraypr AI"
+            >
+              <Bot className="w-3.5 h-3.5" />
+              <span>AI</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() =>
               setViewMode(viewMode === "conversation" ? "list" : "conversation")
             }
-            className="px-3 py-1.5 rounded-xl scraypr-glass-pill text-xs font-semibold text-cyan-300 hover:text-white flex items-center gap-1.5 cursor-pointer"
+            className="px-2.5 py-1.5 rounded-xl scraypr-glass-pill text-[11px] font-semibold text-cyan-300 hover:text-white flex items-center gap-1.5 cursor-pointer"
           >
             <Users className="w-3.5 h-3.5" />
-            <span>{viewMode === "conversation" ? "Chat List" : "Messages"}</span>
+            <span>{viewMode === "conversation" ? "List" : "Messages"}</span>
           </button>
 
           {onOpenDirect && (

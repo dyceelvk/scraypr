@@ -224,7 +224,7 @@ export function BookingSlipView({
           expiresAt: data.booking.expiresAt,
           legs: data.booking.legs?.length ?? liveLegCount,
         });
-        track("code_generated", `${data.booking.legs?.length ?? liveLegCount} legs`);
+        track("code_generated", `${data.booking.legs?.length ?? liveLegCount} picks`);
         if (!quiet) showToast("Booking code issued by SportyBet.");
         return true;
       }
@@ -368,10 +368,12 @@ export function BookingSlipView({
         </span>
         <div className="text-center">
           <h1 className="text-lg font-extrabold text-white tracking-tight">
-            Booking Slip
+            My slip
           </h1>
           <p className="text-[10px] font-semibold text-cyan-300">
-            Multi-match predictor
+            {legs.length === 0
+              ? "One pick per game"
+              : `${legs.length} pick${legs.length === 1 ? "" : "s"} · one game each`}
           </p>
         </div>
         <div className="relative">
@@ -392,8 +394,8 @@ export function BookingSlipView({
       <div className="grid grid-cols-4 gap-1 p-1 rounded-2xl bg-[#0C1230] border border-white/10">
         {(
           [
-            { id: "live", label: "Live", icon: Radio },
-            { id: "builder", label: "Build", icon: Plus },
+            { id: "live", label: "Add", icon: Radio },
+            { id: "builder", label: "My slip", icon: Plus },
             { id: "saved", label: `Saved${savedSlips.length ? ` (${savedSlips.length})` : ""}`, icon: FileText },
             { id: "code", label: "Code", icon: Lock },
           ] as const
@@ -459,6 +461,33 @@ export function BookingSlipView({
       {/* ============================== BUILD TAB ============================== */}
       {tab === "builder" && (
         <div className="space-y-4">
+          {/* Picks + analysis first: what you selected, what the model says, and
+              the button that turns it into a code. The market list follows. */}
+          <SlipSummaryCard
+            analysis={shownAnalysis}
+            stake={stake}
+            onStakeChange={setStake}
+            onRemove={removeLeg}
+            onClear={() => {
+              clear();
+              setServerAnalysis(null);
+              setShowAnalysis(false);
+              showToast("Slip cleared.");
+            }}
+            onAnalyse={handleAnalyse}
+            onRecheck={handleRecheck}
+            onSave={handleSave}
+            onShare={handleShareCurrent}
+            analysing={analysing}
+            saving={saving}
+            showAnalysis={showAnalysis}
+            onToggleAnalysis={() => setShowAnalysis((v) => !v)}
+            hasConflicts={shownAnalysis.conflicts.length > 0}
+            conflicts={shownAnalysis.conflicts}
+            liveLegCount={liveLegCount}
+            onOpenCodeTab={() => setTab("code")}
+          />
+
           {/* Empty state */}
           {legs.length === 0 && (
             <div className="scraypr-glass-card rounded-3xl p-6 text-center space-y-3 border border-cyan-400/25">
@@ -654,31 +683,6 @@ export function BookingSlipView({
             )}
           </div>
 
-          {/* Slip summary */}
-          <SlipSummaryCard
-            analysis={shownAnalysis}
-            stake={stake}
-            onStakeChange={setStake}
-            onRemove={removeLeg}
-            onClear={() => {
-              clear();
-              setServerAnalysis(null);
-              setShowAnalysis(false);
-              showToast("Slip cleared.");
-            }}
-            onAnalyse={handleAnalyse}
-            onRecheck={handleRecheck}
-            onSave={handleSave}
-            onShare={handleShareCurrent}
-            analysing={analysing}
-            saving={saving}
-            showAnalysis={showAnalysis}
-            onToggleAnalysis={() => setShowAnalysis((v) => !v)}
-            hasConflicts={shownAnalysis.conflicts.length > 0}
-            conflicts={shownAnalysis.conflicts}
-            liveLegCount={liveLegCount}
-            onOpenCodeTab={() => setTab("code")}
-          />
         </div>
       )}
 
@@ -855,8 +859,8 @@ export function BookingSlipView({
               {bookingState.status === "working"
                 ? "Contacting SportyBet…"
                 : bookingState.status === "done"
-                ? `Re-issue the code (${liveLegCount} leg${liveLegCount === 1 ? "" : "s"})`
-                : `Get my booking code (${liveLegCount} leg${liveLegCount === 1 ? "" : "s"})`}
+                ? `Re-issue the code (${liveLegCount} pick${liveLegCount === 1 ? "" : "s"})`
+                : `Get my booking code (${liveLegCount} pick${liveLegCount === 1 ? "" : "s"})`}
             </button>
 
             {/* Result: a real code */}
@@ -902,7 +906,7 @@ export function BookingSlipView({
                     href={bookingState.shareUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    onClick={() => track("code_opened_sportybet", `${bookingState.legs} legs`)}
+                    onClick={() => track("code_opened_sportybet", `${bookingState.legs} picks`)}
                     className="py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-[11px] font-bold text-emerald-200 flex items-center justify-center gap-1.5"
                   >
                     <Share2 className="w-3 h-3" />
@@ -945,8 +949,8 @@ export function BookingSlipView({
                     </div>
                     <p className="text-[9.5px] leading-relaxed text-slate-500">
                       {recheck.before.legs === recheck.after.legs
-                        ? "Same legs, fresh prices. If a price moved the code you hold is out of date — the one above is current."
-                        : `Leg count changed ${recheck.before.legs} → ${recheck.after.legs}: a match left the board.`}
+                        ? "Same picks, fresh prices. If a price moved the code you hold is out of date — the one above is current."
+                        : `Picks changed ${recheck.before.legs} → ${recheck.after.legs}: a match left the board.`}
                     </p>
                   </div>
                 )}
@@ -1446,11 +1450,11 @@ function legVerdict(sel: SlipSelectionAnalysis): {
 
   const reason =
     verdict === "Strong"
-      ? `The model reads this at ${pct}% and ${edgeLine}. This is the leg that holds the slip together.`
+      ? `The model reads this at ${pct}% and ${edgeLine}. This is the pick that holds the slip together.`
       : verdict === "Fair"
       ? `Fairly priced for ${pct}% — ${edgeLine}. Fine to keep, not the anchor.`
       : verdict === "Risky"
-      ? `Only ${pct}% — ${edgeLine}. It can land, but this is the kind of leg that cuts a slip.`
+      ? `Only ${pct}% — ${edgeLine}. It can land, but this is the kind of pick that cuts a slip.`
       : `Just ${pct}% — ${edgeLine}. I would not carry this one.`;
 
   return { verdict, tone, reason };
@@ -1465,31 +1469,31 @@ function slipAdvice(analysis: SlipAnalysis): string {
   const legs = analysis.selectionCount;
 
   if (drops > 0) {
-    return `${drops} leg${drops === 1 ? "" : "s"} here sits below 28% — drop ${
+    return `${drops} pick${drops === 1 ? "" : "s"} here sits below 28% — drop ${
       drops === 1 ? "it" : "them"
     } and the slip gets steadier.${
-      strong > 0 ? ` ${strong} strong leg${strong === 1 ? "" : "s"} can carry the rest.` : ""
+      strong > 0 ? ` ${strong} strong pick${strong === 1 ? "" : "s"} can carry the rest.` : ""
     }`;
   }
   if (risky > 0) {
-    return `${risky} leg${risky === 1 ? "" : "s"} sit${risky === 1 ? "s" : ""} in the 28–45% range. Keeping ${
-      strong > 0 ? `only the ${strong} strong leg${strong === 1 ? "" : "s"}` : "just the fair ones"
+    return `${risky} pick${risky === 1 ? "" : "s"} sit${risky === 1 ? "s" : ""} in the 28–45% range. Keeping ${
+      strong > 0 ? `only the ${strong} strong pick${strong === 1 ? "" : "s"}` : "just the fair ones"
     } lifts the hit chance a lot for a smaller return.`;
   }
   if (legs === 1) {
-    return `One leg at ${analysis.combinedProbability}% and ${formatOdds(
+    return `One pick at ${analysis.combinedProbability}% and ${formatOdds(
       analysis.totalOdds
     )}. Single bets are the honest way to take a short price.`;
   }
   if (legs === 2 && analysis.combinedProbability >= 30) {
-    return `Two legs at ${analysis.combinedProbability}% combined for ${formatOdds(
+    return `Two picks at ${analysis.combinedProbability}% combined for ${formatOdds(
       analysis.totalOdds
     )}. That is a fair multiple — no leg here is the weak link.`;
   }
   if (analysis.combinedProbability < 40) {
-    return `Every leg holds up on its own, but ${legs} together is only a ${analysis.combinedProbability}% shot.`;
+    return `Every pick holds up on its own, but ${legs} together is only a ${analysis.combinedProbability}% shot.`;
   }
-  return `${legs} steady legs at ${analysis.combinedProbability}% combined for ${formatOdds(
+  return `${legs} steady picks at ${analysis.combinedProbability}% combined for ${formatOdds(
     analysis.totalOdds
   )}. About as safe as a multiple gets.`;
 }
@@ -1519,7 +1523,7 @@ function SlipAnalysisPanel({
       <div className="flex items-center justify-between">
         <h3 className="text-xs font-extrabold text-white flex items-center gap-1.5">
           <TrendingUp className="w-3.5 h-3.5 text-cyan-400" />
-          Prediction — leg by leg
+          Prediction — pick by pick
         </h3>
         <button
           type="button"
@@ -1585,7 +1589,7 @@ function SlipAnalysisPanel({
         </div>
       )}
 
-      {/* One card per leg — tap the reason open, drop what does not hold up. */}
+      {/* One card per pick — tap the reason open, drop what does not hold up. */}
       <div className="space-y-2">
         {analysis.selections.map((sel, i) => {
           const { verdict, tone, reason } = legVerdict(sel);

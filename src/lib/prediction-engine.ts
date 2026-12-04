@@ -594,7 +594,7 @@ function assembleCode(
     id: `code-${opts.tier}-${opts.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`,
     tier: opts.tier,
     // Title reflects the legs actually assembled, not what we aimed for.
-    title: opts.title.replace(/\d+ legs?/, `${chosen.length} legs`),
+    title: opts.title.replace(/\d+ (?:legs?|picks?)/, `${chosen.length} picks`),
     subtitle: opts.subtitle,
     legs: chosen,
     combinedOdds,
@@ -639,8 +639,8 @@ export function buildBoard(matches: LiveMatch[]): PredictionBoard {
   const codes = [
     assembleCode(safePool, {
       tier: "sure",
-      title: "Banker — 3 legs",
-      subtitle: "Short-priced, high-probability legs. The lowest-risk code the engine will build.",
+      title: "Banker — 3 picks",
+      subtitle: "Short-priced, high-probability picks. The lowest-risk code the engine will build.",
       targetOdds: 2.4,
       minConfidence: 68,
       minOdds: 1.22,
@@ -650,8 +650,8 @@ export function buildBoard(matches: LiveMatch[]): PredictionBoard {
     }),
     assembleCode(safePool, {
       tier: "sure",
-      title: "Banker — 5 legs",
-      subtitle: "More legs, still short prices. Bigger return without reaching for long shots.",
+      title: "Banker — 5 picks",
+      subtitle: "More picks, still short prices. Bigger return without reaching for long shots.",
       targetOdds: 4.0,
       minConfidence: 64,
       minOdds: 1.25,
@@ -661,7 +661,7 @@ export function buildBoard(matches: LiveMatch[]): PredictionBoard {
     }),
     assembleCode(allCandidates.filter((c) => c.probability >= 0.5), {
       tier: "value",
-      title: "Value — 4 legs",
+      title: "Value — 4 picks",
       subtitle: "Fair prices with real probability behind them; the engine's edge sits here.",
       targetOdds: 8.0,
       minConfidence: 55,
@@ -672,7 +672,7 @@ export function buildBoard(matches: LiveMatch[]): PredictionBoard {
     }),
     assembleCode(widePool, {
       tier: "moonshot",
-      title: "Moonshot — 6 legs",
+      title: "Moonshot — 6 picks",
       subtitle: "Long odds. Small stake only — this is a lottery ticket, not a banker.",
       targetOdds: 25,
       minConfidence: 42,
@@ -813,10 +813,10 @@ export function extendCode(
   return {
     id: base?.id ?? `code-chat-${legs.length}`,
     tier: base?.tier ?? "value",
-    title: `${legs.length}-leg code — ${combinedOdds.toFixed(2)}`,
+    title: `${legs.length}-pick code — ${combinedOdds.toFixed(2)}`,
     subtitle:
       base?.subtitle ??
-      "Assembled by the engine from the strongest remaining legs on the board.",
+      "Assembled by the engine from the strongest remaining picks on the board.",
     legs,
     combinedOdds,
     hitChance,

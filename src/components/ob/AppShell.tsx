@@ -77,7 +77,7 @@ function navItems(props: ShellProps): NavItem[] {
     { id: "explore", label: "Explore", icon: Compass, group: "play" },
     { id: "aipicks", label: "AI Picks", icon: AiOrb as unknown as NavItem["icon"], group: "play" },
     { id: "fixtures", label: "Fixtures", icon: Calendar, group: "play" },
-    { id: "booking", label: "Booking slip", icon: Ticket, group: "play", badge: props.slipCount },
+    { id: "booking", label: "Board", icon: Ticket, group: "play", badge: props.slipCount },
     { id: "chat", label: "Chat", icon: MessageSquare, group: "talk", badge: props.unreadChat },
     { id: "account", label: "Account", icon: UserIcon, group: "you" },
     { id: "premium", label: "Premium", icon: Crown, group: "you" },
@@ -343,7 +343,7 @@ export function BottomNav(props: ShellProps) {
       [
         { id: "explore" as ScreenId, label: "Explore", icon: Compass },
         { id: "fixtures" as ScreenId, label: "Fixtures", icon: Calendar },
-        { id: "booking" as ScreenId, label: "Slip", icon: Ticket, badge: props.slipCount },
+        { id: "booking" as ScreenId, label: "Board", icon: Ticket, badge: props.slipCount },
         { id: "chat" as ScreenId, label: "Chat", icon: MessageSquare, badge: props.unreadChat },
         { id: "account" as ScreenId, label: "Account", icon: UserIcon },
       ] satisfies { id: ScreenId; label: string; icon: NavItem["icon"]; badge?: number }[],

@@ -20,6 +20,8 @@ import {
   Image as ImageIcon,
   Film,
   X,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 
 /**
@@ -179,6 +181,9 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
   const [videosLoading, setVideosLoading] = useState(true);
   const [videosError, setVideosError] = useState<string | null>(null);
   const [previewId, setPreviewId] = useState<string | null>(null);
+  /** The clip the user actually pressed play on, and whether it has sound. */
+  const [playingId, setPlayingId] = useState<string | null>(null);
+  const [soundOn, setSoundOn] = useState(true);
   const [embeddable, setEmbeddable] = useState<Record<string, boolean>>({});
   const [lightbox, setLightbox] = useState<Article | null>(null);
   const [webQuery, setWebQuery] = useState("");
@@ -283,6 +288,20 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
       cancelled = true;
     };
   }, [section, videos.length]);
+
+  /** Ask once per clip whether it can be embedded here at all. */
+  const ensureEmbeddable = useCallback(
+    async (id: string) => {
+      try {
+        const res = await fetch(`/api/media/oembed?id=${encodeURIComponent(id)}`, { cache: "force-cache" });
+        const data = await res.json();
+        setEmbeddable((prev) => ({ ...prev, [id]: !!data.embeddable }));
+      } catch {
+        setEmbeddable((prev) => ({ ...prev, [id]: false }));
+      }
+    },
+    []
+  );
 
   // Some uploads forbid embedding. Ask once per clip before showing a player,
   // so nobody gets a dead "video unavailable" frame mid-scroll.
@@ -529,7 +548,7 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
                 Football video, straight from the channels
               </p>
               <p className="mt-0.5 text-[9.5px] leading-snug text-slate-500">
-                Clips preview muted as you scroll. Tap to watch on the channel — they keep the views.
+                Clips preview quietly as you scroll. Tap play to watch here with sound — the channel keeps the view.
               </p>
             </div>
 
@@ -571,7 +590,30 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
                     className="rounded-2xl bg-[#0B1230] border border-white/10 overflow-hidden"
                   >
                     <div className="relative aspect-video bg-black">
-                      {live ? (
+                      {playingId === v.id && embeddable[v.id] === true ? (
+                        <>
+                          <iframe
+                            src={`https://www.youtube.com/embed/${v.id}?autoplay=1&mute=${
+                              soundOn ? 0 : 1
+                            }&controls=1&modestbranding=1&playsinline=1&rel=0`}
+                            title={v.title}
+                            allow="autoplay; encrypted-media; picture-in-picture"
+                            allowFullScreen
+                            referrerPolicy="origin"
+                            className="absolute inset-0 h-full w-full"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setSoundOn((on) => !on)}
+                            aria-pressed={soundOn}
+                            aria-label={soundOn ? "Mute this video" : "Unmute this video"}
+                            className="absolute bottom-2 right-2 z-10 flex items-center gap-1 rounded-full bg-black/70 px-2.5 py-1.5 text-[10px] font-bold text-white ring-1 ring-white/25 backdrop-blur-sm cursor-pointer"
+                          >
+                            {soundOn ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+                            {soundOn ? "Sound on" : "Muted"}
+                          </button>
+                        </>
+                      ) : live ? (
                         <iframe
                           src={`https://www.youtube.com/embed/${v.id}?autoplay=1&mute=1&controls=0&modestbranding=1&playsinline=1&rel=0`}
                           title={v.title}
@@ -583,17 +625,22 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={v.thumbnail} alt="" className="absolute inset-0 h-full w-full object-cover" />
                       ) : null}
-                      <a
-                        href={v.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="absolute inset-0 flex items-center justify-center"
-                        aria-label={`Watch ${v.title} on ${v.channel}`}
-                      >
-                        <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/55 ring-1 ring-white/25 backdrop-blur-sm">
-                          <Play className="ml-0.5 h-5 w-5 text-white" />
-                        </span>
-                      </a>
+                      {playingId !== v.id && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPlayingId(v.id);
+                            setSoundOn(true);
+                            void ensureEmbeddable(v.id);
+                          }}
+                          className="absolute inset-0 flex items-center justify-center cursor-pointer"
+                          aria-label={`Play ${v.title} with sound`}
+                        >
+                          <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/55 ring-1 ring-white/25 backdrop-blur-sm">
+                            <Play className="ml-0.5 h-5 w-5 text-white" />
+                          </span>
+                        </button>
+                      )}
                     </div>
                     <div className="p-3">
                       <div className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-wide text-cyan-300">
@@ -873,9 +920,11 @@ function ClubResearch({ club }: { club: Club }) {
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError(null);
     (async () => {
+      await Promise.resolve();
+      if (cancelled) return;
+      setLoading(true);
+      setError(null);
       try {
         const res = await fetch(
           `/api/club-research?name=${encodeURIComponent(club.name)}&country=${encodeURIComponent(club.country ?? "")}`,

@@ -303,12 +303,12 @@ export async function verifyBookingCode(code: string): Promise<Verification> {
 
   const detail =
     pending > 0
-      ? `${pending} of ${legs.length} legs still to finish`
+      ? `${pending} of ${legs.length} picks still to finish`
       : lost > 0
-        ? `${lost} of ${legs.length} legs lost`
+        ? `${lost} of ${legs.length} picks lost`
         : unprovable > 0
-          ? `${unprovable} of ${legs.length} legs can't be verified from SportyBet's public data`
-          : `All ${legs.length} legs won`;
+          ? `${unprovable} of ${legs.length} picks can't be verified from SportyBet's public data`
+          : `All ${legs.length} picks won`;
 
   return {
     reachable: true,

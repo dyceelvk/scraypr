@@ -89,7 +89,7 @@ const SUGGESTIONS = [
 
 // Follow-ups shown under the newest answer — the same way you'd reply in a
 // chat thread. They are a shortcut for typing, not a different code path.
-const FOLLOW_UPS = ["Other games", "Make it 3 legs", "Analyse the first match", "Explain the risk"];
+const FOLLOW_UPS = ["Other games", "Make it 3 picks", "Analyse the first match", "Explain the risk"];
 
 const naira = (n: number) => `₦${Math.round(n).toLocaleString("en-NG")}`;
 

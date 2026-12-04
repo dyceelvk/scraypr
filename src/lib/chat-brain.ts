@@ -426,7 +426,7 @@ function engineReply(
       `Alright — I went through ${total} priced fixtures out of ${fixturesToday} today, ` +
       `dropped everything under my confidence floor, and kept the ones where the price, the ` +
       `probability and the book's own margin all agree.\n\n` +
-      `${code.legs.length} legs, combined ${code.combinedOdds.toFixed(2)}×, model hit chance ` +
+      `${code.legs.length} picks, combined ${code.combinedOdds.toFixed(2)}×, model hit chance ` +
       `${Math.round(code.hitChance * 100)}%:\n\n${lines}\n\n${stakeLine}\n\n${codeNote}`,
     fixtures: code.legs.slice(0, 4).map((l) => ({
       match: l.matchLabel,
@@ -795,9 +795,9 @@ export async function answerChat(
       code = exact ?? fallback;
       codeNote = exact
         ? exact.legs.length === ask.legs
-          ? `You asked for ${ask.legs} — these are the ${ask.legs} strongest qualifying legs on the board, one per match.`
-          : `You asked for ${ask.legs} but only ${exact.legs.length} legs cleared my floor, and I won't pad a code with a pick I don't believe in.`
-        : "The board could not supply that many qualifying legs.";
+          ? `You asked for ${ask.legs} — these are the ${ask.legs} strongest qualifying picks on the board, one per match.`
+          : `You asked for ${ask.legs} but only ${exact.legs.length} picks cleared my floor, and I won't pad a code with a pick I don't believe in.`
+        : "The board could not supply that many qualifying picks.";
     } else {
       code = board.codes[0] ?? null;
       codeNote = code
@@ -809,7 +809,7 @@ export async function answerChat(
       steps.push(note({
         kind: "code",
         label: "Building the accumulator",
-        detail: `${code.legs.length} legs · ${code.combinedOdds.toFixed(2)}× · ${Math.round(
+        detail: `${code.legs.length} picks · ${code.combinedOdds.toFixed(2)}× · ${Math.round(
           code.hitChance * 100
         )}% model hit chance`,
       }));
@@ -848,7 +848,7 @@ export async function answerChat(
       // The headline numbers are the engine's, so they are prepended verbatim —
       // the model writes the prose, never the arithmetic.
       const header = code
-        ? `${code.legs.length} legs, combined ${code.combinedOdds.toFixed(2)}×, ` +
+        ? `${code.legs.length} picks, combined ${code.combinedOdds.toFixed(2)}×, ` +
           `model hit chance ${Math.round(code.hitChance * 100)}%:\n\n`
         : "";
       replyText = header + sanitise(llm.text);

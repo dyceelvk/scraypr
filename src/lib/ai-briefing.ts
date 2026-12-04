@@ -321,7 +321,7 @@ function templateBriefing(board: PredictionBoard): AiBriefing {
   const codeNotes: Record<string, string> = {};
   for (const code of board.codes) {
     codeNotes[code.title] =
-      `${code.legs.length} legs at combined ${code.combinedOdds.toFixed(2)}. ` +
+      `${code.legs.length} picks at combined ${code.combinedOdds.toFixed(2)}. ` +
       `Model hit chance ${Math.round(code.hitChance * 100)}% — weakest leg is ${Math.round(
         code.floorConfidence
       )} confidence.`;
@@ -343,7 +343,7 @@ function templateBriefing(board: PredictionBoard): AiBriefing {
   return {
     source: "template",
     provider: null,
-    headline: `${top.legs.length} banker legs, ${Math.round(top.hitChance * 100)}% model chance`,
+    headline: `${top.legs.length} banker picks, ${Math.round(top.hitChance * 100)}% model chance`,
     analysis:
       `The engine's strongest code is ${top.title} at combined odds ${top.combinedOdds.toFixed(2)}, ` +
       `built from ${league}. Its weakest leg still scores ${Math.round(top.floorConfidence)} confidence, ` +

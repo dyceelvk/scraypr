@@ -292,11 +292,11 @@ export function analyseSlip(
 
   // 3. Soft warnings — guidance, never blocking.
   if (selections.length === 1) {
-    warnings.push("A single leg is not an accumulator — add more matches to build a slip.");
+    warnings.push("A single pick is not an accumulator — add more matches to build a slip.");
   }
   if (selections.length > 8) {
     warnings.push(
-      `${selections.length} legs: at these prices the slip is unlikely to land. Consider trimming to 3–5.`
+      `${selections.length} picks: at these prices the slip is unlikely to land. Consider trimming to 3–5.`
     );
   }
   if (selections.length >= 2 && probability < 5) {

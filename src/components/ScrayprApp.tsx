@@ -52,6 +52,17 @@ import { AdminView } from "./AdminView";
 import { BookingSlipView } from "./BookingSlipView";
 import { useBookingSlip } from "@/lib/use-booking-slip";
 
+/** Screen → address-bar path. Screens without a path keep their internal state. */
+const SCREEN_PATHS: Partial<Record<ScreenId, string>> = {
+  aipicks: "/",
+  fixtures: "/fixtures",
+  booking: "/board",
+  chat: "/chat",
+  account: "/account",
+  explore: "/kwov",
+};
+
+
 function ScrayprAppInner() {
   // Default to "home" so the user lands directly on the rich Home Dashboard, with 1-click access to Splash/SignUp/Login & all 11 screens
   /**
@@ -73,7 +84,36 @@ function ScrayprAppInner() {
   } | null>(null);
 
   // Explore is the first tab now, so it is also where a session opens.
-  const [activeScreen, setActiveScreen] = useState<ScreenId>("explore");
+  const [activeScreen, setActiveScreen] = useState<ScreenId>(() => {
+    // Open on the screen the address bar asks for (/board, /chat, …).
+    if (typeof window === "undefined") return "explore";
+    const here = window.location.pathname.replace(/\/$/, "") || "/";
+    const match = (Object.keys(SCREEN_PATHS) as ScreenId[]).find((id) => SCREEN_PATHS[id] === here);
+    return match ?? "explore";
+  });
+
+  /**
+   * Every main screen gets a real path, so the browser's back button walks
+   * Scraypr's own history instead of throwing the user out of the app. These
+   * paths are rewritten to "/" in next.config, and the screen state stays the
+   * source of truth — we only mirror it into the address bar.
+   */
+  useEffect(() => {
+    const path = SCREEN_PATHS[activeScreen];
+    if (!path) return;
+    if (window.location.pathname !== path) window.history.pushState({ screen: activeScreen }, "", path);
+  }, [activeScreen]);
+
+  useEffect(() => {
+    const onPop = () => {
+      const here = window.location.pathname.replace(/\/$/, "") || "/";
+      const match = (Object.keys(SCREEN_PATHS) as ScreenId[]).find((id) => SCREEN_PATHS[id] === here);
+      setActiveScreen(match ?? "aipicks");
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
 
   // Booking Slip state lives at the app level so the badge, the slip screen and
   // a match's "Add to slip" action all share one source of truth.
@@ -143,7 +183,7 @@ function ScrayprAppInner() {
     showToast(outcome.message);
     if (outcome.kind === "ios") setShowIosInstall(true);
     // Android gets the real APK, served by the /download redirect.
-    if (outcome.kind === "apk" && outcome.url) window.location.href = outcome.url;
+    if (outcome.kind === "apk" && outcome.url) window.location.assign(outcome.url);
   }
 
   // ── Points ────────────────────────────────────────────────────────────────
@@ -507,7 +547,7 @@ function ScrayprAppInner() {
   // would be, so the tabs are hidden there on purpose.
   const showBottomNav =
     authState === "signed_in" &&
-    !["splash", "signup", "login", "messages"].includes(activeScreen);
+    !["splash", "signup", "login", "messages", "chat"].includes(activeScreen);
 
   const totalUnreadChat = conversations.reduce(
     (sum, c) => sum + (c.unreadCount || 0),
@@ -733,41 +773,12 @@ function ScrayprAppInner() {
             </div>
           )}
 
-          {/* SCREEN I: CHAT — the Scraypr AI agent is the default face; the
-              community rooms are one tap away and are fully preserved. */}
+          {/* SCREEN I: CHAT — a standard messenger. No pill strip across the top
+              and no bottom tab bar underneath: the conversation owns the screen,
+              the composer sits on the bottom edge, and the back key in the header
+              returns to Scraypr. The AI room lives in the header as one action. */}
           {authState === "signed_in" && activeScreen === "chat" && (
             <div className="flex flex-col h-full min-h-0">
-              <div className="shrink-0 flex gap-1.5 px-3 pt-2.5 pb-2 bg-[#060A1C]">
-                {(
-                  [
-                    { id: "ai" as const, label: "Scraypr AI", icon: Bot },
-                    { id: "community" as const, label: "Community", icon: MessageSquare },
-                  ]
-                ).map((tab) => {
-                  const Icon = tab.icon;
-                  const active = chatMode === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setChatMode(tab.id)}
-                      className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer transition-all ${
-                        active
-                          ? "bg-gradient-to-r from-cyan-500/90 to-blue-600/90 text-white shadow-[0_0_14px_rgba(34,211,238,0.35)]"
-                          : "bg-[#111936] text-slate-400 border border-white/10 hover:text-white"
-                      }`}
-                    >
-                      <Icon className="w-3.5 h-3.5" />
-                      {tab.label}
-                      {tab.id === "community" && totalUnreadChat > 0 && (
-                        <span className="ml-0.5 px-1.5 rounded-full bg-cyan-400 text-[#050816] text-[9px] font-extrabold">
-                          {totalUnreadChat}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
               <div className="flex-1 min-h-0">
                 {chatMode === "ai" ? (
                   <AIChatView
@@ -784,6 +795,7 @@ function ScrayprAppInner() {
                       myCode={userProfileCode}
                       onOpenDirect={() => setActiveScreen("messages")}
                       onHome={() => setActiveScreen("aipicks")}
+                      onOpenAI={() => setChatMode("ai")}
                     />
                   </div>
                 )}
