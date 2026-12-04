@@ -38,14 +38,14 @@ function TeamRow({
   const t = fixture[side];
   const started = hasStarted(fixture);
   return (
-    <div className="flex items-center gap-2.5 min-w-0">
-      <TeamLogo team={t} size={28} />
-      <span className={`min-w-0 flex-1 truncate text-[14.5px] font-bold leading-tight ${dim ? "text-slate-400" : "text-white"}`}>
+    <div className="flex items-center gap-2 min-w-0">
+      <TeamLogo team={t} size={24} />
+      <span className={`min-w-0 flex-1 truncate text-[13px] font-bold leading-tight ${dim ? "text-slate-400" : "text-white"}`}>
         {t.short}
       </span>
       {started && (
         <span
-          className={`w-7 shrink-0 text-right text-[18px] font-extrabold tabular-nums leading-none ${
+          className={`w-6 shrink-0 text-right text-[16px] font-extrabold tabular-nums leading-none ${
             dim ? "text-slate-400" : "text-white"
           }`}
         >

@@ -265,6 +265,7 @@ export function MatchAnalysisView({
     playable?: boolean;
     note?: string;
     playing?: string | null;
+    sportybet?: { eventPageUrl: string; hasLiveFeed: boolean; label: string } | null;
   }>({ open: false, loading: false });
 
   const playableList: { key: string; label: string; url: string; kind: string }[] = (
@@ -298,6 +299,7 @@ export function MatchAnalysisView({
         streams: data.streams,
         playable: data.playable,
         note: data.note,
+        sportybet: data.sportybet ?? null,
         playing: (data.streams?.[0]?.url as string | undefined) ?? (data.official?.[0]?.url as string | undefined) ?? null,
       });
     } catch {
@@ -472,6 +474,40 @@ export function MatchAnalysisView({
             {watch.loading && (
               <div className="flex items-center justify-center gap-2 py-4 text-[11px] text-cyan-300">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" /> Checking live status…
+              </div>
+            )}
+
+            {!watch.loading && watch.sportybet && (
+              <div
+                className={`rounded-2xl border p-3 ${
+                  watch.sportybet.hasLiveFeed
+                    ? "border-emerald-400/35 bg-emerald-500/10"
+                    : "border-white/10 bg-[#060B22]"
+                }`}
+              >
+                <div className="flex items-start gap-2">
+                  <Tv
+                    className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
+                      watch.sportybet.hasLiveFeed ? "text-emerald-300" : "text-slate-400"
+                    }`}
+                  />
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-bold text-white">{watch.sportybet.label}</p>
+                    <p className="mt-0.5 text-[9.5px] leading-snug text-slate-400">
+                      The feed opens inside SportyBet with your own account — Scraypr hands you
+                      over rather than restreaming it.
+                    </p>
+                  </div>
+                </div>
+                <a
+                  href={watch.sportybet.eventPageUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 flex items-center justify-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/15 py-2 text-[10.5px] font-bold text-emerald-200"
+                >
+                  Open on SportyBet
+                  <ExternalLink className="h-3 w-3" />
+                </a>
               </div>
             )}
 

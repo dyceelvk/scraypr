@@ -64,6 +64,19 @@ export async function GET(req: NextRequest) {
   };
   const NOT_STREAM = "We link to official broadcasters. We don't host or restream matches.";
 
+  /**
+   * SportyBet's own event page. When their feed carries a live source for the
+   * event, that page is where the video lives — it needs their login, so we
+   * hand the user over instead of trying to restream it.
+   */
+  const sportyEvent = (eventId: string, hasLiveFeed: boolean) => ({
+    eventPageUrl: `https://www.sportybet.com/ng/sport/football/sr:sport:1/${eventId}`,
+    hasLiveFeed,
+    label: hasLiveFeed
+      ? "SportyBet has a live feed for this match"
+      : "Open this match on SportyBet",
+  });
+
   let matches;
   try {
     matches = await getLiveMatches();
@@ -138,8 +151,20 @@ export async function GET(req: NextRequest) {
       primary: s.isPrimary,
     })),
     playable: operator.length > 0,
-    // Otherwise: official places to watch.
-    official: officialFor(match.homeTeam, match.awayTeam),
+    // Their own feed, when they have one for this event.
+    sportybet: sportyEvent(match.eventId, match.hasLiveFeed),
+    // Otherwise: official places to watch. Their page comes first when live.
+    official: match.live
+      ? [
+          {
+            label: match.hasLiveFeed
+              ? "SportyBet — live feed for this match (opens in SportyBet)"
+              : "SportyBet — live scores, markets and any feed for this match",
+            url: `https://www.sportybet.com/ng/sport/football/sr:sport:1/${match.eventId}`,
+          },
+          ...officialFor(match.homeTeam, match.awayTeam).filter((o) => !o.label.startsWith("SportyBet")),
+        ]
+      : officialFor(match.homeTeam, match.awayTeam),
     note: operator.length
       ? "Playing the stream server configured by Scraypr."
       : NOT_STREAM,

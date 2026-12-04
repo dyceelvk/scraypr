@@ -105,6 +105,14 @@ export default function PrivacyPage() {
         Scraypr shows estimated probabilities from bookmaker prices. No outcome is guaranteed. 18+ — please play
         responsibly.
       </p>
+      <p className="mt-6 border-t border-white/10 pt-4 text-[12px] text-slate-400">
+        How Scraypr may be used, what it measures about booking codes, give-aways and responsible gambling are covered in
+        the{" "}
+        <Link href="/terms" className="font-semibold text-cyan-300 underline">
+          Terms &amp; Policy
+        </Link>
+        . This page covers only personal data.
+      </p>
     </main>
   );
 }

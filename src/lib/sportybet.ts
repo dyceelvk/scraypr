@@ -149,6 +149,11 @@ export interface LiveMatch {
   kickoffLabel: string;
   offers: LiveOffer[];
   live: boolean;
+  /**
+   * True when SportyBet flags a live feed for this event (liveSource or the
+   * audio channel). It is their stream and their login — we only point at it.
+   */
+  hasLiveFeed: boolean;
 }
 
 export interface BookingLeg {
@@ -288,6 +293,9 @@ interface RawEvent {
   estimateStartTime?: number;
   matchStatus?: string;
   markets?: RawMarket[];
+  /** Set when SportyBet itself carries a live video/audio feed for the event. */
+  liveSource?: unknown;
+  audioLiveChannel?: unknown;
 }
 interface RawTournament {
   name?: string;
@@ -348,6 +356,7 @@ function mapEvent(event: RawEvent, tournamentName: string, country = ""): LiveMa
     kickoffLabel: kickoffLabel(kickoff),
     offers,
     live: (event.matchStatus ?? "").toLowerCase() !== "not start",
+    hasLiveFeed: Boolean(event.liveSource || event.audioLiveChannel),
   };
 }
 

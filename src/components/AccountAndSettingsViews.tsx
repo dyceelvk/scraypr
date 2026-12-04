@@ -1037,8 +1037,19 @@ export function SettingsView({
                   Scraypr Terms of Service
                 </h3>
                 <p className="text-xs text-slate-300 leading-relaxed">
-                  Scraypr (Predict • Win • Enjoy) is an analytical sports prediction and community companion application. Match probabilities, Risk Picks, and Value Plays are provided for informational and entertainment purposes.
+                  Scraypr (Predict • Win • Enjoy) is analytical football software, not a bookmaker. Every percentage is a
+                  model estimate. Booking codes are real and come from SportyBet, but the decision to bet is yours alone.
+                  The full terms also explain what we measure about booking codes — for improvement and give-aways, never
+                  to use against you.
                 </p>
+                <a
+                  href="/terms"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-block text-[11.5px] font-bold text-cyan-300 underline"
+                >
+                  Read the full terms &amp; policy →
+                </a>
               </>
             )}
 

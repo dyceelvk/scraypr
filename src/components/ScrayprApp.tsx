@@ -551,7 +551,7 @@ function ScrayprAppInner() {
       <div className="flex-1 min-h-0 w-full flex">
         {authState === "signed_in" && <Sidebar {...shellProps} />}
 
-        <main className="flex-1 min-h-0 w-full grid grid-cols-1 lg:grid-cols-8 gap-6 px-0 sm:px-4 py-0 sm:py-6 items-stretch overflow-y-auto lg:overflow-hidden">
+        <main className="flex-1 min-h-0 w-full grid grid-cols-1 lg:grid-cols-8 gap-4 px-0 sm:px-4 py-0 sm:py-4 items-stretch overflow-y-auto lg:overflow-hidden">
 
         {/* CENTER COLUMN: Primary Mobile-First Scraypr Application Frame */}
         <section className="lg:col-span-5 w-full max-w-[440px] lg:max-w-none mx-auto lg:rounded-2xl lg:border lg:border-white/6 lg:shadow-none lg:h-auto lg:max-h-none relative h-full min-h-0 max-h-[100dvh] sm:max-h-[790px] sm:h-[790px] sm:rounded-[38px] bg-[#050A1C] sm:border-[3px] sm:border-[#1B2547] sm:shadow-[0_24px_80px_rgba(14,165,233,0.22)] overflow-hidden flex flex-col">
@@ -900,7 +900,7 @@ function ScrayprAppInner() {
         {/* RIGHT COLUMN (Desktop Companion): My Predictions Slip + Live Predictor Chat Preview */}
         <aside className="hidden lg:flex lg:col-span-3 flex-col gap-5">
           {/* Active Prediction Slip Card */}
-          <div className="scraypr-glass-card rounded-3xl p-5 space-y-3.5 border border-cyan-400/25">
+          <div className="scraypr-glass-card rounded-2xl p-4 space-y-3 border border-cyan-400/25">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-extrabold text-white flex items-center gap-1.5">
                 <Target className="w-4 h-4 text-cyan-400" />
