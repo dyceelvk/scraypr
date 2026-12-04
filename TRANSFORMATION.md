@@ -57,3 +57,13 @@ busiest screens, latest activity, IP, retention control), `/privacy` disclosure,
 - No credentials in the repo. Admin access = `ADMIN_EMAILS` + session.
 - No star/sparkle glyphs; the Scraypr logo is untouched.
 - Predictions are estimates with the margin removed, never promises.
+
+### Batch 3 — plain words, Board, standard chat, Kwov, real routes (2026-12-04)
+
+- **"Leg" is gone from the product.** Everything a person reads says **pick** ("2 picks", "pick by pick", "weakest pick"). A pick = one game on the slip, one choice per game. Parsers still understand "legs" if someone types it.
+- **Slip → Board.** The bottom tab and the sidebar call it **Board**. Inside, the picks, the Analyse button and the model's verdict are the *first* thing on the screen; the market list follows underneath instead of pushing the analysis to the bottom.
+- **Chat is a standard messenger.** No pill strip across the top, no bottom tab bar inside chat, composer welded to the bottom edge, back key in the header returns to Scraypr, and the AI room is one header action.
+- **Real URLs per screen.** `/​kwov`, `/​board`, `/​chat`, `/​fixtures`, `/​account` are real Next routes that open the app on that screen, so back and refresh keep the person inside Scraypr.
+- **Kwov runs inside Scraypr.** The company browser from the kwovit repo (tabs, address bar, reader mode, history, start page) now replaces the Explore tab, retinted for the navy shell. Search/read/feed run on Scraypr's own API routes with a process-local cache — no second database. Explore (news, videos, pictures, clubs) stays reachable from Account.
+- **Explore videos have sound.** Tap to play in-app with controls, plus a Mute / Sound-on button; the scroll preview stays quietly muted.
+- **YouTube live links play in the app.** A YouTube URL pasted into the admin stream board is detected (`src/lib/youtube.ts`) and played through YouTube's own embed player with a mute toggle — their player, their rights, no proxying or restreaming.

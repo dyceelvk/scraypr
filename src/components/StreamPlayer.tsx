@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { AlertTriangle, ExternalLink, Loader2 } from "lucide-react";
+import { AlertTriangle, ExternalLink, Loader2, Volume2, VolumeX } from "lucide-react";
+import { isYouTube, youtubeEmbed } from "@/lib/youtube";
 
 /**
  * StreamPlayer — plays whatever the operator pasted into the admin board.
@@ -28,6 +29,7 @@ export function StreamPlayer({
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [failed, setFailed] = useState<string[]>([]);
+  const [ytMuted, setYtMuted] = useState(true);
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(false);
   // Server render: assume playable. First client render resolves the real answer.
@@ -37,12 +39,13 @@ export function StreamPlayer({
   const kindOf = (url: string) => {
     const found = sources.find((s) => s.url === url);
     if (found && (found.kind === "hls" || found.kind === "mp4")) return found.kind;
+    if (isYouTube(url)) return "youtube";
     if (/\.m3u8(\?|$)/i.test(url)) return "hls";
     if (/\.(mp4|webm|ogg|mov)(\?|$)/i.test(url)) return "mp4";
     return "page";
   };
 
-  const playable = sources.filter((s) => kindOf(s.url) !== "page" && !failed.includes(s.url));
+  const playable = sources.filter((s) => !["page"].includes(kindOf(s.url)) && !failed.includes(s.url));
   const current =
     activeUrl && kindOf(activeUrl) !== "page" && !failed.includes(activeUrl)
       ? activeUrl
@@ -56,9 +59,13 @@ export function StreamPlayer({
    * "Watch Now" used to look broken.
    */
   useEffect(() => {
-    const v = document.createElement("video");
-    setHlsNative(!!v.canPlayType("application/vnd.apple.mpegurl"));
     let alive = true;
+    void (async () => {
+      await Promise.resolve();
+      if (!alive) return;
+      const v = document.createElement("video");
+      setHlsNative(!!v.canPlayType("application/vnd.apple.mpegurl"));
+    })();
     import("hls.js")
       .then(({ default: Hls }) => alive && setHlsJs(Hls.isSupported() ? "ok" : "no"))
       .catch(() => alive && setHlsJs("no"));
@@ -82,8 +89,11 @@ export function StreamPlayer({
 
     const isHls = kindOf(current) === "hls";
     if (isHls) {
-      setLoading(true);
       let destroyed = false;
+      void (async () => {
+        await Promise.resolve();
+        if (!destroyed) setLoading(true);
+      })();
       import("hls.js")
         .then(({ default: Hls }) => {
           if (destroyed) return;
@@ -129,8 +139,11 @@ export function StreamPlayer({
     }
 
     video.src = current;
-    setReady(true);
-    setLoading(true);
+    void (async () => {
+      await Promise.resolve();
+      setReady(true);
+      setLoading(true);
+    })();
     video.play().catch(() => {});
     return () => {
       video.removeAttribute("src");
@@ -160,6 +173,43 @@ export function StreamPlayer({
             Open {sources[0].label}
           </a>
         )}
+      </div>
+    );
+  }
+
+  // A YouTube live match plays through YouTube's own embed player — their
+  // controls, their ads, their rights. We never proxy or restream the video.
+  if (current && kindOf(current) === "youtube") {
+    const embed = youtubeEmbed(current, { autoplay: true, muted: ytMuted });
+    return (
+      <div className={`relative bg-black ${className}`}>
+        <iframe
+          src={embed ?? ""}
+          title="Live match on YouTube"
+          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+          allowFullScreen
+          referrerPolicy="origin"
+          className="w-full aspect-video bg-black"
+        />
+        <div className="absolute top-1.5 right-1.5 flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setYtMuted((m) => !m)}
+            className="flex items-center gap-1 rounded-lg bg-black/75 px-2 py-1 text-[9.5px] font-bold text-white border border-white/15 cursor-pointer"
+            aria-label={ytMuted ? "Unmute this stream" : "Mute this stream"}
+          >
+            {ytMuted ? <VolumeX className="w-2.5 h-2.5" /> : <Volume2 className="w-2.5 h-2.5" />}
+            {ytMuted ? "Muted" : "Sound on"}
+          </button>
+          <a
+            href={current}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="px-2 py-1 rounded-lg bg-black/70 border border-white/15 text-[9.5px] font-bold text-cyan-200 flex items-center gap-1"
+          >
+            <ExternalLink className="w-2.5 h-2.5" /> YouTube
+          </a>
+        </div>
       </div>
     );
   }
