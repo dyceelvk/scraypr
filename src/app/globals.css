@@ -78,3 +78,148 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(34, 211, 238, 0.6);
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Option-B design system — the target look for the whole app.
+   Tokens first (so any screen can use them), then the surface utilities the
+   ported primitives rely on. Existing screen styles above are untouched.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Sora Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Ink — the navy-black scale everything sits on */
+  --color-ink-950: #030613;
+  --color-ink-900: #050816;
+  --color-ink-850: #080d22;
+  --color-ink-800: #0b1129;
+  --color-ink-700: #101935;
+  --color-ink-600: #16224a;
+  --color-ink-500: #1f2e62;
+
+  /* Brand — the S-ribbon gradient */
+  --color-brand-cyan: #22d3ee;
+  --color-brand-blue: #3b82f6;
+  --color-brand-violet: #a855f7;
+
+  /* Semantic */
+  --color-sure: #34d399;
+  --color-value: #22d3ee;
+  --color-moon: #e879f9;
+  --color-gold: #fbbf24;
+  --color-risk: #fb7185;
+}
+
+:root {
+  --app-bg: #030613;
+  --line: rgba(140, 170, 255, 0.12);
+  --line-strong: rgba(140, 170, 255, 0.22);
+  color-scheme: dark;
+}
+
+/* Typography for the new shell/screens: Sora for headings, Inter for text. */
+body {
+  font-family: var(--font-sans);
+}
+.font-display {
+  font-family: var(--font-display);
+}
+
+@utility panel {
+  background: linear-gradient(180deg, rgba(18, 27, 58, 0.72) 0%, rgba(9, 14, 34, 0.78) 100%);
+  border: 1px solid var(--line);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.045),
+    0 24px 48px -28px rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+@utility panel-raised {
+  background: linear-gradient(180deg, rgba(24, 36, 78, 0.82) 0%, rgba(11, 17, 41, 0.86) 100%);
+  border: 1px solid var(--line-strong);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 30px 60px -30px rgba(0, 0, 0, 0.9);
+}
+
+@utility hairline {
+  border-color: var(--line);
+}
+
+@utility text-brand {
+  background-image: linear-gradient(100deg, #67e8f9 0%, #3b82f6 48%, #a855f7 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+@utility bg-brand {
+  background-image: linear-gradient(100deg, #16d9e3 0%, #3b82f6 50%, #a855f7 100%);
+}
+
+@utility bg-brand-soft {
+  background-image: linear-gradient(100deg, rgba(34, 211, 238, 0.16) 0%, rgba(59, 130, 246, 0.16) 50%, rgba(168, 85, 247, 0.18) 100%);
+}
+
+@utility bg-pitch {
+  background-image:
+    linear-gradient(to right, rgba(125, 211, 252, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(125, 211, 252, 0.05) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+@utility num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1, "cv05" 1;
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* ── Motion ─────────────────────────────────────────────────────────────── */
+@keyframes ob-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+@keyframes ob-pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.82); }
+}
+@keyframes ob-float-slow {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -10px, 0); }
+}
+@keyframes ob-scan {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(220%); }
+}
+@keyframes ob-rotate {
+  to { transform: rotate(360deg); }
+}
+@keyframes ob-eye-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.1); }
+}
+
+.animate-shimmer { background-size: 200% 100%; animation: ob-shimmer 2.2s linear infinite; }
+.animate-pulse-dot { animation: ob-pulse-dot 1.6s ease-in-out infinite; }
+.animate-float-slow { animation: ob-float-slow 9s ease-in-out infinite; }
+.animate-scan { animation: ob-scan 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+.animate-eye-blink { transform-origin: center; animation: ob-eye-blink 4.2s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
