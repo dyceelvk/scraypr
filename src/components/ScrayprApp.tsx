@@ -15,6 +15,7 @@ import {
   Bot,
   Target,
 } from "lucide-react";
+import { BottomNav, Sidebar, TopBar } from "./ob/AppShell";
 import { ScrayprLogo } from "./ScrayprGraphics";
 import { INITIAL_CHAT_CONVERSATIONS, INITIAL_CHAT_MESSAGES } from "@/lib/chat-seed";
 import { FixturesProvider, useFixtures } from "@/lib/use-fixtures";
@@ -513,179 +514,47 @@ function ScrayprAppInner() {
     0
   );
 
+  // Shell navigation: one handler for the sidebar, the top bar and the bottom bar.
+  const navigate = (screen: ScreenId) => {
+    if (screen === "booking") setSlipMode("slip");
+    setNavNonce((n) => n + 1);
+    setActiveScreen(screen);
+  };
+
+  const shellProps = {
+    screen: activeScreen,
+    onNavigate: navigate,
+    signedIn: authState === "signed_in",
+    username: signedInIdentity ?? undefined,
+    points: livePoints,
+    premium: isPremium,
+    slipCount: bookingSlip.legs.length,
+    unreadChat: totalUnreadChat,
+    onOpenPremium: () => navigate("premium"),
+    onOpenAccount: () => navigate("account"),
+    onOpenSlip: () => navigate("booking"),
+    // The top-bar search is real: it opens Fixtures filtered by what was typed.
+    onSearch: (q: string) => {
+      setFixtureSearch(q);
+      navigate("fixtures");
+    },
+  };
+
+
   return (
     <div className="h-[100dvh] w-full bg-[#03071A] text-slate-100 flex flex-col overflow-hidden">
       {/* Top Quick Screen Switcher Bar for easy inspection across all 11 screens */}
-      <header className="shrink-0 z-40 w-full bg-[#040A1E]/95 backdrop-blur-md border-b border-[#1B2547] px-3 py-2">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2.5">
-          {/* Logo returns to the AI Picks home feed. */}
-          <button
-            type="button"
-            onClick={() => setActiveScreen("aipicks")}
-            aria-label="Scraypr home"
-            className="flex items-center gap-2 shrink-0 cursor-pointer"
-          >
-            <ScrayprLogo size={30} />
-          </button>
-
-          <div className="flex items-center gap-1.5 ml-auto min-w-0">
-            {authState === "signed_in" && (
-              <button
-                type="button"
-                onClick={() => setActiveScreen("account")}
-                aria-label={`${livePoints.toLocaleString()} points — open account`}
-                className="flex items-center gap-1 h-10 pl-2.5 pr-2.5 rounded-full bg-[#12213F] border border-amber-300/40 text-[12.5px] font-bold text-amber-200 cursor-pointer hover:border-amber-300/70 shrink-0"
-              >
-                <Coins className="w-3.5 h-3.5 text-amber-300" />
-                {formatPoints(livePoints)}
-              </button>
-            )}
-
-            {/* Premium entry — the same chip the mockup has in this slot. */}
-            {authState === "signed_in" && (
-              <button
-                type="button"
-                onClick={() => setActiveScreen("premium")}
-                className={`flex items-center gap-1 h-10 pl-2 pr-2.5 rounded-full border text-[12.5px] font-semibold cursor-pointer shrink-0 ${
-                  isPremium
-                    ? "bg-emerald-500/15 border-emerald-400/45 text-emerald-200"
-                    : "bg-[#0C1633] border-[#22305A] text-slate-200 hover:text-white"
-                }`}
-              >
-                <Crown className="w-3.5 h-3.5" />
-                <span className="hidden min-[360px]:inline">{isPremium ? "Premium" : "Upgrade"}</span>
-                <span className="sr-only min-[360px]:hidden">{isPremium ? "Premium" : "Upgrade"}</span>
-              </button>
-            )}
-
-            {signedInIdentity && (
-              <button
-                type="button"
-                onClick={() => setActiveScreen("account")}
-                className="shrink-0 min-w-0 flex items-center gap-1.5 h-10 pl-1.5 pr-2.5 rounded-full bg-[#0C1633] border border-[#22305A] cursor-pointer"
-              >
-                <span className="w-[26px] h-[26px] rounded-full bg-[linear-gradient(135deg,#22D3EE,#3B82F6)] flex items-center justify-center text-[11px] font-extrabold text-[#04101F] shrink-0">
-                  {signedInIdentity.charAt(0).toUpperCase()}
-                </span>
-                <span className="text-[12.5px] font-semibold text-slate-200 max-w-[64px] min-[360px]:max-w-[88px] truncate">
-                  {signedInIdentity}
-                </span>
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
+      <TopBar {...shellProps} />
 
       {/* Main Content Container: Mobile-First Interactive Phone Viewport + Desktop Brand Showcase */}
-      <main className="flex-1 min-h-0 max-w-7xl w-full mx-auto px-0 sm:px-4 py-0 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch overflow-y-auto lg:overflow-hidden">
-        {/* LEFT COLUMN (Desktop Only): Scraypr Brand Poster matching left side of reference screenshot */}
-        <aside className="hidden lg:flex lg:col-span-4 flex-col justify-between rounded-3xl p-7 bg-gradient-to-b from-[#070C24] via-[#0B1338] to-[#080C22] border border-blue-400/25 shadow-[0_24px_60px_rgba(2,6,23,0.8)] relative overflow-hidden min-h-[760px]">
-          <div className="pointer-events-none absolute -top-20 -left-20 w-72 h-72 rounded-full bg-cyan-500/15 blur-3xl" />
-          <div className="pointer-events-none absolute bottom-10 -right-20 w-80 h-80 rounded-full bg-purple-600/20 blur-3xl" />
+      {/* SHELL: sidebar navigation on desktop, bottom bar on mobile. */}
+      <div className="flex-1 min-h-0 w-full flex">
+        {authState === "signed_in" && <Sidebar {...shellProps} />}
 
-          <div className="relative z-10 flex flex-col items-center text-center pt-4">
-            <ScrayprLogo size={92} />
-            <h2 className="mt-4 text-5xl font-extrabold text-white tracking-tight">
-              Scraypr
-            </h2>
-            <p className="mt-2 text-base font-semibold text-slate-200 tracking-wide">
-              Predict • Win • Enjoy
-            </p>
-            <p className="mt-6 text-xl font-bold text-white leading-snug max-w-[240px]">
-              Your Ultimate{" "}
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-blue-400 to-purple-400">
-                Sports Prediction
-              </span>{" "}
-              Companion
-            </p>
-          </div>
-
-          {/* Stadium & Ball Image Showcase */}
-          <div className="relative z-10 my-6 rounded-2xl overflow-hidden border border-cyan-400/30 shadow-[0_12px_32px_rgba(59,130,246,0.3)]">
-            <img
-              src="/media/scraypr/stadium-hero.jpg"
-              alt="Scraypr Stadium Floodlights and Football"
-              className="w-full h-56 object-cover"
-            />
-            <div className="p-3 bg-[#090E26]/95 border-t border-white/10 flex items-center justify-between text-xs">
-              <span className="min-w-0 truncate font-bold text-cyan-300">
-                {featuredMatch
-                  ? `${featuredMatch.status === "scheduled" ? "Next" : "Live"}: ${featuredMatch.home.short} v ${featuredMatch.away.short}`
-                  : "Live fixtures, updated by the minute"}
-              </span>
-              {featuredMatch && (
-                <span className="shrink-0 px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-200 font-bold tabular-nums">
-                  {featuredMatch.status !== "scheduled"
-                    ? `${featuredMatch.home.score ?? 0}-${featuredMatch.away.score ?? 0} · ${featuredMatch.clock}`
-                    : featuredMatch.forecast
-                    ? (() => {
-                        const fc = featuredMatch.forecast;
-                        return fc.home >= fc.draw && fc.home >= fc.away
-                          ? `${fc.home}% ${featuredMatch.home.abbr}`
-                          : fc.away >= fc.draw
-                          ? `${fc.away}% ${featuredMatch.away.abbr}`
-                          : `${fc.draw}% draw`;
-                      })()
-                    : kickoffTime(featuredMatch.kickoff)}
-                </span>
-              )}
-            </div>
-          </div>
-
-          {/* Account/context card. The old dev "Splash / Sign Up / Log In"
-              launchers lived here and could dump a signed-in user back onto the
-              sign-up screen — exactly the loop the user reported. Gone. */}
-          <div className="relative z-10 space-y-2.5">
-            {authState === "signed_in" ? (
-              <div className="p-3 rounded-2xl bg-[#0F1734]/90 border border-cyan-400/25 flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-cyan-400 to-purple-500 flex items-center justify-center text-xs font-extrabold text-white shrink-0">
-                  {(user.username || user.fullName || "S").charAt(0).toUpperCase()}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="text-xs font-bold text-white truncate">
-                    {user.fullName || user.username}
-                  </div>
-                  <div className="text-[10px] text-emerald-300 flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                    Signed in
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="shrink-0 px-2.5 py-1.5 rounded-lg bg-[#1A1030] border border-rose-400/30 text-[10px] font-bold text-rose-200 hover:bg-rose-500/20 cursor-pointer"
-                >
-                  Log out
-                </button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setActiveScreen("signup")}
-                  className="py-2.5 px-3 rounded-xl text-xs font-bold text-white scraypr-btn-gradient cursor-pointer"
-                >
-                  Create account
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveScreen("login")}
-                  className="py-2.5 px-3 rounded-xl bg-[#121A3A] hover:bg-[#19244E] border border-white/10 text-xs font-bold text-slate-200 cursor-pointer"
-                >
-                  Sign in
-                </button>
-              </div>
-            )}
-            <p className="text-[11px] text-center text-slate-400">
-              {authState === "signed_in"
-                ? "Predictions and slips are saved to your account"
-                : "Sign in to save predictions and booking slips"}
-            </p>
-          </div>
-        </aside>
+        <main className="flex-1 min-h-0 w-full grid grid-cols-1 lg:grid-cols-8 gap-6 px-0 sm:px-4 py-0 sm:py-6 items-stretch overflow-y-auto lg:overflow-hidden">
 
         {/* CENTER COLUMN: Primary Mobile-First Scraypr Application Frame */}
-        <section className="lg:col-span-5 w-full max-w-[440px] mx-auto relative h-full min-h-0 max-h-[100dvh] sm:max-h-[790px] sm:h-[790px] sm:rounded-[38px] bg-[#050A1C] sm:border-[3px] sm:border-[#1B2547] sm:shadow-[0_24px_80px_rgba(14,165,233,0.22)] overflow-hidden flex flex-col">
+        <section className="lg:col-span-5 w-full max-w-[440px] lg:max-w-none mx-auto lg:rounded-2xl lg:border lg:border-white/6 lg:shadow-none lg:h-auto lg:max-h-none relative h-full min-h-0 max-h-[100dvh] sm:max-h-[790px] sm:h-[790px] sm:rounded-[38px] bg-[#050A1C] sm:border-[3px] sm:border-[#1B2547] sm:shadow-[0_24px_80px_rgba(14,165,233,0.22)] overflow-hidden flex flex-col">
           {/* iOS "Add to Home Screen" guidance — iOS has no install prompt, so we
               show the documented gesture instead of pretending to download. */}
           {showIosInstall && (
@@ -1025,84 +894,7 @@ function ScrayprAppInner() {
           {/* 5-DESTINATION BOTTOM NAVIGATION: AI PICKS | FIXTURES | SLIP | CHAT | ACCOUNT.
               Static flex child — it stays welded to the bottom of the frame and is
               never pushed off-screen, however long the content above gets. */}
-          {showBottomNav && (
-            <nav
-              aria-label="Primary Bottom Navigation"
-              className="shrink-0 w-full z-30 bg-[#090E26]/95 backdrop-blur-xl border-t border-blue-400/20 px-2 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
-            >
-              <div className="grid grid-cols-5 gap-1 items-center">
-                {(
-                  [
-                    { id: "explore" as ScreenId, label: "Explore", icon: Compass },
-                    { id: "fixtures" as ScreenId, label: "Fixtures", icon: Calendar },
-                    {
-                      id: "booking" as ScreenId,
-                      label: "Slip",
-                      icon: Ticket,
-                      badge: bookingSlip.legs.length || undefined,
-                    },
-                    {
-                      id: "chat" as ScreenId,
-                      label: "Chat",
-                      icon: MessageSquare,
-                      badge: totalUnreadChat || undefined,
-                    },
-                    { id: "account" as ScreenId, label: "Account", icon: UserIcon },
-                  ] as const
-                ).map((nav) => {
-                  const IconComp = nav.icon;
-                  const isActive =
-                    activeScreen === nav.id ||
-                    (nav.id === "booking" && activeScreen === "aipicks") ||
-                    (nav.id === "fixtures" && activeScreen === "analysis") ||
-                    (nav.id === "account" &&
-                      (activeScreen === "settings" ||
-                        activeScreen === "admin" ||
-                        activeScreen === "premium"));
-
-                  return (
-                    <button
-                      key={nav.id}
-                      type="button"
-                      onClick={() => {
-                        if (nav.id === "booking") setSlipMode("slip");
-                        setNavNonce((n) => n + 1);
-                        setActiveScreen(nav.id);
-                      }}
-                      aria-current={isActive ? "page" : undefined}
-                      aria-label={nav.label}
-                      className="relative flex flex-col items-center justify-center pt-1 pb-0.5 rounded-2xl transition-all cursor-pointer group"
-                    >
-                      <div
-                        className={`relative w-[46px] h-[38px] rounded-[14px] flex items-center justify-center transition-all ${
-                          isActive
-                            ? "bg-[linear-gradient(160deg,#22D3EE_0%,#2563EB_55%,#4C1D95_100%)] text-white shadow-[0_0_18px_rgba(37,99,235,0.7),inset_0_1px_0_rgba(255,255,255,0.35)]"
-                            : "text-slate-400 group-hover:text-slate-200"
-                        }`}
-                      >
-                        <IconComp className="w-[19px] h-[19px]" />
-                        {"badge" in nav && nav.badge ? (
-                          <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#EF4444] text-white text-[11px] font-extrabold flex items-center justify-center shadow-[0_2px_6px_rgba(239,68,68,0.6)]">
-                            {nav.badge}
-                          </span>
-                        ) : null}
-                      </div>
-                      <span
-                        className={`mt-0.5 text-[11.5px] font-semibold tracking-tight ${
-                          isActive ? "text-[#38D6F5]" : "text-slate-400"
-                        }`}
-                      >
-                        {nav.label}
-                      </span>
-                      {isActive && (
-                        <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-8 h-[3px] rounded-full bg-[#38D6F5] shadow-[0_0_8px_rgba(56,214,245,0.9)]" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </nav>
-          )}
+          {showBottomNav && <BottomNav {...shellProps} />}
         </section>
 
         {/* RIGHT COLUMN (Desktop Companion): My Predictions Slip + Live Predictor Chat Preview */}
@@ -1203,7 +995,8 @@ function ScrayprAppInner() {
             </button>
           </div>
         </aside>
-      </main>
+        </main>
+      </div>
 
     </div>
   );
