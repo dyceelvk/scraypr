@@ -28,9 +28,12 @@ import {
   Ticket,
   Coins,
   Radio,
+  Send,
 } from "lucide-react";
 import { ScrayprLogo, TeamCrest } from "./ScrayprGraphics";
 import { RewardsView } from "./RewardsView";
+import { TelegramCard } from "./TelegramCard";
+import { EXTERNAL_LINK_PROPS, TELEGRAM_CHANNEL_URL } from "@/lib/community";
 import { MatchData, SCRAYPR_MATCHES } from "@/lib/scraypr-data";
 
 export interface UserProfile {
@@ -136,8 +139,6 @@ export function AccountView({
   );
   const [editingUsername, setEditingUsername] = useState(user.username);
   const [savedNotice, setSavedNotice] = useState(false);
-  const [supportMsg, setSupportMsg] = useState("");
-  const [supportSent, setSupportSent] = useState(false);
 
   const savedMatchesList = SCRAYPR_MATCHES.filter((m) =>
     savedMatchIds.includes(m.id)
@@ -517,10 +518,18 @@ export function AccountView({
               <div className="space-y-2 text-xs">
                 <div className="p-3 rounded-2xl bg-[#0D142E]">
                   <p className="font-bold text-cyan-300">
-                    How are Home Win / Risk Pick / Value Play calculated?
+                    How are Home Win / Draw / Away percentages calculated?
                   </p>
                   <p className="mt-1 text-slate-300">
-                    Scraypr combines recent form, venue xG differentials, head-to-head history, and squad availability into calibrated 1X2 percentage probabilities.
+                    Scraypr reads live bookmaker prices, removes the bookmaker&apos;s margin, and cross-checks the 1X2, double-chance, draw-no-bet, handicap and goals markets against each other. Where they agree, confidence is higher. These are estimates, not guarantees.
+                  </p>
+                </div>
+                <div className="p-3 rounded-2xl bg-[#0D142E]">
+                  <p className="font-bold text-cyan-300">
+                    Where do fixtures and live scores come from?
+                  </p>
+                  <p className="mt-1 text-slate-300">
+                    From live football data feeds. Kick-off times, scores and results refresh automatically while the app is open. If a feed is unreachable the app says so instead of showing stale numbers as live.
                   </p>
                 </div>
                 <div className="p-3 rounded-2xl bg-[#0D142E]">
@@ -534,35 +543,9 @@ export function AccountView({
               </div>
             </div>
 
-            <div className="scraypr-glass-card rounded-3xl p-5 space-y-3">
-              <h3 className="text-sm font-bold text-white">
-                Contact Scraypr Support
-              </h3>
-              <textarea
-                rows={3}
-                placeholder="Describe your question or feedback..."
-                value={supportMsg}
-                onChange={(e) => setSupportMsg(e.target.value)}
-                className="w-full p-3 rounded-2xl scraypr-input text-xs text-white placeholder:text-slate-400 focus:outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  if (supportMsg.trim()) {
-                    setSupportSent(true);
-                    setSupportMsg("");
-                  }
-                }}
-                className="w-full py-3 rounded-2xl text-xs font-bold text-white scraypr-btn-gradient cursor-pointer"
-              >
-                Send Message to Support
-              </button>
-              {supportSent && (
-                <p className="text-xs text-emerald-300 font-medium">
-                  ✓ Support ticket submitted! Our team will respond via email.
-                </p>
-              )}
-            </div>
+            {/* Support runs through Telegram until an inbox exists — a form that
+                only pretended to send was removed. */}
+            <TelegramCard />
           </div>
         )}
       </div>
@@ -585,6 +568,9 @@ export function AccountView({
         avatarUrl={user.avatarUrl}
         onAvatarChanged={(url) => onUpdateUser({ avatarUrl: url })}
       />
+
+      {/* Telegram: where match updates are dropped. */}
+      <TelegramCard variant="banner" />
 
       {/* Menu List matching Reference Screenshot + Full Requirements */}
       <div className="space-y-2.5">
@@ -843,6 +829,26 @@ export function SettingsView({
               </span>
               <span className="block text-[10.5px] text-slate-400">
                 Android APK · always the latest build
+              </span>
+            </div>
+          </div>
+          <ChevronRight className="w-4 h-4 text-slate-400" />
+        </a>
+
+        {/* Delivery channel for match updates while browser push is not available. */}
+        <a
+          href={TELEGRAM_CHANNEL_URL}
+          {...EXTERNAL_LINK_PROPS}
+          className="w-full px-4 py-3.5 rounded-2xl scraypr-glass-card hover:border-sky-400/50 flex items-center justify-between cursor-pointer"
+        >
+          <div className="flex items-center gap-3.5">
+            <Send className="w-5 h-5 text-sky-300" />
+            <div className="text-left">
+              <span className="block text-sm font-semibold text-white">
+                Telegram updates
+              </span>
+              <span className="block text-[10.5px] text-slate-400">
+                Join the channel for match updates
               </span>
             </div>
           </div>

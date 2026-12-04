@@ -589,7 +589,9 @@ function assembleCode(
   const floorConfidence = Math.min(...chosen.map((c) => c.confidence));
 
   return {
-    id: `code-${opts.tier}`,
+    // Tier alone is not unique (the board builds two "sure" codes), so the id also
+    // carries a slug of the code's title — React keys and expand-state depend on it.
+    id: `code-${opts.tier}-${opts.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`,
     tier: opts.tier,
     // Title reflects the legs actually assembled, not what we aimed for.
     title: opts.title.replace(/\d+ legs?/, `${chosen.length} legs`),

@@ -11,7 +11,9 @@ import {
   CheckCircle2,
   AlertCircle,
   Activity,
+  Send,
 } from "lucide-react";
+import { EXTERNAL_LINK_PROPS, TELEGRAM_CHANNEL_URL } from "@/lib/community";
 import { ScrayprLogo } from "./ScrayprGraphics";
 
 export type ScreenId =
@@ -99,6 +101,13 @@ export function SplashScreen({
           <p className="text-[11px] text-slate-400 text-center leading-relaxed">
             Sign in to build slips, save predictions and generate booking codes.
           </p>
+          <a
+            href={TELEGRAM_CHANNEL_URL}
+            {...EXTERNAL_LINK_PROPS}
+            className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-sky-300 hover:text-sky-200"
+          >
+            <Send className="w-3.5 h-3.5" /> Match updates on Telegram
+          </a>
           <div className="flex items-center justify-center gap-2 pt-1">
             <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]" />
             <span className="w-2 h-2 rounded-full bg-slate-600" />

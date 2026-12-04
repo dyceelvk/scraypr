@@ -127,7 +127,7 @@ export function ScrayprApp() {
     fullName: "Scraypr User",
     username: "ScrayprUser",
     email: "user@scraypr.app",
-    membershipTier: "Premium Member",
+    membershipTier: "Free Member",
     walletPoints: 2450,
     pushNotifications: true,
     soundAlerts: true,
@@ -177,6 +177,9 @@ export function ScrayprApp() {
   // Current plan — decides which AI tiers and limits the app shows.
   const [plan, setPlan] = useState<string>("starter");
   const isPremium = plan === "premium" || plan === "elite";
+  /** What the profile badge says — taken from the real plan, never hard-coded. */
+  const planLabel =
+    plan === "elite" ? "Elite Member" : plan === "premium" ? "Premium Member" : "Free Member";
 
   useEffect(() => {
     if (authState !== "signed_in") return;
@@ -1660,7 +1663,7 @@ export function ScrayprApp() {
           {authState === "signed_in" && activeScreen === "account" && (
             <AccountView
               key={`account-${navNonce}`}
-              user={user}
+              user={{ ...user, membershipTier: planLabel }}
               predictions={predictions}
               savedMatchIds={savedMatchIds}
               onDeletePrediction={handleDeletePrediction}

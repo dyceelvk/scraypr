@@ -16,6 +16,8 @@ import {
   Home,
 } from "lucide-react";
 import { ScrayprLogo } from "./ScrayprGraphics";
+import { TelegramCard } from "./TelegramCard";
+import { EXTERNAL_LINK_PROPS, TELEGRAM_CHANNEL_URL } from "@/lib/community";
 
 export interface ChatConversation {
   id: string;
@@ -43,7 +45,7 @@ const QUICK_EMOJIS = ["🔥", "⚽", "🏆", "🎯", "😉", "🚀", "👏", "�
 const SHAREABLE_PHOTOS = [
   {
     label: "European Night Stadium",
-    url: "/media/scraypr/stadium-chat.jpg",
+    url: "/media/scraypr/stadium-hero.jpg",
   },
   {
     label: "Matchday Pitch & Ball",
@@ -253,6 +255,14 @@ export function ChatView({
             Direct
           </button>
         )}
+        <a
+          href={TELEGRAM_CHANNEL_URL}
+          {...EXTERNAL_LINK_PROPS}
+          className="px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-400/15 border border-sky-300/45 text-sky-200 flex items-center gap-1.5 cursor-pointer hover:bg-sky-400/25"
+        >
+          <Send className="w-3.5 h-3.5" />
+          Telegram updates
+        </a>
         {conversations.map((conv) => {
           const isSelected = conv.id === activeConvId;
           return (
@@ -289,6 +299,9 @@ export function ChatView({
       {/* MODE 1: CHAT DIRECTORY / CONVERSATION LIST */}
       {viewMode === "list" ? (
         <div className="flex-1 space-y-3">
+          {/* Pinned: where Scraypr drops match updates (and, soon, the group). */}
+          <TelegramCard />
+
           {/* Chat Search Input */}
           <label className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl scraypr-input">
             <Search className="w-4 h-4 text-slate-400 shrink-0" />

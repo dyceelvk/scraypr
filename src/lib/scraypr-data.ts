@@ -690,7 +690,7 @@ export const INITIAL_CHAT_MESSAGES = [
     senderName: "Alex_Scraypr",
     senderType: "peer",
     content: "I'm going for Arsenal 😉",
-    imageUrl: "/media/scraypr/stadium-chat.jpg",
+    imageUrl: "/media/scraypr/stadium-hero.jpg",
     timestampLabel: "10:15 AM",
   },
   {
