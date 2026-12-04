@@ -55,8 +55,9 @@ import { useBookingSlip } from "@/lib/use-booking-slip";
 
 /** Screen → address-bar path. Screens without a path keep their internal state. */
 const SCREEN_PATHS: Partial<Record<ScreenId, string>> = {
-  aipicks: "/",
-  fixtures: "/fixtures",
+  // Scraypr opens on the fixtures board: what is on, when, at what price.
+  fixtures: "/",
+  aipicks: "/picks",
   booking: "/board",
   chat: "/chat",
   account: "/account",
@@ -85,7 +86,7 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
   } | null>(null);
 
   // Explore is the first tab now, so it is also where a session opens.
-  const [activeScreen, setActiveScreen] = useState<ScreenId>(initialScreen ?? "explore");
+  const [activeScreen, setActiveScreen] = useState<ScreenId>(initialScreen ?? "fixtures");
 
   /**
    * Every main screen gets a real path, so the browser's back button walks
@@ -103,7 +104,7 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
     const onPop = () => {
       const here = window.location.pathname.replace(/\/$/, "") || "/";
       const match = (Object.keys(SCREEN_PATHS) as ScreenId[]).find((id) => SCREEN_PATHS[id] === here);
-      setActiveScreen(match ?? "aipicks");
+      setActiveScreen(match ?? "fixtures");
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
@@ -331,7 +332,7 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
           if (data.messages?.length) setMessages(data.messages);
           setAuthState("signed_in");
           // A deep link (/board, /kwov, /chat …) wins over the default landing screen.
-          setActiveScreen(initialScreen ?? "aipicks");
+          setActiveScreen(initialScreen ?? "fixtures");
         } else {
           // No valid session -> welcome screen, not a sign-up wall.
           setAuthState("signed_out");
@@ -353,7 +354,7 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
     setUser((prev) => ({ ...prev, ...u }));
     setAuthState("signed_in");
     setAuthError(null);
-    setActiveScreen(initialScreen ?? "aipicks");
+    setActiveScreen(initialScreen ?? "fixtures");
     track("session_start");
     try {
       const res = await fetch("/api/scraypr", { cache: "no-store" });
@@ -756,7 +757,7 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
               Explore (news, videos, pictures, clubs) stays reachable from Account. */}
           {authState === "signed_in" && activeScreen === "explore" && (
             <div className="h-full min-h-0">
-              <KwovView onExit={() => setActiveScreen("aipicks")} />
+              <KwovView onExit={() => setActiveScreen("fixtures")} />
             </div>
           )}
 
@@ -769,7 +770,7 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
                 myName={user.username || user.fullName || "Scraypr User"}
                 myAvatar={user.avatarUrl ?? null}
                 onBack={() => setActiveScreen("chat")}
-                onHome={() => setActiveScreen("aipicks")}
+                onHome={() => setActiveScreen("fixtures")}
               />
             </div>
           )}
@@ -795,7 +796,7 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
                       onSendMessage={handleSendMessage}
                       myCode={userProfileCode}
                       onOpenDirect={() => setActiveScreen("messages")}
-                      onHome={() => setActiveScreen("aipicks")}
+                      onHome={() => setActiveScreen("fixtures")}
                       onOpenAI={() => setChatMode("ai")}
                     />
                   </div>
@@ -810,7 +811,7 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
               <div className="shrink-0 flex gap-1.5 px-3 pt-2.5 pb-2">
                 {(
                   [
-                    { id: "slip" as const, label: "My Slip", icon: Ticket },
+                    { id: "slip" as const, label: "My Board", icon: Ticket },
                     { id: "ai" as const, label: "AI Picks", icon: Target },
                   ]
                 ).map((tab) => {

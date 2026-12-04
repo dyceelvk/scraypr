@@ -76,3 +76,18 @@ busiest screens, latest activity, IP, retention control), `/privacy` disclosure,
 - **Chat opens as a messenger.** `/chat` now lands on the community rooms; the AI room is the header's "AI" button.
 - **Bets helped (codes, not stakes).** Admin gets a funnel panel built from real events: codes generated (7/30 days), distinct people, repeat users (codes on 2+ separate days), codes opened on SportyBet, re-checks, and a 14-day bar of codes per day. The panel says plainly that a code is the end of what we can see.
 - **Telegram channel** is now `https://t.me/scraypr` (`src/lib/community.ts`), used by every join card and prompt.
+
+### Batch 5 — Scraypr does the reading (2026-12-04)
+
+- **Fixtures is the landing page.** `/` now opens the board of fixtures; the AI picks screen moved to `/picks` (both are real routes, so back and refresh still work). "Home" from any screen — match details, chat, Kwov — returns to fixtures.
+- **Predict for me.** The Board opens with one bar: *Scraypr researches the games that have not started and picks for you.* Pressing it starts a genuine research pass (`POST /api/predict-for-me`, streamed as NDJSON):
+  1. **Board** — every fixture is read; only not-started, bookable, future matches survive.
+  2. **Pricing** — all seven markets are de-vigged for each of them; the strongest market per match is kept, capped at two per competition.
+  3. **Research** — for each shortlisted club Scraypr pulls last-six results, goals for/against, league position and the gap, head-to-head, the line-up (formation, starters, bench — that is where availability and rotation show) and the feed's written notes on injuries and squad news.
+  4. **Selection** — a blend of market probability, form edge, table edge, head-to-head, squad depth and value scores each pick; only what clears the confidence floor is chosen, and the three strongest go on the board by themselves.
+  The panel renders the events the server actually sent: stage by stage, with the real counts (`418 fixtures read · 60 not started and bookable`, `10 researched · 10 cleared the 55% floor`) over a pitch that is being scanned. Picks stream in with price, model chance, the reason and a line of the feed's own writing. It takes as long as it takes — roughly 15–20 seconds of real work — and every number is an estimate, never a promise.
+- **Match details actions.** Two buttons at the top of every match: **Watch live in Sporty** (or *Where to watch* before kick-off) and **View in SportyBet**, which opens the fixture on SportyBet's own site and is logged. **Add to slip** appears only while the match has not started — once the ball is moving the price is gone, so the button is gone.
+- **Chat opens as an inbox, never a conversation.** Search on top with the exit key at its right; **Scraypr AI** pinned and fixed under it; then a row of communities running left→right from most recent to oldest; then the people you have chatted with, unread first; then the Telegram channel card. The old chip strip now only appears once you are inside a conversation.
+- **Kwov has its own mark and its own entrance.** A hand-drawn SVG K cut across a meridian, and an entry sequence that plays on *every* entry: the box draws, the globe sweeps, the K lands, the word follows. Under two seconds, tap to skip.
+- **Kwov really does keep you inside.** Result videos now open in an in-app stage (YouTube's own embed player, their rights, no proxying) instead of a new tab; pictures open in an in-app viewer with a line of context; the reader view stopped showing raw HTML in its contents list. The only thing Kwov refuses to do is send you somewhere else.
+- **"Leg" is gone from the board too** — the last two strings ("add your first leg", "Review slip (3 live legs)") now say *pick*.

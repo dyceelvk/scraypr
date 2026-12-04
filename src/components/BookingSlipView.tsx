@@ -47,6 +47,7 @@ import {
   SavedSlip,
 } from "@/lib/use-booking-slip";
 import { LiveFixturesPanel } from "./LiveFixturesPanel";
+import { PredictForMe } from "./PredictForMe";
 import { track } from "@/lib/use-tracking";
 
 type SlipTab = "live" | "builder" | "saved" | "code";
@@ -368,7 +369,7 @@ export function BookingSlipView({
         </span>
         <div className="text-center">
           <h1 className="text-lg font-extrabold text-white tracking-tight">
-            My slip
+            My board
           </h1>
           <p className="text-[10px] font-semibold text-cyan-300">
             {legs.length === 0
@@ -395,7 +396,7 @@ export function BookingSlipView({
         {(
           [
             { id: "live", label: "Add", icon: Radio },
-            { id: "builder", label: "My slip", icon: Plus },
+            { id: "builder", label: "My board", icon: Plus },
             { id: "saved", label: `Saved${savedSlips.length ? ` (${savedSlips.length})` : ""}`, icon: FileText },
             { id: "code", label: "Code", icon: Lock },
           ] as const
@@ -451,7 +452,7 @@ export function BookingSlipView({
               onClick={() => setTab("builder")}
               className="w-full py-3 rounded-2xl font-bold text-sm text-white scraypr-btn-gradient cursor-pointer"
             >
-              Review slip ({liveLegCount} live leg
+              Review board ({liveLegCount} live pick
               {liveLegCount === 1 ? "" : "s"}) →
             </button>
           )}
@@ -461,6 +462,10 @@ export function BookingSlipView({
       {/* ============================== BUILD TAB ============================== */}
       {tab === "builder" && (
         <div className="space-y-4">
+          {/* Scraypr's own research pass — one press and it reads the unplayed
+              fixtures, then puts its picks on the board itself. */}
+          <PredictForMe slip={slip} showToast={showToast} />
+
           {/* Picks + analysis first: what you selected, what the model says, and
               the button that turns it into a code. The market list follows. */}
           <SlipSummaryCard
@@ -496,8 +501,8 @@ export function BookingSlipView({
               </div>
               <p className="text-sm font-bold text-white">Your slip is empty</p>
               <p className="text-xs text-slate-300 leading-relaxed">
-                Tap any market below to add a leg. Pick one outcome per match to
-                build a valid accumulator.
+                Tap any market below to add a pick. One pick per match, or let
+                Scraypr pick for you above.
               </p>
               <button
                 type="button"
@@ -1147,7 +1152,7 @@ function SlipSummaryCard({
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-extrabold text-white flex items-center gap-1.5">
           <Ticket className="w-4 h-4 text-cyan-400" />
-          My Slip
+          My board
         </h2>
         {!empty && (
           <button
@@ -1173,7 +1178,7 @@ function SlipSummaryCard({
 
       {empty ? (
         <p className="text-[11px] text-slate-400 leading-relaxed">
-          No selections yet. Tap a market above to add your first leg.
+          No picks yet. Tap a market above to add your first pick — or let Scraypr pick for you.
         </p>
       ) : (
         <div className="space-y-2">

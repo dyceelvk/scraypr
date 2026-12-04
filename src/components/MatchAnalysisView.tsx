@@ -19,6 +19,7 @@ import {
   Bookmark,
   CheckCircle2,
   ExternalLink,
+  Plus,
   Lightbulb,
   Loader2,
   ShieldAlert,
@@ -39,6 +40,7 @@ import {
   plainDayMonth,
 } from "@/lib/football/client";
 import { useFixtures } from "@/lib/use-fixtures";
+import { track } from "@/lib/use-tracking";
 import { StatusChip } from "./StatusChip";
 import { BallIcon } from "./BallIcon";
 import { TeamLogo } from "./TeamLogo";
@@ -251,6 +253,9 @@ export function MatchAnalysisView({
   const scheduled = f.status === "scheduled";
   const fc = f.forecast;
 
+  /** SportyBet's own page for this fixture — the same link the watch sheet uses. */
+  const sportyEventUrl = `https://www.sportybet.com/ng/sport/football/sr:sport:1/${f.sportyId ?? f.id}`;
+
   /* ------------------------------ Watch live ------------------------------ */
   // No legal free restream of football exists, so this does the honest thing:
   // confirm whether the match is actually live, then point the user at the
@@ -442,16 +447,51 @@ export function MatchAnalysisView({
         )}
       </div>
 
-      {/* Watch Now — honest live-status + official broadcaster links */}
-      <button
-        type="button"
-        onClick={openWatch}
-        className="flex w-full items-center justify-center gap-2 rounded-2xl border border-rose-400/40 bg-gradient-to-r from-rose-600/80 via-red-600/80 to-orange-500/80 py-3 text-xs font-extrabold tracking-wide text-white shadow-[0_0_18px_rgba(244,63,94,0.35)] cursor-pointer"
-      >
-        <Tv className="h-4 w-4" />
-        Watch Now
-        <span className="ml-1 rounded bg-black/30 px-1.5 py-0.5 text-[9px] font-bold">where to watch</span>
-      </button>
+      {/* Direct actions: the match on SportyBet, and one-tap add to the slip.
+          A finished or live match has no "add to slip" — the price is gone. */}
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={openWatch}
+          className="flex items-center justify-center gap-1.5 rounded-xl border border-rose-400/40 bg-gradient-to-r from-rose-600/85 via-red-600/85 to-orange-500/85 py-2.5 text-[11.5px] font-extrabold tracking-wide text-white shadow-[0_0_16px_rgba(244,63,94,0.3)] cursor-pointer"
+        >
+          <Tv className="h-3.5 w-3.5" />
+          {started ? "Watch live in Sporty" : "Where to watch"}
+        </button>
+        <a
+          href={sportyEventUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => track("sportybet_event_opened", f.sportyId ?? f.id)}
+          className="flex items-center justify-center gap-1.5 rounded-xl border border-white/12 bg-[#0C1633] py-2.5 text-[11.5px] font-bold text-slate-200 cursor-pointer hover:border-cyan-300/40"
+        >
+          <ExternalLink className="h-3.5 w-3.5" />
+          View in SportyBet
+        </a>
+      </div>
+
+      {!started && (
+        <button
+          type="button"
+          onClick={() => {
+            const best = addable[0];
+            if (!best) {
+              showToast?.("No price on this match yet — check back closer to kick-off.");
+              return;
+            }
+            onToggleSlipMarket?.(best.def.id);
+            showToast?.(
+              slipMarket === best.def.id
+                ? "Removed from your slip"
+                : `${best.def.label} @ ${best.odds.toFixed(2)} added to your slip`
+            );
+          }}
+          className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-cyan-400/40 bg-cyan-500/12 py-2.5 text-[11.5px] font-extrabold text-cyan-200 cursor-pointer hover:bg-cyan-500/20"
+        >
+          <Plus className="h-3.5 w-3.5" />
+          {slipMarket ? "In your slip — tap to remove" : `Add to slip${addable[0] ? ` · ${addable[0].def.label} @ ${addable[0].odds.toFixed(2)}` : ""}`}
+        </button>
+      )}
 
       {watch.open && (
         <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center">

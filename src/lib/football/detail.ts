@@ -377,7 +377,7 @@ export function parseSummary(summary: RawSummary, board: Fixture | null): Fixtur
 }
 
 /** A match only SportyBet lists: we have prices and a forecast, nothing else. */
-function detailFromFixtureOnly(f: Fixture): FixtureDetail {
+export function detailFromFixtureOnly(f: Fixture): FixtureDetail {
   const part = {
     stats: [] as TeamStatRow[],
     h2h: { summary: null, meetings: [], homeWins: 0, draws: 0, awayWins: 0 },

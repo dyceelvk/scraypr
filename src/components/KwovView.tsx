@@ -6,7 +6,7 @@ import {
   Newspaper, Play, Plus, RotateCw, Search, Trash2, X,
 } from "lucide-react";
 import Link from "next/link";
-import { ScrayprLogo } from "./ScrayprGraphics";
+import { KwovMark, KwovEntry } from "./KwovMark";
 import { KWOV_HOME, hostOf, normaliseUrl, shorten, titleOf, type KwovTab } from "@/lib/kwov";
 
 
@@ -115,6 +115,12 @@ export function KwovView({ onExit }: { onExit?: () => void }) {
   // The query that produced what is on screen, so the tabs can re-ask.
   const [liveQuery, setLiveQuery] = useState("");
   const [page, setPage] = useState<ReadPage | null>(null);
+  // Pt. 14: everything opens inside Kwov — a video plays in a stage here, a
+  // picture opens in a viewer here. Nothing sends the user out of the app.
+  const [video, setVideo] = useState<VideoHit | null>(null);
+  const [shot, setShot] = useState<ImageHit | null>(null);
+  // The entry animation runs on every mount, i.e. every time Kwov is opened.
+  const [entering, setEntering] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [history, setHistory] = useState<HistoryRow[]>([]);
@@ -165,6 +171,8 @@ export function KwovView({ onExit }: { onExit?: () => void }) {
   async function go(input: string, opts: { push?: boolean } = {}) {
     const url = normaliseUrl(input);
     setError("");
+    setVideo(null);
+    setShot(null);
     setResults([]);
     setImages([]); setNews([]); setVideos([]); setFacets([]);
     setPage(null);
@@ -219,6 +227,8 @@ export function KwovView({ onExit }: { onExit?: () => void }) {
   }
 
   function newTab() {
+    setVideo(null);
+    setShot(null);
     const id = `t${Date.now()}`;
     setTabs((items) => [...items, { id, title: "New tab", url: KWOV_HOME }]);
     setActiveId(id);
@@ -258,6 +268,7 @@ export function KwovView({ onExit }: { onExit?: () => void }) {
 
   return (
     <div className="kwov kwov-full">
+      {entering && <KwovEntry onDone={() => setEntering(false)} />}
       <div className="kwov-tabs" role="tablist" aria-label="Kwov tabs">
         <button type="button" className="kwov-exit" onClick={() => onExit?.()} title="Back to Scraypr" aria-label="Back to Scraypr"><ArrowLeft size={14} /></button>
         <div className="kwov-tab-strip">
@@ -312,10 +323,52 @@ export function KwovView({ onExit }: { onExit?: () => void }) {
         <div className="kwov-page">
           {error && <p className="kwov-error" role="alert">{error}</p>}
 
-          {showingHome && (
+
+          {/* A video plays here, inside Kwov. */}
+          {video && (
+            <div className="kwov-stage">
+              <div className="kwov-stage-bar">
+                <button type="button" className="icon-button" onClick={() => setVideo(null)} aria-label="Close the video"><ArrowLeft size={14} /></button>
+                <span className="kwov-stage-title">{video.title}</span>
+                <button type="button" className="kwov-stage-read" onClick={() => { const open = video; setVideo(null); void go(open.url); }}>Read the page</button>
+              </div>
+              <div className="kwov-stage-frame">
+                {youtubeId(video.url) ? (
+                  <iframe
+                    src={`https://www.youtube-nocookie.com/embed/${youtubeId(video.url)}?autoplay=1&rel=0&modestbranding=1`}
+                    title={video.title}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture"
+                    allowFullScreen
+                  />
+                ) : (
+                  <div className="kwov-stage-fallback">
+                    <Play size={22} />
+                    <p>{video.source} does not allow its video to be embedded, so Kwov cannot show it here without sending you away — which it will not do.</p>
+                    <button type="button" onClick={() => { const open = video; setVideo(null); void go(open.url); }}>Read about it in Kwov instead</button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* A picture opens here, at size, with the page it came from one tap away. */}
+          {shot && (
+            <div className="kwov-shot">
+              <div className="kwov-stage-bar">
+                <button type="button" className="icon-button" onClick={() => setShot(null)} aria-label="Close the picture"><ArrowLeft size={14} /></button>
+                <span className="kwov-stage-title">{shot.title}</span>
+                <button type="button" className="kwov-stage-read" onClick={() => { const open = shot; setShot(null); void go(open.page); }}>Read the page</button>
+              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={shot.url} alt={shot.title} />
+              <p className="kwov-shot-note">{shot.title} — {shot.source}, shown inside Kwov.</p>
+            </div>
+          )}
+
+          {!video && !shot && showingHome && (
             <div className="kwov-home">
               <div className="kwov-home-top">
-                <div className="kwov-home-mark"><ScrayprLogo size={30} /></div>
+                <div className="kwov-home-mark"><KwovMark size={34} /></div>
                 <h1>Kwov</h1>
                 <p>The web, inside Scraypr — search, read, and open any page without leaving the app.</p>
                 <form className="kwov-home-search" onSubmit={(event) => { event.preventDefault(); void go(address); }}>
@@ -352,7 +405,7 @@ export function KwovView({ onExit }: { onExit?: () => void }) {
                     <div className="feed-lead-videos">
                       <h2>Watch</h2>
                       {feed.videos.slice(0, 3).map((video) => (
-                        <a key={video.url} href={video.url} target="_blank" rel="noreferrer" className="feed-video">
+                        <button key={video.url} type="button" className="feed-video" onClick={() => setVideo(video)}>
                           <span className="feed-video-thumb">{youtubeId(video.url) && (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img src={`https://i.ytimg.com/vi/${youtubeId(video.url)}/mqdefault.jpg`} alt="" loading="lazy" />
@@ -361,7 +414,7 @@ export function KwovView({ onExit }: { onExit?: () => void }) {
                             <strong>{decodeEntities(video.title)}</strong>
                             <small>{video.source}</small>
                           </span>
-                        </a>
+                        </button>
                       ))}
                     </div>
                   )}
@@ -390,7 +443,7 @@ export function KwovView({ onExit }: { onExit?: () => void }) {
             </div>
           )}
 
-          {showingSearch && (
+          {!video && !shot && showingSearch && (
             <div className="kwov-search-page">
               <SearchTabs
                 category={category}
@@ -447,7 +500,7 @@ export function KwovView({ onExit }: { onExit?: () => void }) {
                               )}
 
                               {index === 5 && videos.length > 0 && (
-                                <a href={videos[0].url} target="_blank" rel="noreferrer" className="serp-video-link serp-pack-video">
+                                <button type="button" className="serp-video-link serp-pack-video" onClick={() => setVideo(videos[0])}>
                                   <span className="serp-video-thumb">
                                     {youtubeId(videos[0].url) && (
                                       // eslint-disable-next-line @next/next/no-img-element
@@ -457,9 +510,9 @@ export function KwovView({ onExit }: { onExit?: () => void }) {
                                   </span>
                                   <span className="serp-video-body">
                                     <span className="serp-video-title">{videos[0].title}</span>
-                                    <span className="serp-video-meta">{videos[0].source} · YouTube</span>
+                                    <span className="serp-video-meta">{videos[0].source} · plays in Kwov</span>
                                   </span>
-                                </a>
+                                </button>
                               )}
                             </li>
                           ))}
@@ -471,11 +524,11 @@ export function KwovView({ onExit }: { onExit?: () => void }) {
                       ? <p className="kwov-empty-note">No pictures for that. Try a plainer word.</p>
                       : <div className="img-grid">
                           {images.map((image) => (
-                            <a key={image.url} href={image.page} target="_blank" rel="noreferrer" className="img-card" title={image.title}>
+                            <button key={image.url} type="button" className="img-card" title={image.title} onClick={() => setShot(image)}>
                               {/* eslint-disable-next-line @next/next/no-img-element */}
                               <img src={image.url} alt={image.title} loading="lazy" />
                               <span>{image.title}</span>
-                            </a>
+                            </button>
                           ))}
                         </div>
                   )}
@@ -508,7 +561,7 @@ export function KwovView({ onExit }: { onExit?: () => void }) {
                       : <ol className="serp">
                           {videos.map((item) => (
                             <li key={item.url} className="serp-item serp-video">
-                              <a href={item.url} target="_blank" rel="noreferrer" className="serp-video-link">
+                              <button type="button" className="serp-video-link" onClick={() => setVideo(item)}>
                                 <span className="serp-video-thumb">
                                   {youtubeId(item.url) && (
                                     // eslint-disable-next-line @next/next/no-img-element
@@ -518,9 +571,9 @@ export function KwovView({ onExit }: { onExit?: () => void }) {
                                 </span>
                                 <span className="serp-video-body">
                                   <span className="serp-video-title">{item.title}</span>
-                                  <span className="serp-video-meta">{item.source} · YouTube</span>
+                                  <span className="serp-video-meta">{item.source} · plays in Kwov</span>
                                 </span>
-                              </a>
+                              </button>
                             </li>
                           ))}
                         </ol>
@@ -561,13 +614,13 @@ export function KwovView({ onExit }: { onExit?: () => void }) {
             </div>
           )}
 
-          {page && !showingHome && !showingSearch && (
+          {!video && !shot && page && !showingHome && !showingSearch && (
             <article className="kwov-reader">
               <header>
                 <p className="kwov-reader-host"><BookOpen size={12} />{hostOf(page.url)}</p>
                 <h1>{page.title || hostOf(page.url)}</h1>
                 {page.description && <p className="kwov-reader-desc">{page.description}</p>}
-                <a href={page.url} target="_blank" rel="noreferrer" className="kwov-reader-open">Open the real page <ArrowUpRight size={12} /></a>
+                <span className="kwov-reader-open">Read in Kwov <BookOpen size={12} /></span>
               </header>
               {page.headings.length > 0 && (
                 <nav className="kwov-reader-toc" aria-label="On this page">

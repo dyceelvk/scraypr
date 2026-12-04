@@ -39,8 +39,12 @@ export function extract(html: string) {
   const description =
     pick(html, /<meta[^>]+name=["']description["'][^>]+content=["']([^"']+)["']/i) ||
     pick(html, /<meta[^>]+property=["']og:description["'][^>]+content=["']([^"']+)["']/i) || "";
+  // Inline markup lives inside headings on most sites (<span class="…">). Strip
+  // the tags first, or the contents list shows the site's HTML instead of words.
   const headings = [...html.matchAll(/<h[12][^>]*>([\s\S]*?)<\/h[12]>/gi)]
-    .map((m) => clean(m[1])).filter(Boolean).slice(0, 8);
+    .map((m) => clean(m[1].replace(/<[^>]*>/g, " ")))
+    .filter((h) => h.length > 1 && h.length < 120)
+    .slice(0, 8);
 
   const body = html
     .replace(/<script[\s\S]*?<\/script>/gi, " ")

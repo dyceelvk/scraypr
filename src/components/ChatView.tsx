@@ -19,6 +19,7 @@ import {
 import { ScrayprLogo } from "./ScrayprGraphics";
 import { TelegramCard } from "./TelegramCard";
 import { WatchTogether } from "./WatchTogether";
+import { ChatInbox } from "./ChatInbox";
 import { EXTERNAL_LINK_PROPS, TELEGRAM_CHANNEL_URL } from "@/lib/community";
 
 export interface ChatConversation {
@@ -83,7 +84,7 @@ export function ChatView({
 }) {
   // Default to active conversation view matching the reference screenshot, with instant toggle to Chat List
   const [viewMode, setViewMode] = useState<"conversation" | "list">(
-    "conversation"
+    "list"
   );
   const [activeConvId, setActiveConvId] = useState<string>("conv-main-lounge");
   const [searchQuery, setSearchQuery] = useState("");
@@ -263,7 +264,9 @@ export function ChatView({
       {/* Everything above the composer lives in one scroll area; the input bar is
           a shrink-0 sibling so it is always welded to the bottom of the screen. */}
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4">
-      {/* Horizontal Quick Conversation Switcher Strip */}
+      {/* Conversation switcher — only while a conversation is open. The inbox
+          is a normal messenger: search at the top, then the people and rooms. */}
+      {viewMode === "conversation" && (
       <div className="flex flex-wrap items-center gap-2 pb-2 mb-2">
         {onOpenDirect && (
           <button
@@ -316,102 +319,29 @@ export function ChatView({
         })}
       </div>
 
-      {/* MODE 1: CHAT DIRECTORY / CONVERSATION LIST */}
-      {viewMode === "list" ? (
-        <div className="flex-1 space-y-3">
-          {/* Pinned: where Scraypr drops match updates (and, soon, the group). */}
-          <TelegramCard />
+      )}
 
-          {/* Chat Search Input */}
-          <label className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl scraypr-input">
-            <Search className="w-4 h-4 text-slate-400 shrink-0" />
-            <input
-              type="text"
-              placeholder="Search predictors or conversations..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full bg-transparent text-xs text-white placeholder:text-slate-400 focus:outline-none"
-            />
-          </label>
-
-          {/* Conversations List */}
-          <div className="space-y-2.5">
-            {filteredConversations.map((conv) => {
-              const convMsgs = messages.filter(
-                (m) => m.conversationId === conv.id
-              );
-              const lastMsg = convMsgs[convMsgs.length - 1];
-
-              return (
-                <button
-                  key={conv.id}
-                  type="button"
-                  onClick={() => {
-                    setActiveConvId(conv.id);
-                    setViewMode("conversation");
-                  }}
-                  className="w-full p-3.5 rounded-2xl scraypr-glass-card hover:border-cyan-400/40 flex items-center justify-between gap-3 text-left transition-all cursor-pointer"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="relative shrink-0">
-                      {conv.avatarInitials === "S" ? (
-                        <div className="w-12 h-12 rounded-full bg-[#151E42] border border-cyan-400/30 flex items-center justify-center">
-                          <ScrayprLogo size={30} />
-                        </div>
-                      ) : (
-                        <div
-                          className={`w-12 h-12 rounded-full bg-gradient-to-br ${conv.avatarColor} flex items-center justify-center text-sm font-extrabold text-white shadow-md`}
-                        >
-                          {conv.avatarInitials}
-                        </div>
-                      )}
-                      <span
-                        className={`absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full ring-2 ring-[#0B1026] ${
-                          conv.isOnline ? "bg-emerald-400" : "bg-slate-500"
-                        }`}
-                      />
-                    </div>
-
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold text-white truncate">
-                          {conv.name}
-                        </span>
-                        <span className="text-[10px] text-cyan-300/80 font-medium">
-                          {conv.handle}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-purple-300/80 font-medium">
-                        {conv.roleTag}
-                      </p>
-                      <p className="text-xs text-slate-300 truncate mt-0.5">
-                        {lastMsg
-                          ? `${
-                              lastMsg.senderType === "user" ? "You: " : ""
-                            }${lastMsg.content}`
-                          : "Start predicting together..."}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col items-end gap-1.5 shrink-0">
-                    <span className="text-[10px] text-slate-400 font-medium">
-                      {lastMsg?.timestampLabel || "Just now"}
-                    </span>
-                    {conv.unreadCount > 0 ? (
-                      <span className="px-2 py-0.5 rounded-full bg-gradient-to-r from-cyan-400 to-blue-500 text-[#050816] text-[10px] font-extrabold">
-                        {conv.unreadCount} new
-                      </span>
-                    ) : (
-                      <span className="text-[10px] text-slate-500">Open →</span>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+      {/* MODE 1: THE INBOX — search, Scraypr AI, communities, people. */}
+      {viewMode === "list" && (
+        <div className="flex-1 min-h-0">
+          <ChatInbox
+            conversations={conversations}
+            messages={messages}
+            search={searchQuery}
+            onSearch={setSearchQuery}
+            onOpenConversation={(id) => {
+              setActiveConvId(id);
+              setViewMode("conversation");
+            }}
+            onOpenAI={() => onOpenAI?.()}
+            onExit={() => (onHome ? onHome() : setViewMode("conversation"))}
+            unreadTotal={conversations.reduce((sum, c) => sum + (c.unreadCount || 0), 0)}
+          />
         </div>
-      ) : (
+      )}
+
+      {/* MODE 2: ONE CONVERSATION */}
+      {viewMode === "conversation" && (
         /* MODE 2: INDIVIDUAL CONVERSATION SCREEN (Matches Reference Screenshot) */
         <div className="space-y-3.5 pb-3">
           <div className="space-y-3.5">
