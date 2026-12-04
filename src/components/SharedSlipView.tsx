@@ -1,5 +1,6 @@
 "use client";
 
+import { VALID_MATCH_ID } from "@/lib/match-registry";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertCircle, Loader2 } from "lucide-react";
@@ -210,10 +211,9 @@ export function SharedSlipView({ token }: { token: string }) {
               </div>
 
               <p className="text-[10px] leading-relaxed text-slate-400">
-                Estimated hit chance {slip.combinedProbability}% based on
-                Scraypr&apos;s analytical benchmark model, assuming each
-                selection is independent. Prices are model reference odds, not a
-                live sportsbook feed. 18+ — please play responsibly.
+                {slip.selections.every((s) => VALID_MATCH_ID.test(s.matchId))
+                  ? `Estimated hit chance ${slip.combinedProbability}% — the bookmaker's prices with its margin removed, multiplied across the selections (assumes each is independent). Prices are those captured when this slip was saved and may have moved since. Not a guarantee. 18+ — please play responsibly.`
+                  : `Estimated hit chance ${slip.combinedProbability}% based on Scraypr's earlier benchmark model, assuming each selection is independent. This slip was saved before live bookmaker prices were used, so its prices are model reference odds, not a live sportsbook feed. 18+ — please play responsibly.`}
               </p>
             </div>
 

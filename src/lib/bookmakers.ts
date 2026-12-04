@@ -1,12 +1,14 @@
 /**
  * Scraypr — bookmaker integration boundary.
  *
- * AUDIT RESULT: this project ships with NO bookmaker / sportsbook integration.
- * There is no betting-operator client, no booking-code API, no odds feed beyond
- * the model's own benchmark prices in `scraypr-data.ts`. (Verified by searching
- * the codebase for bookmaker, sportsbook, bet*, and odds-API references.)
+ * LEGACY STUB — kept only because /api/booking-slips still returns it and an older
+ * client may read it; no screen displays it any more.
  *
- * Therefore:
+ * The live SportyBet integration (real prices, real shareable booking codes) is in
+ * `src/lib/sportybet.ts` and is what the app uses. The entries below describe
+ * OTHER operators for which no partner integration exists.
+ *
+ * For those operators:
  *   - We do NOT generate booking codes.
  *   - We do NOT invent random codes and present them as redeemable anywhere.
  *   - We DO model, truthfully, what a future integration would look like, so the

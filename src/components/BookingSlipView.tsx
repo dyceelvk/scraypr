@@ -178,7 +178,7 @@ export function BookingSlipView({
       if (data.status === "ok" && data.analysis) {
         setServerAnalysis(data.analysis);
         setShowAnalysis(true);
-        showToast("Slip analysed by the Scraypr model.");
+        showToast("Slip analysed from live bookmaker prices.");
       } else {
         setServerAnalysis(null);
         setShowAnalysis(true);
@@ -1410,10 +1410,10 @@ function SlipAnalysisPanel({
       </div>
 
       <p className="text-[9px] leading-relaxed text-slate-500">
-        Verified data: model probabilities, xG, form and stored 1X2 / Over 2.5 /
-        BTTS prices shown on each match. Estimated data: combined hit chance,
-        average edge, and any price marked with an asterisk (derived from the
-        model where no stored price exists).
+        Prices are the bookmaker&apos;s real prices from the live feed and can move
+        before you book. Percentages are those prices with the bookmaker&apos;s margin
+        removed. The combined hit chance multiplies the legs and assumes each one is
+        independent — an estimate, not a guarantee.
       </p>
     </div>
   );

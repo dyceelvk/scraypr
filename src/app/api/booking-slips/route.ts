@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { bookingSlips } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { sql } from "drizzle-orm";
+import { ensureFixtureRegistry } from "@/lib/football/server-registry";
 import {
   analyseSlip,
   SlipAnalysis,
@@ -148,6 +149,7 @@ export async function POST(req: NextRequest) {
     const { action } = body ?? {};
 
     if (action === "analyse") {
+      await ensureFixtureRegistry();
       const selections = parseSelections(body.selections);
       const stake = Number(body.stake) || 0;
       const analysis = analyseSlip(selections, stake);
@@ -244,6 +246,7 @@ export async function POST(req: NextRequest) {
           { status: 401 }
         );
       }
+      await ensureFixtureRegistry();
       const selections = parseSelections(body.selections);
       const analysis: SlipAnalysis = analyseSlip(
         selections,
@@ -391,20 +394,22 @@ export async function POST(req: NextRequest) {
       }
       // Re-price against current model data so the user sees drift, while the
       // saved snapshot remains available for the record.
+      await ensureFixtureRegistry();
       const snapshot: SlipSelectionAnalysis[] = JSON.parse(row.selections);
       const live = analyseSlip(
         snapshot.map((s) => ({ matchId: s.matchId, market: s.market })),
         row.stake
       );
       const originalOdds = Number(row.totalOdds) || 0;
+      // Only meaningful while every match is still priced on the board. Once a match
+      // has kicked off or left the board there is nothing to compare, and reporting
+      // "-100 %" would be a lie.
+      const comparable = live.selectionCount === snapshot.length && originalOdds > 0;
       return NextResponse.json({
         status: "ok",
         slip: publicSlip(row),
-        live,
-        oddsDrift:
-          originalOdds > 0
-            ? round(((live.totalOdds - originalOdds) / originalOdds) * 100, 2)
-            : 0,
+        live: comparable ? live : null,
+        oddsDrift: comparable ? round(((live.totalOdds - originalOdds) / originalOdds) * 100, 2) : null,
       });
     }
 

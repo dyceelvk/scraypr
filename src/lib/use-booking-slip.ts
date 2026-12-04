@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { SelectionMarketId } from "@/lib/booking-slip";
+import { VALID_MATCH_ID } from "@/lib/match-registry";
 import {
   analyseSlip,
   SlipAnalysis,
@@ -88,10 +89,15 @@ function readPersisted(): SlipSnapshot {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return EMPTY_SNAPSHOT;
     const parsed = JSON.parse(raw) as Partial<SlipSnapshot>;
+    // Legs on the old hand-written demo matches ("mun-ars"…) can never be priced
+    // against a real fixture, so they are dropped rather than left as ghosts.
     const legs = Array.isArray(parsed.legs)
       ? parsed.legs.filter(
           (l): l is SlipLeg =>
-            !!l && typeof l.matchId === "string" && typeof l.market === "string"
+            !!l &&
+            typeof l.matchId === "string" &&
+            typeof l.market === "string" &&
+            VALID_MATCH_ID.test(l.matchId)
         )
       : [];
     const stake =
@@ -333,10 +339,12 @@ export function useBookingSlip() {
   /** Load a saved slip back into the builder so the user can change it. */
   const reopenSlip = useCallback((slip: SavedSlip) => {
     const snapshot = getSnapshot();
-    const legs = slip.selections.map((s) => ({
-      matchId: s.matchId,
-      market: s.market,
-    }));
+    const legs = slip.selections
+      .filter((s) => VALID_MATCH_ID.test(s.matchId))
+      .map((s) => ({
+        matchId: s.matchId,
+        market: s.market,
+      }));
     // Re-attach any live metadata we still hold for these matches so a reopened
     // slip can still produce a genuine booking code.
     const live: Record<string, LiveLegMeta> = {};
