@@ -7,6 +7,12 @@ const nextConfig: NextConfig = {
    * only ships what the server bundles reference, so those files have to be
    * declared explicitly or the directory resolves the path and still 404s.
    */
+  /**
+   * The floating Next.js dev badge sits on top of the mobile tab bar and eats
+   * taps meant for Explore, so it stays off while we QA on a phone viewport.
+   */
+  devIndicators: false,
+
   outputFileTracingIncludes: {
     "/api/**": [
       "./public/data/**",

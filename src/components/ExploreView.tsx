@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Loader2,
   Newspaper,
@@ -16,14 +16,21 @@ import {
   MapPin,
   Link2,
   Users,
+  Play,
+  Image as ImageIcon,
+  Film,
+  X,
 } from "lucide-react";
 
 /**
  * Explore — the discovery half of Scraypr.
  *
- * Two panes, both fed by real sources:
- *   • News   → /api/news      (public RSS from BBC / Sky / ESPN / Guardian / BBC Africa)
- *   • Clubs  → /api/clubs     (1,934 clubs, 126 countries, crests from Wikidata)
+ * Five panes, all fed by real sources:
+ *   • News     → /api/news   (public RSS from BBC / Sky / ESPN / Guardian / BBC Africa)
+ *   • Videos   → /api/media  (public upload feeds from Sky, talkSPORT, ESPN, PL, SuperSport, CAF, GOAL)
+ *   • Pictures → the same news feeds, image-first
+ *   • Clubs    → /api/clubs  (1,934 clubs, 126 countries, crests from Wikidata)
+ *   • Countries→ /api/clubs, grouped
  *
  * There is no embedded browser view: a Chromium panel inside a native app is a
  * policy problem and a memory problem, so articles open in the system browser
@@ -40,6 +47,16 @@ interface Article {
   image: string | null;
 }
 
+interface Video {
+  id: string;
+  title: string;
+  channel: string;
+  url: string;
+  thumbnail: string | null;
+  publishedAt: string | null;
+  description: string;
+}
+
 interface Club {
   id: string;
   name: string;
@@ -53,7 +70,9 @@ interface Club {
 }
 
 const SECTIONS = [
-  { id: "news", label: "Top stories", icon: Newspaper },
+  { id: "news", label: "News", icon: Newspaper },
+  { id: "videos", label: "Videos", icon: Film },
+  { id: "pictures", label: "Pictures", icon: ImageIcon },
   { id: "clubs", label: "Clubs", icon: Shield },
   { id: "countries", label: "Countries", icon: Globe2 },
 ] as const;
@@ -155,6 +174,16 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
   const [selected, setSelected] = useState<Club | null>(null);
   const [clubsLoading, setClubsLoading] = useState(false);
 
+  // Videos + pictures are the "browse the internet" half of Explore.
+  const [videos, setVideos] = useState<Video[]>([]);
+  const [videosLoading, setVideosLoading] = useState(true);
+  const [videosError, setVideosError] = useState<string | null>(null);
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const [embeddable, setEmbeddable] = useState<Record<string, boolean>>({});
+  const [lightbox, setLightbox] = useState<Article | null>(null);
+  const [webQuery, setWebQuery] = useState("");
+  const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
   const loadNews = useCallback(async (which: string) => {
     setLoading(true);
     setNewsError(null);
@@ -204,6 +233,99 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
     };
   }, [feed]);
 
+  const loadVideos = useCallback(async () => {
+    setVideosLoading(true);
+    setVideosError(null);
+    try {
+      const res = await fetch("/api/media", { cache: "no-store" });
+      const data = await res.json();
+      if (data.status === "ok") {
+        setVideos(data.videos as Video[]);
+        if (data.videos.length === 0) {
+          setVideosError("No clips came back just now. Try again in a minute.");
+        }
+      } else {
+        setVideosError("Couldn't reach the video feeds.");
+      }
+    } catch {
+      setVideosError("Couldn't reach the video feeds.");
+    } finally {
+      setVideosLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    // Load on first visit to the tab. setState lands after the fetch resolves,
+    // never synchronously in the effect body.
+    if (section !== "videos" || videos.length > 0) return;
+    let cancelled = false;
+    const run = async () => {
+      try {
+        const res = await fetch("/api/media", { cache: "no-store" });
+        const data = await res.json();
+        if (cancelled) return;
+        if (data.status === "ok") {
+          setVideos(data.videos as Video[]);
+          if (data.videos.length === 0) {
+            setVideosError("No clips came back just now. Try again in a minute.");
+          }
+        } else {
+          setVideosError("Couldn't reach the video feeds.");
+        }
+      } catch {
+        if (!cancelled) setVideosError("Couldn't reach the video feeds.");
+      } finally {
+        if (!cancelled) setVideosLoading(false);
+      }
+    };
+    void run();
+    return () => {
+      cancelled = true;
+    };
+  }, [section, videos.length]);
+
+  // Some uploads forbid embedding. Ask once per clip before showing a player,
+  // so nobody gets a dead "video unavailable" frame mid-scroll.
+  useEffect(() => {
+    if (!previewId || embeddable[previewId] !== undefined) return;
+    let cancelled = false;
+    const run = async () => {
+      try {
+        const res = await fetch(`/api/media/oembed?id=${encodeURIComponent(previewId)}`, { cache: "force-cache" });
+        const data = await res.json();
+        if (!cancelled) setEmbeddable((prev) => ({ ...prev, [previewId]: !!data.embeddable }));
+      } catch {
+        if (!cancelled) setEmbeddable((prev) => ({ ...prev, [previewId]: false }));
+      }
+    };
+    void run();
+    return () => {
+      cancelled = true;
+    };
+  }, [previewId, embeddable]);
+
+  // One clip previews at a time: whichever card is most of the way into view.
+  // Everything else stays a still poster, so scrolling 30 clips costs one stream.
+  useEffect(() => {
+    if (section !== "videos") return;
+    const nodes = Object.values(cardRefs.current).filter((n): n is HTMLDivElement => !!n);
+    if (!nodes.length) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        const shown = entries.filter((e) => e.isIntersecting);
+        const best = shown.sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (best && best.intersectionRatio > 0.55) {
+          setPreviewId((best.target as HTMLElement).dataset.videoId ?? null);
+        } else if (shown.length === 0) {
+          setPreviewId(null);
+        }
+      },
+      { threshold: [0, 0.55, 0.9] }
+    );
+    nodes.forEach((n) => io.observe(n));
+    return () => io.disconnect();
+  }, [section, videos]);
+
   const loadClubs = useCallback(async (q: string, c: string | null) => {
     setClubsLoading(true);
     try {
@@ -239,6 +361,17 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
     "Germany", "France", "Brazil", "Argentina", "United States",
   ];
 
+  // Feeds repeat the same photo across related stories; the picture desk should
+  // show the photo once.
+  const pictureArticles = useMemo(() => {
+    const seen = new Set<string>();
+    return articles.filter((a) => {
+      if (!a.image || seen.has(a.image)) return false;
+      seen.add(a.image);
+      return true;
+    });
+  }, [articles]);
+
   const countryList = useMemo(() => {
     const pinned = HOME_COUNTRIES.filter((c) => countries.includes(c));
     return [...pinned, ...countries.filter((c) => !pinned.includes(c))];
@@ -249,7 +382,7 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
       {/* Section switcher — static, never scrolls with the content. */}
       <div className="shrink-0 px-3 pt-2.5 pb-2 bg-[#060A1C]">
         <h1 className="text-lg font-extrabold text-white tracking-tight mb-2 px-0.5">Discover</h1>
-        <div className="flex gap-1.5">
+        <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
           {SECTIONS.map((s) => {
             const Icon = s.icon;
             const active = section === s.id;
@@ -258,7 +391,8 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
                 key={s.id}
                 type="button"
                 onClick={() => setSection(s.id)}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-xl text-[10.5px] font-bold cursor-pointer transition-all ${
+                aria-pressed={active}
+                className={`shrink-0 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[10.5px] font-bold cursor-pointer transition-all ${
                   active
                     ? "bg-gradient-to-r from-cyan-500/90 to-blue-600/90 text-white shadow-[0_0_14px_rgba(34,211,238,0.3)]"
                     : "bg-[#111936] text-slate-400 border border-white/10"
@@ -308,6 +442,38 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
               </button>
             </div>
 
+            {/* The feeds are a starting point, not a fence: anything else goes
+                to the open web in a new tab, where the publisher keeps the visit. */}
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                const q = webQuery.trim();
+                if (!q) return;
+                window.open(
+                  `https://duckduckgo.com/?q=${encodeURIComponent(q)}`,
+                  "_blank",
+                  "noopener,noreferrer"
+                );
+              }}
+              className="flex items-center gap-2 rounded-2xl bg-[#111938] border border-white/10 px-3 py-2"
+            >
+              <Globe2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <input
+                value={webQuery}
+                onChange={(event) => setWebQuery(event.target.value)}
+                placeholder="Search the whole web — club, player, story…"
+                aria-label="Search the web"
+                className="flex-1 bg-transparent text-[11.5px] text-white placeholder:text-slate-500 focus:outline-none"
+              />
+              <button
+                type="submit"
+                aria-label="Open the search"
+                className="shrink-0 flex items-center gap-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 px-2 py-0.5 text-[9.5px] font-bold text-cyan-200 cursor-pointer"
+              >
+                Go <ExternalLink className="w-2.5 h-2.5" />
+              </button>
+            </form>
+
             {loading && (
               <div className="flex items-center gap-2 justify-center py-10 text-cyan-300 text-[11px]">
                 <Loader2 className="w-4 h-4 animate-spin" /> Pulling the latest…
@@ -351,6 +517,150 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
                   </div>
                 </a>
               ))}
+          </>
+        )}
+
+        {/* ------------------------------ VIDEOS ----------------------------- */}
+        {section === "videos" && (
+          <>
+            <div className="rounded-2xl bg-[#0B1230] border border-white/10 px-3 py-2">
+              <p className="text-[11px] font-bold text-white flex items-center gap-1.5">
+                <Film className="w-3.5 h-3.5 text-cyan-300" />
+                Football video, straight from the channels
+              </p>
+              <p className="mt-0.5 text-[9.5px] leading-snug text-slate-500">
+                Clips preview muted as you scroll. Tap to watch on the channel — they keep the views.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => void loadVideos()}
+                className="shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#111936] border border-white/10 text-[10px] font-bold text-slate-300 cursor-pointer"
+              >
+                <RefreshCw className={`w-3 h-3 ${videosLoading ? "animate-spin" : ""}`} /> Refresh
+              </button>
+              <span className="text-[9.5px] text-slate-500">
+                {videos.length ? `${videos.length} clips` : ""}
+              </span>
+            </div>
+
+            {videosLoading && (
+              <div className="flex items-center gap-2 justify-center py-10 text-cyan-300 text-[11px]">
+                <Loader2 className="w-4 h-4 animate-spin" /> Pulling today&apos;s clips…
+              </div>
+            )}
+
+            {!videosLoading && videosError && (
+              <div className="rounded-2xl bg-[#0B1230] border border-amber-400/25 p-3 text-[11px] text-amber-300">
+                {videosError}
+              </div>
+            )}
+
+            {!videosLoading &&
+              videos.map((v) => {
+                const live = previewId === v.id && embeddable[v.id] === true;
+                return (
+                  <div
+                    key={v.id}
+                    ref={(node) => {
+                      cardRefs.current[v.id] = node;
+                    }}
+                    data-video-id={v.id}
+                    className="rounded-2xl bg-[#0B1230] border border-white/10 overflow-hidden"
+                  >
+                    <div className="relative aspect-video bg-black">
+                      {live ? (
+                        <iframe
+                          src={`https://www.youtube.com/embed/${v.id}?autoplay=1&mute=1&controls=0&modestbranding=1&playsinline=1&rel=0`}
+                          title={v.title}
+                          allow="autoplay; encrypted-media; picture-in-picture"
+                          referrerPolicy="origin"
+                          className="absolute inset-0 h-full w-full pointer-events-none"
+                        />
+                      ) : v.thumbnail ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={v.thumbnail} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                      ) : null}
+                      <a
+                        href={v.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="absolute inset-0 flex items-center justify-center"
+                        aria-label={`Watch ${v.title} on ${v.channel}`}
+                      >
+                        <span className="flex h-11 w-11 items-center justify-center rounded-full bg-black/55 ring-1 ring-white/25 backdrop-blur-sm">
+                          <Play className="ml-0.5 h-5 w-5 text-white" />
+                        </span>
+                      </a>
+                    </div>
+                    <div className="p-3">
+                      <div className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-wide text-cyan-300">
+                        <span>{v.channel}</span>
+                        <span className="text-slate-600">•</span>
+                        <span className="text-slate-500 normal-case font-semibold">{ago(v.publishedAt)}</span>
+                      </div>
+                      <p className="mt-1 text-[12.5px] font-extrabold text-white leading-snug line-clamp-2">
+                        {v.title}
+                      </p>
+                      <a
+                        href={v.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-1.5 inline-flex items-center gap-1 text-[9.5px] text-slate-500 hover:text-cyan-300"
+                      >
+                        Watch on {v.channel} <ExternalLink className="w-2.5 h-2.5" />
+                      </a>
+                    </div>
+                  </div>
+                );
+              })}
+          </>
+        )}
+
+        {/* ----------------------------- PICTURES ---------------------------- */}
+        {section === "pictures" && (
+          <>
+            {loading && (
+              <div className="flex items-center gap-2 justify-center py-10 text-cyan-300 text-[11px]">
+                <Loader2 className="w-4 h-4 animate-spin" /> Loading the picture desk…
+              </div>
+            )}
+
+            {!loading && (
+              <div className="grid grid-cols-2 gap-1.5">
+                {pictureArticles.map((a) => (
+                    <button
+                      key={a.id}
+                      type="button"
+                      onClick={() => setLightbox(a)}
+                      className="relative overflow-hidden rounded-xl border border-white/10 bg-[#0B1230] cursor-pointer group"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={a.image as string}
+                        alt=""
+                        className="h-32 w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                      <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-1.5 pt-6 text-left">
+                        <span className="block text-[9px] font-bold uppercase tracking-wide text-cyan-300">
+                          {a.source}
+                        </span>
+                        <span className="mt-0.5 block text-[10px] font-semibold leading-tight text-white line-clamp-2">
+                          {a.title}
+                        </span>
+                      </span>
+                    </button>
+                  ))}
+              </div>
+            )}
+
+            {!loading && articles.filter((a) => a.image).length === 0 && (
+              <div className="rounded-2xl bg-[#0B1230] border border-white/10 p-4 text-center text-[11px] text-slate-400">
+                No pictures in the feeds right now — try the Videos tab.
+              </div>
+            )}
           </>
         )}
 
@@ -431,6 +741,58 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
           </>
         )}
       </div>
+
+      {/* Picture lightbox — the picture big, the story one tap away. */}
+      {lightbox && (
+        <div
+          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setLightbox(null)}
+        >
+          <div
+            className="relative w-full max-w-lg overflow-hidden rounded-2xl bg-[#0B1230] border border-white/15"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setLightbox(null)}
+              aria-label="Close picture"
+              className="absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={lightbox.image as string}
+              alt=""
+              className="max-h-[58vh] w-full bg-black object-contain"
+            />
+            <div className="space-y-2 p-3">
+              <p className="text-[9px] font-bold uppercase tracking-wide text-cyan-300">
+                {lightbox.source}
+                {lightbox.publishedAt ? ` · ${ago(lightbox.publishedAt)}` : ""}
+              </p>
+              <p className="text-[13px] font-extrabold leading-snug text-white">{lightbox.title}</p>
+              <div className="flex items-center gap-2">
+                <a
+                  href={lightbox.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-3 py-2 text-center text-[11.5px] font-bold text-white"
+                >
+                  Read on {lightbox.source}
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setLightbox(null)}
+                  className="rounded-xl border border-white/10 bg-[#141C3E] px-3 py-2 text-[11.5px] font-bold text-slate-300 cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Club sheet */}
       {selected && (
