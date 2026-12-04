@@ -266,6 +266,7 @@ export function TopBar(props: ShellProps) {
       </div>
 
       <div className="ml-auto flex min-w-0 items-center gap-2">
+        {props.signedIn && (
         <div className="hidden items-center gap-2 rounded-xl bg-ink-800/80 px-3 py-2 ring-1 ring-white/8 sm:flex sm:w-[260px] lg:w-[300px] focus-within:ring-cyan-300/40">
           <Search className="h-3.5 w-3.5 shrink-0 text-slate-500" />
           <input
@@ -287,6 +288,7 @@ export function TopBar(props: ShellProps) {
             <kbd className="rounded border border-white/10 px-1 text-[10px] text-slate-500">⌘K</kbd>
           )}
         </div>
+        )}
 
         {props.signedIn && (
           <>
