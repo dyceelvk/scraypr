@@ -13,18 +13,6 @@ const nextConfig: NextConfig = {
    */
   devIndicators: false,
 
-  /**
-   * Each main screen has a real path (/board, /chat, /fixtures, /account, /kwov).
-   * They all serve the single-page app; the client reads the path on load and
-   * mirrors screen changes back into the address bar, so back never leaves Scraypr.
-   */
-  async rewrites() {
-    return ["fixtures", "board", "chat", "account", "kwov"].map((screen) => ({
-      source: `/${screen}`,
-      destination: "/",
-    }));
-  },
-
   outputFileTracingIncludes: {
     "/api/**": [
       "./public/data/**",

@@ -4,6 +4,7 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/sora";
 import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
+import "./kwov.css";
 
 export const metadata: Metadata = {
   title: "Scraypr — Predict • Win • Enjoy",

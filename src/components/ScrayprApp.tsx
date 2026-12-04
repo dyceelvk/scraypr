@@ -36,6 +36,7 @@ import { MatchAnalysisView } from "./MatchAnalysisView";
 import { ChatView, ChatConversation, ChatMessage } from "./ChatView";
 import { DirectChatView } from "./DirectChatView";
 import { ExploreView } from "./ExploreView";
+import { KwovView } from "./KwovView";
 import { AIChatView } from "./AIChatView";
 import { downloadApp, armInstallPrompt } from "@/lib/download-app";
 import {
@@ -63,7 +64,7 @@ const SCREEN_PATHS: Partial<Record<ScreenId, string>> = {
 };
 
 
-function ScrayprAppInner() {
+function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
   // Default to "home" so the user lands directly on the rich Home Dashboard, with 1-click access to Splash/SignUp/Login & all 11 screens
   /**
    * Auth gate. `authState` starts as "checking" so we never flash the welcome /
@@ -84,13 +85,7 @@ function ScrayprAppInner() {
   } | null>(null);
 
   // Explore is the first tab now, so it is also where a session opens.
-  const [activeScreen, setActiveScreen] = useState<ScreenId>(() => {
-    // Open on the screen the address bar asks for (/board, /chat, …).
-    if (typeof window === "undefined") return "explore";
-    const here = window.location.pathname.replace(/\/$/, "") || "/";
-    const match = (Object.keys(SCREEN_PATHS) as ScreenId[]).find((id) => SCREEN_PATHS[id] === here);
-    return match ?? "explore";
-  });
+  const [activeScreen, setActiveScreen] = useState<ScreenId>(initialScreen ?? "explore");
 
   /**
    * Every main screen gets a real path, so the browser's back button walks
@@ -333,7 +328,8 @@ function ScrayprAppInner() {
           if (data.conversations?.length) setConversations(data.conversations);
           if (data.messages?.length) setMessages(data.messages);
           setAuthState("signed_in");
-          setActiveScreen("aipicks");
+          // A deep link (/board, /kwov, /chat …) wins over the default landing screen.
+          setActiveScreen(initialScreen ?? "aipicks");
         } else {
           // No valid session -> welcome screen, not a sign-up wall.
           setAuthState("signed_out");
@@ -346,6 +342,8 @@ function ScrayprAppInner() {
       }
     }
     bootstrap();
+    // The route's screen is the landing screen; it must not re-run on navigation.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   /** Shared post-auth handling for sign-up and login. */
@@ -353,7 +351,7 @@ function ScrayprAppInner() {
     setUser((prev) => ({ ...prev, ...u }));
     setAuthState("signed_in");
     setAuthError(null);
-    setActiveScreen("aipicks");
+    setActiveScreen(initialScreen ?? "aipicks");
     track("session_start");
     try {
       const res = await fetch("/api/scraypr", { cache: "no-store" });
@@ -752,10 +750,11 @@ function ScrayprAppInner() {
             <AdminView onBack={() => setActiveScreen("account")} />
           )}
 
-          {/* SCREEN M: EXPLORE — news reader + world club directory */}
+          {/* SCREEN M: KWOV — the company browser, running inside Scraypr.
+              Explore (news, videos, pictures, clubs) stays reachable from Account. */}
           {authState === "signed_in" && activeScreen === "explore" && (
             <div className="h-full min-h-0">
-              <ExploreView />
+              <KwovView onExit={() => setActiveScreen("aipicks")} />
             </div>
           )}
 
@@ -1015,10 +1014,10 @@ function ScrayprAppInner() {
 }
 
 /** The app, with one live-fixtures loop shared by every screen. */
-export function ScrayprApp() {
+export function ScrayprApp({ initialScreen }: { initialScreen?: ScreenId } = {}) {
   return (
     <FixturesProvider>
-      <ScrayprAppInner />
+      <ScrayprAppInner initialScreen={initialScreen} />
     </FixturesProvider>
   );
 }

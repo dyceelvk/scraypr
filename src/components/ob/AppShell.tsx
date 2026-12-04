@@ -74,7 +74,7 @@ export interface ShellProps {
 
 function navItems(props: ShellProps): NavItem[] {
   return [
-    { id: "explore", label: "Explore", icon: Compass, group: "play" },
+    { id: "explore", label: "Kwov", icon: Compass, group: "play" },
     { id: "aipicks", label: "AI Picks", icon: AiOrb as unknown as NavItem["icon"], group: "play" },
     { id: "fixtures", label: "Fixtures", icon: Calendar, group: "play" },
     { id: "booking", label: "Board", icon: Ticket, group: "play", badge: props.slipCount },
@@ -341,7 +341,7 @@ export function BottomNav(props: ShellProps) {
   const items = useMemo(
     () =>
       [
-        { id: "explore" as ScreenId, label: "Explore", icon: Compass },
+        { id: "explore" as ScreenId, label: "Kwov", icon: Compass },
         { id: "fixtures" as ScreenId, label: "Fixtures", icon: Calendar },
         { id: "booking" as ScreenId, label: "Board", icon: Ticket, badge: props.slipCount },
         { id: "chat" as ScreenId, label: "Chat", icon: MessageSquare, badge: props.unreadChat },

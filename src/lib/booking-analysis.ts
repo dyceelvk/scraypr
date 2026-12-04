@@ -263,7 +263,7 @@ export function analyseSlip(
       // Two non-conflicting markets on the same match are also disallowed in a
       // standard accumulator (correlated legs), so flag rather than stack odds.
       conflicts.push(
-        `${analysis.matchTitle} already has a selection — one leg per match keeps the accumulator valid.`
+        `${analysis.matchTitle} already has a selection — one pick per match keeps the accumulator valid.`
       );
       continue;
     }
@@ -316,7 +316,7 @@ export function analyseSlip(
     summary =
       "No selections yet. Add matches from Fixtures or a match's Odds tab to build your booking slip.";
   } else if (selections.length === 1) {
-    summary = `1 selection at ${formatOdds(totalOdds)}. Estimated hit chance ${probability}%. Add at least one more leg to make it an accumulator.`;
+    summary = `1 selection at ${formatOdds(totalOdds)}. Estimated hit chance ${probability}%. Add at least one more pick to make it an accumulator.`;
   } else {
     summary = `${selections.length} selections combined at ${formatOdds(totalOdds)}. With the bookmaker's margin removed, the estimated hit chance is ${probability}% (${riskBand.toLowerCase()} risk), averaging ${averageConfidence}% per leg. That is an estimate from live prices, not a guarantee.`;
   }

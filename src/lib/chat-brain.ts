@@ -495,7 +495,7 @@ function buildChatPrompt(ctx: ChatLlmContext): { system: string; user: string } 
     "Never claim you placed a bet, moved money, or hold the user's funds: you cannot.",
     "Match the user's energy and use light Nigerian English (omo, abeg, dey) ONLY where it reads naturally.",
     "Plain text ONLY: no markdown at all — no **, no __, no backticks, no #, no emoji spam. Max 150 words.",
-    "Numbered lines are fine for the legs.",
+    "Numbered lines are fine for the picks.",
     "Structure: what you found → why you like it (cite the model percentages/odds given) → the honest risk.",
     "If a code is supplied, refer to its combined odds and hit chance exactly as given.",
   ].join(" ");
