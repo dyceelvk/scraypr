@@ -1015,8 +1015,19 @@ export function SettingsView({
                   Scraypr Privacy Policy
                 </h3>
                 <p className="text-xs text-slate-300 leading-relaxed">
-                  Scraypr stores your account profile, saved matches, match predictions, and predictor chat messages securely in the local PostgreSQL database. We do not sell personal data or share prediction histories with third parties.
+                  Scraypr stores your account (name, email, hashed password), your saved matches, slips and
+                  predictions, and — to run the service and keep it safe — the country, region and city derived
+                  from your IP address, which is deleted after the retention window. We do not sell your data or
+                  share it with advertisers.
                 </p>
+                <a
+                  href="/privacy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-block text-[11.5px] font-bold text-cyan-300 underline"
+                >
+                  Read the full privacy page →
+                </a>
               </>
             )}
 

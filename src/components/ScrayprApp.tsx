@@ -24,6 +24,7 @@ import { bookableLeg, topOutcome } from "@/lib/football/slip";
 import { pushNotices, useNotices, markAllNoticesRead, clearNotices } from "@/lib/use-notifications";
 import { rememberMatches } from "@/lib/saved-snapshots";
 import { PICK_STAKE_POINTS } from "@/lib/predictions";
+import { track, useTracking } from "@/lib/use-tracking";
 import {
   ScreenId,
   SplashScreen,
@@ -197,6 +198,10 @@ function ScrayprAppInner() {
     }, 3200);
   }
 
+  // ── Visits, presence and activity (disclosed in /privacy) ────────────────
+  // One heartbeat a minute while the app is open; that is what "online now" reads.
+  useTracking(authState !== "checking");
+
   // ── Live fixtures ─────────────────────────────────────────────────────────
   // Start the shared polling loop once the user is in.
   useEffect(() => {
@@ -308,6 +313,7 @@ function ScrayprAppInner() {
     setAuthState("signed_in");
     setAuthError(null);
     setActiveScreen("aipicks");
+    track("session_start");
     try {
       const res = await fetch("/api/scraypr", { cache: "no-store" });
       const data = await res.json();
@@ -385,6 +391,7 @@ function ScrayprAppInner() {
       if (data.status === "ok" && data.prediction) {
         setPredictions((prev) => [data.prediction, ...prev]);
         if (data.user) setUser(data.user);
+        track("pick_locked", payload.pickedOutcome);
         showToast(
           data.user
             ? `Prediction locked in — ${data.user.walletPoints.toLocaleString()} pts left`
@@ -484,6 +491,7 @@ function ScrayprAppInner() {
     tab: "analysis" | "stats" | "odds" = "analysis"
   ) {
     setSelectedFixture(match);
+    track("match_viewed", `${match.home.short} v ${match.away.short}`);
     setAnalysisInitialTab(tab);
     setActiveScreen("analysis");
     void awardPoints("ai_analysis", "AI analysis read");

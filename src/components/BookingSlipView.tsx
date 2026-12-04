@@ -46,6 +46,7 @@ import {
   SavedSlip,
 } from "@/lib/use-booking-slip";
 import { LiveFixturesPanel } from "./LiveFixturesPanel";
+import { track } from "@/lib/use-tracking";
 
 type SlipTab = "live" | "builder" | "saved" | "code";
 
@@ -203,6 +204,7 @@ export function BookingSlipView({
       const saved = await saveSlip();
       setServerAnalysis(null);
       showToast(`Slip ${saved.reference} saved.`);
+      track("slip_saved", saved.reference);
       setTab("saved");
     } catch (error) {
       showToast(error instanceof Error ? error.message : "Could not save the slip.");
@@ -778,6 +780,7 @@ export function BookingSlipView({
                       legs: data.booking.legs?.length ?? liveLegCount,
                     });
                     showToast("Booking code created.");
+                    track("code_generated", `${data.booking.legs?.length ?? liveLegCount} legs`);
                   } else {
                     setBookingState({
                       status: "error",
