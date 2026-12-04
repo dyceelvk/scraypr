@@ -15,6 +15,7 @@ import {
   Play,
   Pause,
 } from "lucide-react";
+import { WatchTogether } from "./WatchTogether";
 
 /**
  * One-to-one chat between two Scraypr users, reachable only by the permanent
@@ -561,6 +562,8 @@ export function DirectChatView({
       {/* -------------------------------- Thread ---------------------------- */}
       {active && (
         <>
+          {/* The same live picture the community room shows — a co-watch in a DM. */}
+          <WatchTogether compact />
           <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-3 space-y-2">
             {messages.map((m) => (
               <div key={m.id} className={`flex ${m.mine ? "justify-end" : "justify-start"}`}>

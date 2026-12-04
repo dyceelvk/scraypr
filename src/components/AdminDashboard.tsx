@@ -10,7 +10,9 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Activity, Clock, Globe2, Loader2, RefreshCw, Search, ShieldCheck, Trash2, Users } from "lucide-react";
+import {
+  Activity, Clock, Globe2, Loader2, RefreshCw, Search, ShieldCheck, Ticket, Trash2, Users,
+} from "lucide-react";
 import type { OverviewData, UserRow } from "@/lib/analytics";
 
 type Payload = {
@@ -217,6 +219,38 @@ export function AdminDashboard({ viewer }: { viewer: string }) {
               <Kpi label="Visits today" value={o.totals.visitsToday} hint={`${o.totals.visits7d} in 7 days`} />
               <Kpi label="Codes today" value={o.codesToday} hint="SportyBet codes generated" accent="text-cyan-300" />
             </div>
+
+            {/* Bets helped — the honest version of "how often people bet with us". */}
+            <Card title="Bets helped (codes, not stakes)" icon={<Ticket className="h-4 w-4 text-cyan-300" />}>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <Kpi label="Codes · 7 days" value={o.funnel.generated7d} hint={`${o.funnel.generated30d} in 30 days`} accent="text-cyan-300" />
+                <Kpi label="People · 7 days" value={o.funnel.peopleGenerating7d} hint={`${o.funnel.peopleGenerating30d} in 30 days`} />
+                <Kpi label="Repeat users" value={o.funnel.repeatUsers7d} hint={`${o.funnel.repeatUsers30d} in 30 days`} accent="text-emerald-300" />
+                <Kpi label="Opened on SportyBet" value={o.funnel.opened30d} hint={`${o.funnel.rechecked30d} re-checks`} />
+              </div>
+              {o.funnel.daily.length > 0 && (
+                <div className="mt-3">
+                  <div className="flex h-16 items-end gap-1">
+                    {o.funnel.daily.map((d) => {
+                      const peak = Math.max(...o.funnel.daily.map((x) => x.generated), 1);
+                      return (
+                        <div key={d.day} className="group relative w-full max-w-[26px] flex-1">
+                          <div
+                            className="w-full rounded-t bg-gradient-to-t from-cyan-600/60 to-cyan-300"
+                            style={{ height: `${Math.max(6, Math.round((d.generated / peak) * 56))}px` }}
+                            title={`${d.day}: ${d.generated} codes · ${d.people} people`}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-1.5 text-[10px] text-slate-500">
+                    Codes generated per day, last 14 days. A code is the end of what we can see — we never
+                    learn whether a bet was placed, or for how much.
+                  </p>
+                </div>
+              )}
+            </Card>
 
             <div className="grid gap-3 md:grid-cols-2">
               <Card title="Where users are from" icon={<Globe2 className="h-4 w-4 text-cyan-300" />}>

@@ -240,6 +240,22 @@ export interface OverviewData {
     path: string | null;
   }[];
   codesToday: number;
+  /**
+   * "Bets helped" — how often Scraypr got somebody as far as a real, ready-to-
+   * place code, and how many people that was. This is the only betting number we
+   * can honestly report: we never see a stake or a bet placed in SportyBet.
+   */
+  funnel: {
+    generated7d: number;
+    generated30d: number;
+    peopleGenerating7d: number;
+    peopleGenerating30d: number;
+    repeatUsers7d: number;
+    repeatUsers30d: number;
+    opened30d: number;
+    rechecked30d: number;
+    daily: { day: string; generated: number; people: number }[];
+  };
 }
 
 const n = (v: unknown) => (typeof v === "string" ? Number(v) : typeof v === "number" ? v : 0);
@@ -248,7 +264,10 @@ export async function getOverview(): Promise<OverviewData> {
   await ensureAnalyticsSchema();
   const online = sql`last_seen > NOW() - (${ONLINE_WINDOW_MINUTES} || ' minutes')::interval`;
 
-  const [onlineRes, usersRes, visitsRes, eventsRes, countryRes, cityRes, deviceRes, pathRes, kindRes, recentRes, codesRes] =
+  const [
+    onlineRes, usersRes, visitsRes, eventsRes, countryRes, cityRes, deviceRes,
+    pathRes, kindRes, recentRes, codesRes, funnelRes, repeatRes, funnelDailyRes,
+  ] =
     await Promise.all([
       db.execute<{ now: string; signed_in: string; visitors: string }>(sql`
         SELECT COUNT(*) AS now,
@@ -298,6 +317,41 @@ export async function getOverview(): Promise<OverviewData> {
         FROM scraypr_visits v ORDER BY v.last_seen DESC LIMIT 25;
       `),
       db.execute<{ hits: string }>(sql`SELECT COUNT(*) AS hits FROM scraypr_events WHERE kind = 'code_generated' AND created_at >= CURRENT_DATE;`),
+      db.execute<{
+        generated7d: string; generated30d: string;
+        people7d: string; people30d: string;
+        opened30d: string; rechecked30d: string;
+      }>(sql`
+        SELECT
+          COUNT(*) FILTER (WHERE kind = 'code_generated' AND created_at >= NOW() - INTERVAL '7 days')  AS generated7d,
+          COUNT(*) FILTER (WHERE kind = 'code_generated')                                              AS generated30d,
+          COUNT(DISTINCT user_id) FILTER (WHERE kind = 'code_generated' AND user_id IS NOT NULL
+                                          AND created_at >= NOW() - INTERVAL '7 days')                AS people7d,
+          COUNT(DISTINCT user_id) FILTER (WHERE kind = 'code_generated' AND user_id IS NOT NULL)      AS people30d,
+          COUNT(*) FILTER (WHERE kind = 'code_opened_sportybet')                                      AS opened30d,
+          COUNT(*) FILTER (WHERE kind = 'code_rechecked')                                             AS rechecked30d
+        FROM scraypr_events
+        WHERE created_at >= NOW() - INTERVAL '30 days';
+      `),
+      db.execute<{ bucket: string; people: string }>(sql`
+        SELECT bucket, COUNT(*) AS people FROM (
+          SELECT user_id,
+                 CASE WHEN MIN(created_at) >= NOW() - INTERVAL '7 days' THEN 'w7' ELSE 'w30' END AS bucket
+          FROM scraypr_events
+          WHERE kind = 'code_generated' AND user_id IS NOT NULL
+            AND created_at >= NOW() - INTERVAL '30 days'
+          GROUP BY user_id
+          HAVING COUNT(DISTINCT created_at::date) >= 2
+        ) t GROUP BY bucket;
+      `),
+      db.execute<{ day: string; generated: string; people: string }>(sql`
+        SELECT to_char(created_at::date, 'YYYY-MM-DD') AS day,
+               COUNT(*) AS generated,
+               COUNT(DISTINCT user_id) AS people
+        FROM scraypr_events
+        WHERE kind = 'code_generated' AND created_at >= CURRENT_DATE - 13
+        GROUP BY 1 ORDER BY 1;
+      `),
     ]);
 
   const names = await db.execute<{ id: number; username: string }>(sql`SELECT id, username FROM scraypr_users;`);
@@ -341,6 +395,21 @@ export async function getOverview(): Promise<OverviewData> {
       path: null,
     })),
     codesToday: n(codesRes.rows[0]?.hits),
+    funnel: {
+      generated7d: n(funnelRes.rows[0]?.generated7d),
+      generated30d: n(funnelRes.rows[0]?.generated30d),
+      peopleGenerating7d: n(funnelRes.rows[0]?.people7d),
+      peopleGenerating30d: n(funnelRes.rows[0]?.people30d),
+      repeatUsers7d: n(repeatRes.rows.find((r) => r.bucket === "w7")?.people),
+      repeatUsers30d: n(repeatRes.rows.find((r) => r.bucket === "w30")?.people),
+      opened30d: n(funnelRes.rows[0]?.opened30d),
+      rechecked30d: n(funnelRes.rows[0]?.rechecked30d),
+      daily: funnelDailyRes.rows.map((r) => ({
+        day: r.day,
+        generated: n(r.generated),
+        people: n(r.people),
+      })),
+    },
   };
 }
 

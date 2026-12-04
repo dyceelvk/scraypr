@@ -48,7 +48,7 @@ export interface StreamLink {
   league: string | null;
   label: string;
   url: string;
-  kind: "hls" | "mp4" | "iframe" | "external";
+  kind: "hls" | "mp4" | "iframe" | "external" | "youtube";
   isPrimary: boolean;
   active: boolean;
   createdAt: string;
@@ -71,6 +71,8 @@ function rowToLink(r: Record<string, unknown>): StreamLink {
 }
 
 function guessKind(url: string): StreamLink["kind"] {
+  // A YouTube live match plays in YouTube's own player — never re-hosted.
+  if (/(?:youtube\.com|youtu\.be)/i.test(url)) return "youtube";
   if (/\.m3u8(\?|$)/i.test(url)) return "hls";
   if (/\.mp4(\?|$)/i.test(url)) return "mp4";
   return "external";

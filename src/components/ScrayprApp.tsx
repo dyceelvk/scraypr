@@ -164,7 +164,9 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
   // Which face of the Chat tab is showing: the Scraypr AI agent (default) or the
   // existing community chat rooms. Both live under the same bottom-nav tab — no
   // screen was removed.
-  const [chatMode, setChatMode] = useState<"ai" | "community">("ai");
+  // Chat opens as a normal messenger: rooms, DMs and the operator's live picture.
+  // The AI room is one tap away in the header.
+  const [chatMode, setChatMode] = useState<"ai" | "community">("community");
   // The Slip tab hosts both the booking slip and the AI codes — AI Picks is no
   // longer a separate destination in the tab bar.
   const [slipMode, setSlipMode] = useState<"slip" | "ai">("slip");

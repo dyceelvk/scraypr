@@ -191,11 +191,11 @@ export function StreamPlayer({
           referrerPolicy="origin"
           className="w-full aspect-video bg-black"
         />
-        <div className="absolute top-1.5 right-1.5 flex items-center gap-1.5">
+        <div className="flex items-center justify-between gap-1.5 border-t border-white/10 bg-[#060B22] px-2 py-1.5">
           <button
             type="button"
             onClick={() => setYtMuted((m) => !m)}
-            className="flex items-center gap-1 rounded-lg bg-black/75 px-2 py-1 text-[9.5px] font-bold text-white border border-white/15 cursor-pointer"
+            className="flex items-center gap-1 rounded-lg bg-[#141C3E] px-2 py-1 text-[9.5px] font-bold text-white border border-white/15 cursor-pointer"
             aria-label={ytMuted ? "Unmute this stream" : "Mute this stream"}
           >
             {ytMuted ? <VolumeX className="w-2.5 h-2.5" /> : <Volume2 className="w-2.5 h-2.5" />}
@@ -205,7 +205,7 @@ export function StreamPlayer({
             href={current}
             target="_blank"
             rel="noopener noreferrer"
-            className="px-2 py-1 rounded-lg bg-black/70 border border-white/15 text-[9.5px] font-bold text-cyan-200 flex items-center gap-1"
+            className="px-2 py-1 rounded-lg bg-[#141C3E] border border-white/15 text-[9.5px] font-bold text-cyan-200 flex items-center gap-1"
           >
             <ExternalLink className="w-2.5 h-2.5" /> YouTube
           </a>

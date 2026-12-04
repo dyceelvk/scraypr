@@ -44,9 +44,13 @@ const empty = {
   league: "",
 };
 
+/** Where the operator wants the picture to appear. */
+type Scope = "match" | "league" | "all";
+
 export function AdminView({ onBack }: { onBack: () => void }) {
   const [streams, setStreams] = useState<Stream[]>([]);
   const [form, setForm] = useState(empty);
+  const [scope, setScope] = useState<Scope>("all");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
@@ -105,15 +109,25 @@ export function AdminView({ onBack }: { onBack: () => void }) {
         body: JSON.stringify({
           label: form.label,
           url: form.url,
-          matchId: form.matchId || null,
-          homeTeam: form.homeTeam || null,
-          awayTeam: form.awayTeam || null,
-          league: form.league || null,
+          // Scope decides which fields travel; leaving the rest null is what
+          // makes a link a catch-all for every live match.
+          matchId: scope === "match" ? form.matchId || null : null,
+          homeTeam: scope === "match" ? form.homeTeam || null : null,
+          awayTeam: scope === "match" ? form.awayTeam || null : null,
+          league: scope === "league" ? form.league || null : null,
         }),
       });
       const data = await res.json();
       if (data.status === "ok") {
-        setNotice({ ok: true, text: "Server saved. Watch Now will use it now." });
+        setNotice({
+          ok: true,
+          text:
+            scope === "all"
+              ? "Saved. Every live match now offers this picture, in matches and in chat."
+              : scope === "league"
+              ? "Saved. Every game in that competition now offers this picture."
+              : "Saved. This fixture now offers this picture.",
+        });
         setForm(empty);
         await load();
       } else {
@@ -221,54 +235,101 @@ export function AdminView({ onBack }: { onBack: () => void }) {
             <Plus className="w-3.5 h-3.5 text-cyan-300" /> Add a server link
           </p>
 
+          {/* Where should this picture appear? */}
+          <div className="grid grid-cols-3 gap-1.5">
+            {(
+              [
+                { id: "all" as const, label: "Every live match" },
+                { id: "league" as const, label: "One league" },
+                { id: "match" as const, label: "One match" },
+              ]
+            ).map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                onClick={() => setScope(option.id)}
+                aria-pressed={scope === option.id}
+                className={`rounded-lg px-2 py-1.5 text-[10px] font-bold border cursor-pointer ${
+                  scope === option.id
+                    ? "bg-cyan-500/20 border-cyan-300/50 text-cyan-100"
+                    : "bg-[#0C1633] border-[#22305A] text-slate-300"
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+
           <input
             className={field}
-            placeholder="Name it — e.g. SuperSport 3 HD"
+            placeholder="Name it — e.g. SuperSport 3 HD, or YouTube live"
             value={form.label}
             onChange={(e) => setForm({ ...form, label: e.target.value })}
           />
           <input
             className={field}
-            placeholder="https://your-server.example/live/stream.m3u8"
+            placeholder="https://www.youtube.com/live/… or https://your-server/live.m3u8"
             value={form.url}
             onChange={(e) => setForm({ ...form, url: e.target.value })}
           />
 
-          <div className="grid grid-cols-2 gap-2">
+          {scope === "match" && (
+            <>
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  className={field}
+                  placeholder="Home team"
+                  value={form.homeTeam}
+                  onChange={(e) => setForm({ ...form, homeTeam: e.target.value })}
+                />
+                <input
+                  className={field}
+                  placeholder="Away team"
+                  value={form.awayTeam}
+                  onChange={(e) => setForm({ ...form, awayTeam: e.target.value })}
+                />
+              </div>
+              <input
+                className={field}
+                placeholder="Match id (optional — SportyBet event id)"
+                value={form.matchId}
+                onChange={(e) => setForm({ ...form, matchId: e.target.value })}
+              />
+            </>
+          )}
+
+          {scope === "league" && (
             <input
               className={field}
-              placeholder="Home team"
-              value={form.homeTeam}
-              onChange={(e) => setForm({ ...form, homeTeam: e.target.value })}
-            />
-            <input
-              className={field}
-              placeholder="Away team"
-              value={form.awayTeam}
-              onChange={(e) => setForm({ ...form, awayTeam: e.target.value })}
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-2">
-            <input
-              className={field}
-              placeholder="Match id (optional)"
-              value={form.matchId}
-              onChange={(e) => setForm({ ...form, matchId: e.target.value })}
-            />
-            <input
-              className={field}
-              placeholder="League (all matches)"
+              placeholder="League name exactly as it appears — e.g. Bundesliga"
               value={form.league}
               onChange={(e) => setForm({ ...form, league: e.target.value })}
             />
-          </div>
+          )}
 
           <p className="text-[9.5px] text-slate-500 leading-snug">
-            Match it by <b className="text-slate-300">Home + Away</b> for one fixture, or by{" "}
-            <b className="text-slate-300">League</b> to cover every game in that competition.
-            Leave both blank to make it a <b className="text-slate-300">default</b> server that
-            any match without its own link falls back to. `.m3u8` / `.mp4` play in the app;
-            anything else opens in the browser.
+            {scope === "all" ? (
+              <>
+                One paste covers the whole board: every live match offers this picture in the
+                watch sheet, in community rooms and in direct messages. A link set for a single
+                match or a single league still wins over this one.
+              </>
+            ) : scope === "league" ? (
+              <>
+                Every game in that competition gets this picture. Spell the league the way the
+                board does — <b className="text-slate-300">LaLiga</b>,{" "}
+                <b className="text-slate-300">Serie A</b>, <b className="text-slate-300">Bundesliga</b>.
+              </>
+            ) : (
+              <>
+                One fixture only. Home + Away is enough; the SportyBet event id is even more exact.
+              </>
+            )}
+          </p>
+          <p className="text-[9.5px] text-slate-500 leading-snug">
+            <b className="text-slate-300">YouTube</b> links play through YouTube&apos;s own player,
+            with their controls and their ads — we never re-host the video. `.m3u8` / `.mp4` from a
+            server you control play directly. Any other page opens in a new tab.
           </p>
 
           <button

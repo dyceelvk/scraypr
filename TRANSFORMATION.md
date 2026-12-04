@@ -67,3 +67,12 @@ busiest screens, latest activity, IP, retention control), `/privacy` disclosure,
 - **Kwov runs inside Scraypr.** The company browser from the kwovit repo (tabs, address bar, reader mode, history, start page) now replaces the Explore tab, retinted for the navy shell. Search/read/feed run on Scraypr's own API routes with a process-local cache — no second database. Explore (news, videos, pictures, clubs) stays reachable from Account.
 - **Explore videos have sound.** Tap to play in-app with controls, plus a Mute / Sound-on button; the scroll preview stays quietly muted.
 - **YouTube live links play in the app.** A YouTube URL pasted into the admin stream board is detected (`src/lib/youtube.ts`) and played through YouTube's own embed player with a mute toggle — their player, their rights, no proxying or restreaming.
+
+### Batch 4 — the operator's picture, everywhere (2026-12-04)
+
+- **One paste, every live match.** The admin stream form now asks *where* first: **Every live match** / **One league** / **One match**. Choosing "every live match" stores a catch-all link that any fixture without its own entry falls back to — so a single YouTube live URL lights up the whole board.
+- **YouTube is a first-class source.** `streams.ts` detects YouTube and stores the link as `kind: "youtube"`; `StreamPlayer` plays it through YouTube's own embed player with a Mute / Sound-on toggle. No proxying, no restreaming, no DRM games.
+- **Co-watch in chat.** New `/api/live-now` reports the live fixture plus whatever links apply to it, and `WatchTogether` puts that picture in the **community room** and in **direct messages** — collapsed to a one-line "Watch live in this room" bar until somebody opens it. Chat never depends on the video.
+- **Chat opens as a messenger.** `/chat` now lands on the community rooms; the AI room is the header's "AI" button.
+- **Bets helped (codes, not stakes).** Admin gets a funnel panel built from real events: codes generated (7/30 days), distinct people, repeat users (codes on 2+ separate days), codes opened on SportyBet, re-checks, and a 14-day bar of codes per day. The panel says plainly that a code is the end of what we can see.
+- **Telegram channel** is now `https://t.me/scraypr` (`src/lib/community.ts`), used by every join card and prompt.

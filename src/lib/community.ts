@@ -27,8 +27,7 @@ function telegramUrl(raw: string | undefined | null): string | null {
 
 /** Scraypr Updates — the Telegram channel. */
 export const TELEGRAM_CHANNEL_URL: string =
-  telegramUrl(process.env.NEXT_PUBLIC_TELEGRAM_CHANNEL_URL) ??
-  "https://t.me/+WZSBf7j-1oZlNDc0";
+  telegramUrl(process.env.NEXT_PUBLIC_TELEGRAM_CHANNEL_URL) ?? "https://t.me/scraypr";
 
 /** The community group, once it exists. `null` = not created yet. */
 export const TELEGRAM_GROUP_URL: string | null = telegramUrl(

@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { ScrayprLogo } from "./ScrayprGraphics";
 import { TelegramCard } from "./TelegramCard";
+import { WatchTogether } from "./WatchTogether";
 import { EXTERNAL_LINK_PROPS, TELEGRAM_CHANNEL_URL } from "@/lib/community";
 
 export interface ChatConversation {
@@ -198,7 +199,7 @@ export function ChatView({
                 </span>
               )}
             </div>
-            <p className="text-[11px] text-slate-400">
+            <p className="max-w-[190px] truncate text-[10.5px] text-slate-400">
               {viewMode === "conversation"
                 ? activeConversation?.name || "Scraypr Matchday Chat"
                 : `${conversations.length} Predictor Channels & Direct Chats`}
@@ -254,6 +255,10 @@ export function ChatView({
           </button>
         </div>
       </div>
+
+      {/* The operator's live picture sits between the header and the messages:
+          it never scrolls away, and it disappears when nothing is configured. */}
+      <WatchTogether />
 
       {/* Everything above the composer lives in one scroll area; the input bar is
           a shrink-0 sibling so it is always welded to the bottom of the screen. */}
