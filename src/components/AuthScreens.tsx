@@ -13,7 +13,6 @@ import {
   Activity,
   Send,
   Download,
-  Smartphone,
 } from "lucide-react";
 import { EXTERNAL_LINK_PROPS, TELEGRAM_CHANNEL_URL } from "@/lib/community";
 import { SportykitLogo } from "./SportykitGraphics";
@@ -105,8 +104,8 @@ export function SplashScreen({
           href="/download"
           className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-[var(--sf-panel)]/90 border border-[var(--sf-line2)] hover:border-[var(--sf-accent-line)] transition-colors"
         >
-          <span className="grid place-items-center w-9 h-9 rounded-xl bg-[var(--sf-accent-wash)] text-[var(--sf-accent)]">
-            <Smartphone className="w-4 h-4" />
+          <span className="grid place-items-center w-9 h-9 rounded-xl bg-[var(--sf-accent-wash)]">
+            <img src="/sportykit-logo.svg" alt="" width={22} height={22} className="w-[22px] h-[22px]" />
           </span>
           <span className="flex-1 min-w-0 text-left">
             <span className="block text-[13px] font-bold text-white">Get the Android app</span>
