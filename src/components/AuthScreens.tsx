@@ -45,9 +45,9 @@ export function SplashScreen({
 }) {
   return (
     <div className="relative flex flex-col justify-between min-h-[720px] h-full px-6 py-8 overflow-hidden bg-gradient-to-b from-[var(--sf-shell)] via-[var(--sf-panel)] to-[var(--sf-panel)]">
-      {/* Ambient top glow */}
-      <div className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 w-80 h-80 rounded-full bg-blue-600/20 blur-3xl" />
-      <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 rounded-full bg-purple-600/15 blur-3xl" />
+      {/* One accent wash behind the mark — the navy and violet glows this screen
+          was built with belong to the old palette and read as a different app. */}
+      <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-80 h-80 rounded-full bg-[var(--sf-accent)]/[0.07] blur-3xl" />
 
       {/* Top Brand Header */}
       <div className="relative z-10 flex flex-col items-center text-center pt-4">
@@ -64,7 +64,7 @@ export function SplashScreen({
       </div>
 
       {/* Center Stadium & Football Hero Visual */}
-      <div className="relative z-10 my-5 rounded-3xl overflow-hidden border border-cyan-400/25 shadow-[0_16px_40px_rgba(37,99,235,0.35)] group">
+      <div className="relative z-10 my-5 rounded-3xl overflow-hidden border border-[var(--sf-line)] group">
         <div className="relative h-60 w-full">
           <img
             src="/media/scraypr/stadium-hero.jpg"
@@ -73,7 +73,7 @@ export function SplashScreen({
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[var(--sf-shell)] via-transparent to-[var(--sf-shell)]/40" />
           <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between px-3 py-1.5 rounded-xl bg-[var(--sf-panel)]/80 backdrop-blur-md border border-white/10 text-xs text-slate-200">
-            <span className="flex items-center gap-1.5 font-medium text-cyan-300">
+            <span className="flex items-center gap-1.5 font-medium text-[var(--sf-accent)]">
               <Activity className="w-3.5 h-3.5" /> Match Probabilities
             </span>
             <span className="text-slate-300">6 Major Leagues</span>
@@ -106,7 +106,7 @@ export function SplashScreen({
           className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-[var(--sf-panel)]/90 border border-[var(--sf-line2)] hover:border-[var(--sf-accent-line)] transition-colors"
         >
           <span className="grid place-items-center w-9 h-9 rounded-xl bg-[var(--sf-accent-wash)] text-[var(--sf-accent)]">
-            <Smartphone className="w-4.5 h-4.5" />
+            <Smartphone className="w-4 h-4" />
           </span>
           <span className="flex-1 min-w-0 text-left">
             <span className="block text-[13px] font-bold text-white">Get the Android app</span>
@@ -127,8 +127,8 @@ export function SplashScreen({
             <Send className="w-3.5 h-3.5" /> Match updates on Telegram
           </a>
           <div className="flex items-center justify-center gap-2 pt-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]" />
-            <span className="w-2 h-2 rounded-full bg-slate-600" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[var(--sf-accent)]" />
+            <span className="w-2 h-2 rounded-full bg-[var(--sf-line2)]" />
           </div>
         </div>
       </div>

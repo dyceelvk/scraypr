@@ -48,7 +48,7 @@ export function InstallBanner() {
       <Smartphone className="w-4 h-4 shrink-0 text-[var(--sf-accent)]" />
       <p className="flex-1 min-w-0 text-[11.5px] text-slate-300 truncate">
         <span className="font-bold text-white">Sportykit on your phone</span>
-        <span className="text-slate-500"> · v{APP_VERSION} APK</span>
+        <span className="text-slate-500"> · v{APP_VERSION}</span>
       </p>
       <a
         href="/download"
