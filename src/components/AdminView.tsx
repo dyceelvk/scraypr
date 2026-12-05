@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { SupportSettingsPanel } from "./admin/SupportSettings";
+import { ContributionsPanel } from "./admin/ContributionsPanel";
 import {
   ArrowLeft,
   Check,
@@ -412,6 +413,11 @@ export function AdminView({ onBack }: { onBack: () => void }) {
             </div>
           </div>
         ))}
+
+        {/* Who said they contributed, waiting for a human to check the account. */}
+        <div className="pt-2">
+          <ContributionsPanel />
+        </div>
 
         {/* Donation details the support card shows — bank, crypto, or a hosted link. */}
         <div className="pt-2">

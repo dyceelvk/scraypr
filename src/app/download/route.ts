@@ -32,7 +32,7 @@ function r2(): S3Client | null {
 
 export async function GET(req: Request) {
   const version = (process.env.APK_VERSION ?? "").trim();
-  const bucket = process.env.R2_BUCKET?.trim() || "holupp-media";
+  const bucket = process.env.R2_BUCKET?.trim() || "sportykit";
   /* The release object moved with the rename. A build is uploaded to
      `sportykit/releases/sportykit.apk`; until one is, the old object still
      answers, so the download link never breaks. */

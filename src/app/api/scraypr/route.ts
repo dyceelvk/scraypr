@@ -1,4 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { assessAuthAttempt, logBotEvent, tooManyAttempts } from "@/lib/bot-guard";
+import { verifyTurnstile } from "@/lib/turnstile";
+import {
+  adoptLegacyAccount,
+  authConfigured,
+  createAuthUser,
+  sendRecoveryEmail,
+  verifyAuthPassword,
+} from "@/lib/supabase-auth";
 import crypto from "crypto";
 import {
   createSessionToken,
@@ -127,6 +136,21 @@ async function currentUser() {
   return { user, authenticated: true };
 }
 
+/** The Supabase Auth id linked to a local account, if the link exists yet. */
+async function supabaseUidFor(userId: number): Promise<string | null> {
+  const result = await db.execute(
+    sql`SELECT supabase_uid FROM scraypr_users WHERE id = ${userId} LIMIT 1`
+  );
+  const row = (result as unknown as { rows: Array<{ supabase_uid: string | null }> }).rows[0];
+  return row?.supabase_uid ?? null;
+}
+
+async function linkSupabaseUid(userId: number, uid: string): Promise<void> {
+  await db.execute(
+    sql`UPDATE scraypr_users SET supabase_uid = ${uid} WHERE id = ${userId} AND (supabase_uid IS NULL OR supabase_uid <> ${uid})`
+  );
+}
+
 async function ensureSchemaAndSeed() {
   if (initialized) return;
 
@@ -146,6 +170,14 @@ async function ensureSchemaAndSeed() {
       created_at TIMESTAMP NOT NULL DEFAULT NOW()
     );
   `);
+
+  // Credentials live in Supabase Auth (RielOS); this is the join back to them.
+  await db.execute(
+    sql`ALTER TABLE scraypr_users ADD COLUMN IF NOT EXISTS supabase_uid TEXT`
+  );
+  await db.execute(
+    sql`CREATE UNIQUE INDEX IF NOT EXISTS scraypr_users_supabase_uid_idx ON scraypr_users (supabase_uid) WHERE supabase_uid IS NOT NULL`
+  );
 
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS scraypr_user_predictions (
@@ -282,11 +314,56 @@ export async function GET() {
   }
 }
 
+
+/**
+ * Every path that creates an account or opens a session goes through here.
+ *
+ * Turnstile is the gate (a real browser solves it), and the guard is the memory
+ * (velocity, script user agents, repeated failures). Both must pass before the
+ * password is even compared.
+ */
+async function gateAuth(
+  req: NextRequest,
+  action: "signup" | "login",
+  body: { turnstileToken?: string; email?: string }
+): Promise<NextResponse | null> {
+  const verdict = await assessAuthAttempt(req, action, body?.email ?? null);
+
+  if (await tooManyAttempts(req, action, action === "signup" ? 12 : 30)) {
+    verdict.score = Math.max(verdict.score, 80);
+    verdict.reasons.push("over the attempt budget for this ip");
+    verdict.blocked = true;
+  }
+
+  const turnstile = await verifyTurnstile(body?.turnstileToken, verdict.facts.ip);
+  if (!turnstile.ok) verdict.reasons.push(`turnstile: ${(turnstile.codes ?? []).join("/")}`);
+  const blocked = verdict.blocked || !turnstile.ok;
+
+  await logBotEvent({ kind: "auth", action, verdict, blocked });
+  if (!blocked) return null;
+
+  // One response for both causes: a script learns nothing about which net caught it.
+  return NextResponse.json(
+    {
+      status: "error",
+      code: "challenge_required",
+      message:
+        "We could not verify this request. Please complete the verification below and try again.",
+    },
+    { status: 403, headers: { "cache-control": "no-store" } }
+  );
+}
+
 export async function POST(req: NextRequest) {
   try {
     await ensureSchemaAndSeed();
     const body = await req.json();
     const { action } = body;
+
+    if (action === "signup" || action === "login") {
+      const refused = await gateAuth(req, action, body);
+      if (refused) return refused;
+    }
 
     if (action === "signup") {
       const { fullName, email, password } = body;
@@ -343,6 +420,41 @@ export async function POST(req: NextRequest) {
         username = `${baseUsername}${attempt + 1}`;
       }
 
+      // Credentials are created in Supabase Auth on RielOS first. If Auth refuses
+      // (duplicate in Auth but not here), the sign-up stops rather than creating a
+      // local account nobody can ever log into.
+      let authUserId: string | null = null;
+      if (authConfigured()) {
+        const auth = await createAuthUser(
+          cleanEmail,
+          String(password),
+          String(fullName).trim()
+        );
+        if (!auth.ok) {
+          if (auth.reason === "already_registered") {
+            return NextResponse.json(
+              {
+                status: "error",
+                message:
+                  "An account with this email already exists. Please log in instead.",
+                code: "email_taken",
+              },
+              { status: 409 }
+            );
+          }
+          return NextResponse.json(
+            {
+              status: "error",
+              message:
+                "We could not finish setting up your account. Please try again in a moment.",
+              code: "auth_unavailable",
+            },
+            { status: 503 }
+          );
+        }
+        authUserId = auth.userId;
+      }
+
       // Always INSERT a new account — the old code overwrote the single existing
       // row, which is why every sign-up looked like it destroyed the account.
       const [created] = await db
@@ -357,6 +469,8 @@ export async function POST(req: NextRequest) {
           walletPoints: 1000,
         })
         .returning();
+
+      if (authUserId) await linkSupabaseUid(created.id, authUserId);
 
       // Every account gets its permanent public code the moment it exists.
       const userCode = await ensureUserCode(created.id);
@@ -417,7 +531,46 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      if (!verifyPassword(password || "", account.passwordHash)) {
+      // Who says the password is right? Supabase Auth, on RielOS. The local
+      // scrypt hash is only consulted for accounts that predate the migration,
+      // and the moment one works it is copied into Auth so the next sign-in is
+      // Auth-only. Nobody is locked out, and no account keeps two live secrets.
+      const localOk = verifyPassword(password || "", account.passwordHash);
+      if (authConfigured()) {
+        const verdict = await verifyAuthPassword(cleanEmail, String(password ?? ""));
+        if (verdict.ok) {
+          await linkSupabaseUid(account.id, verdict.userId);
+        } else if (verdict.reason === "disabled" || verdict.reason === "unavailable") {
+          // Auth is unreachable: fall back to the hash rather than locking the app.
+          if (!localOk) {
+            return NextResponse.json(
+              {
+                status: "error",
+                message:
+                  "We could not verify your sign-in right now. Please try again in a moment.",
+                code: "auth_unavailable",
+              },
+              { status: 503 }
+            );
+          }
+        } else if (localOk) {
+          const adopted = await adoptLegacyAccount(
+            cleanEmail,
+            String(password ?? ""),
+            account.fullName
+          );
+          if (adopted.ok) await linkSupabaseUid(account.id, adopted.userId);
+        } else {
+          return NextResponse.json(
+            {
+              status: "error",
+              message: "Incorrect password. Please try again.",
+              code: "bad_password",
+            },
+            { status: 401 }
+          );
+        }
+      } else if (!localOk) {
         return NextResponse.json(
           {
             status: "error",
@@ -439,6 +592,28 @@ export async function POST(req: NextRequest) {
         }),
         account.id
       );
+    }
+
+    if (action === "request_reset") {
+      const cleanEmail = String(body.email ?? "").trim().toLowerCase();
+      if (!cleanEmail.includes("@")) {
+        return NextResponse.json(
+          { status: "error", message: "Please enter a valid email address." },
+          { status: 400 }
+        );
+      }
+      // The same answer whether or not the address is registered, so the form
+      // cannot be used to discover who has an account.
+      const result = await sendRecoveryEmail(
+        cleanEmail,
+        `${req.nextUrl.origin}/reset-password`
+      );
+      return NextResponse.json({
+        status: "ok",
+        delivered: result.sent,
+        message: result.message,
+        supportEmail: "support@rielincos.com",
+      });
     }
 
     if (action === "session") {

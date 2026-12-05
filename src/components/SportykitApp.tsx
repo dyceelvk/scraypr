@@ -52,7 +52,8 @@ import {
 } from "./AccountAndSettingsViews";
 import { AIPicksView } from "./AIPicksView";
 import { FixturesScreen, type DayTab, type FixtureMode } from "./FixturesScreen";
-import { SupportPopup } from "./SupportPopup";
+import { SupportPopup, ThankYouPopup } from "./SupportPopup";
+import { SurveyPopup } from "./SurveyPopup";
 import { usePoints, formatPoints } from "@/lib/use-points";
 import { AdminView } from "./AdminView";
 import { BookingSlipView } from "./BookingSlipView";
@@ -195,8 +196,86 @@ function SportykitAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
   /** What the profile badge says. Everyone gets the same app; there are no tiers. */
   const planLabel = "Sportykit Member";
 
-  // The support card: shown once, straight after an account is created.
+  // The support card: shown once, straight after an account is created, and then
+  // again a couple of days later if nothing has come of it.
   const [supportOpen, setSupportOpen] = useState(false);
+  const [thanksOpen, setThanksOpen] = useState(false);
+  const [thanksCode, setThanksCode] = useState<string | null>(null);
+  const [thanksId, setThanksId] = useState<number | null>(null);
+  const [surveyOpen, setSurveyOpen] = useState(false);
+  /** Seconds in this session — a ref, because a re-render every second is rude. */
+  const secondsInApp = useRef(0);
+
+  // One clock for the session: the survey asks after a little while, never straight away.
+  useEffect(() => {
+    if (authState !== "signed_in") return;
+    const id = setInterval(() => {
+      secondsInApp.current += 5;
+    }, 5000);
+    return () => clearInterval(id);
+  }, [authState]);
+
+  /**
+   * Contribution state and the two cards that depend on it:
+   *   · a confirmed contribution thanks them on the next visit,
+   *   · no contribution 48 hours after sign-up, and the ask comes back.
+   */
+  useEffect(() => {
+    if (authState !== "signed_in") return;
+    let cancelled = false;
+    fetch("/api/contributions", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => {
+        if (cancelled || d?.status !== "ok") return;
+        if (d.thanks) {
+          setThanksCode(d.thanks.scrCode ?? null);
+          setThanksId(Number(d.thanks.id) || null);
+          setThanksOpen(true);
+        }
+        if (d.contributor) return;
+
+        const createdAt = user?.createdAt ? Date.parse(user.createdAt) : NaN;
+        const twoDays = 48 * 60 * 60 * 1000;
+        if (Number.isFinite(createdAt) && Date.now() - createdAt < twoDays) return;
+
+        // After the reminder has been shown once, wait a week before showing it again.
+        let lastShown = 0;
+        try {
+          lastShown = Number(localStorage.getItem("sportykit.supportReminder.v1") ?? 0) || 0;
+        } catch {
+          /* private mode */
+        }
+        if (Date.now() - lastShown < 7 * 24 * 60 * 60 * 1000) return;
+        setSupportOpen(true);
+        try {
+          localStorage.setItem("sportykit.supportReminder.v1", String(Date.now()));
+        } catch {
+          /* nothing to remember it with */
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [authState, user?.createdAt]);
+
+  // The survey arrives once the session has some substance to it, and never on
+  // top of another card.
+  useEffect(() => {
+    if (authState !== "signed_in") return;
+    const id = setInterval(() => {
+      if (secondsInApp.current < 50) return;
+      if (surveyOpen || supportOpen || thanksOpen) return;
+      try {
+        if (sessionStorage.getItem("sportykit.surveyAsked.v1") === "1") return;
+        sessionStorage.setItem("sportykit.surveyAsked.v1", "1");
+      } catch {
+        /* private mode */
+      }
+      setSurveyOpen(true);
+    }, 10000);
+    return () => clearInterval(id);
+  }, [authState, surveyOpen, supportOpen, thanksOpen]);
 
   const {
     points: pointState,
@@ -678,7 +757,14 @@ function SportykitAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
                the motto types itself out — the wait is a second, and the user
                should be told what the product is, not what the browser is doing. */
             <div className="flex flex-col items-center justify-center min-h-[70vh] gap-5 px-6">
-              <SportykitLogo size={64} />
+              {/* The mark animates while the shell decides who you are — the wait
+                  is never a blank screen, and never a spinner. */}
+              <span className="relative grid place-items-center w-[88px] h-[88px]">
+                <span className="sf-logo-halo" aria-hidden="true" />
+                <span className="sf-logo-breathe relative">
+                  <SportykitLogo size={64} />
+                </span>
+              </span>
               <TypingMotto />
             </div>
           )}
@@ -917,6 +1003,7 @@ function SportykitAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
               user={user}
               onUpdateUser={handleUpdateUser}
               onBackToAccount={() => setActiveScreen("account")}
+              onOpenSupport={() => setSupportOpen(true)}
             />
           )}
 
@@ -1028,9 +1115,32 @@ function SportykitAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
         </main>
       </div>
 
-      {/* The support card — asked once, after the account is created. */}
+      {/* The support card — asked after sign-up, and again if nothing came of it. */}
       {authState === "signed_in" && (
         <SupportPopup open={supportOpen} onClose={() => setSupportOpen(false)} showToast={showToast} />
+      )}
+
+      {/* Confirmation of a contribution an admin has verified. */}
+      {authState === "signed_in" && (
+        <ThankYouPopup
+          open={thanksOpen}
+          scrCode={thanksCode}
+          onClose={() => {
+            setThanksOpen(false);
+            if (thanksId) {
+              void fetch("/api/contributions", {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ id: thanksId }),
+              }).catch(() => {});
+            }
+          }}
+        />
+      )}
+
+      {/* "How is it going?" — once a session at most, after a little while. */}
+      {authState === "signed_in" && (
+        <SurveyPopup open={surveyOpen} seconds={secondsInApp.current} onClose={() => setSurveyOpen(false)} />
       )}
     </div>
   );

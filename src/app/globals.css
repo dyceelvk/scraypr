@@ -339,3 +339,31 @@ body{ overflow-x:hidden; }
 [class*="text-amber-"]{ color:var(--sf-warn) !important; }
 /* the one place red is the brand: live dots, live counts, the accent button */
 .sf-live-dot{ background-color:var(--sf-accent) !important; }
+
+/* ---------------------------------------------------------------------------
+   Motion that means something: the mark breathes while the app is booting, and
+   a reaction button pops once when it is chosen. Both are short on purpose.
+   --------------------------------------------------------------------------- */
+@keyframes sfBreathe {
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  50%      { transform: scale(1.06) rotate(-2deg); opacity: 0.92; }
+}
+@keyframes sfHalo {
+  0%   { transform: scale(0.85); opacity: 0.45; }
+  70%  { transform: scale(1.5);  opacity: 0; }
+  100% { transform: scale(1.5);  opacity: 0; }
+}
+@keyframes pop {
+  0%   { transform: scale(1); }
+  55%  { transform: scale(1.14); }
+  100% { transform: scale(1); }
+}
+.sf-logo-breathe { animation: sfBreathe 2.6s ease-in-out infinite; transform-origin: center; }
+.sf-logo-halo {
+  position: absolute; inset: 0; border-radius: 9999px;
+  background: var(--sf-accent); filter: blur(18px);
+  animation: sfHalo 2.6s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sf-logo-breathe, .sf-logo-halo { animation: none; }
+}

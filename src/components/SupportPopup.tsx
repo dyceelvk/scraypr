@@ -10,7 +10,7 @@
  */
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Check, Copy, CreditCard, Landmark, Loader2, Wallet, X } from "lucide-react";
+import { Check, Copy, CreditCard, HandHeart, Landmark, Loader2, Wallet, X } from "lucide-react";
 
 type SupportField = { label: string; value: string };
 type SupportChannel = {
@@ -78,11 +78,26 @@ export function SupportPopup({
   const [data, setData] = useState<SupportPayload | null>(null);
   const [loading, setLoading] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
+  // Their own SCR code and whether we already count them as a contributor.
+  const [scrCode, setScrCode] = useState<string | null>(null);
+  const [contributor, setContributor] = useState(false);
+  const [declared, setDeclared] = useState(false);
+  const [declaring, setDeclaring] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setLoading(true);
     setShowDetails(false);
+    fetch("/api/contributions", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.status === "ok") {
+          setScrCode(d.scrCode ?? null);
+          setContributor(Boolean(d.contributor));
+          setDeclared((d.contributions ?? []).some((c: { status: string }) => c.status === "pending"));
+        }
+      })
+      .catch(() => {});
     fetch("/api/support", { cache: "no-store" })
       .then((r) => r.json())
       .then((d) => {
@@ -100,6 +115,23 @@ export function SupportPopup({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
+
+  const declare = async () => {
+    setDeclaring(true);
+    try {
+      const res = await fetch("/api/contributions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scrCode }),
+      });
+      const json = await res.json();
+      if (json.status === "ok") setDeclared(true);
+    } catch {
+      /* the card stays as it was; they can try again */
+    } finally {
+      setDeclaring(false);
+    }
+  };
 
   if (!open) return null;
 
@@ -196,6 +228,53 @@ export function SupportPopup({
             </div>
           )}
 
+          {/* How we know who sent what: the code goes in the transfer description. */}
+          <div className="mt-3 rounded-2xl border border-[var(--sf-line)] bg-[var(--sf-raise)] px-3.5 py-3">
+            <p className="text-[11.5px] leading-relaxed text-[var(--sf-quiet)]">
+              Please include this code in your transaction description — it is how we know who the contributor is.
+            </p>
+            <div className="mt-1.5 flex items-center gap-2">
+              <span className="select-all font-mono text-[15px] font-bold tracking-wider text-[var(--sf-ink)]">
+                {scrCode ?? "SCR-……"}
+              </span>
+              {scrCode && (
+                <button
+                  type="button"
+                  onClick={() => void navigator.clipboard?.writeText(scrCode).catch(() => {})}
+                  aria-label="Copy your code"
+                  className="grid h-7 w-7 place-items-center rounded-lg border border-[var(--sf-line)] text-[var(--sf-quiet)] cursor-pointer hover:text-[var(--sf-ink)]"
+                >
+                  <Copy className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => void declare()}
+              disabled={declaring || declared || !scrCode}
+              className="mt-2 flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-[var(--sf-line)] bg-[var(--sf-panel)] text-[12px] font-bold text-[var(--sf-ink)] cursor-pointer disabled:opacity-60"
+            >
+              {declaring ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : declared || contributor ? (
+                <Check className="h-3.5 w-3.5 text-emerald-400" />
+              ) : (
+                <HandHeart className="h-3.5 w-3.5 text-[var(--sf-accent)]" />
+              )}
+              {contributor
+                ? "You are a confirmed contributor"
+                : declared
+                  ? "Sent for confirmation — thank you"
+                  : "I've contributed"}
+            </button>
+            {declared && !contributor && (
+              <p className="mt-1.5 text-[10.5px] leading-snug text-[var(--sf-quiet)]">
+                We will check the transfer against that code and confirm it. When we do, you will see a thank-you the
+                next time you open Sportykit.
+              </p>
+            )}
+          </div>
+
           <p className="mt-3 text-[11.5px] font-semibold text-[var(--sf-ink)]">
             {data?.thanks ?? "Thank you for supporting the process."}
           </p>
@@ -260,3 +339,47 @@ export function SupportPopup({
 const DEFAULT_MESSAGE =
   "We are still building this — a clearer, better way to research matches and back your read.\n" +
   "We are RielOS (rielincos.com), the founder and head company behind Sportykit and more, and we fund this work ourselves. Every donation, however small, goes straight back into the data, research and engineering that keep it moving.";
+
+/**
+ * The thank-you, shown on the visit after an admin confirmed a contribution.
+ * It is a separate card from the ask: nobody is asked for money and thanked in
+ * the same breath.
+ */
+export function ThankYouPopup({
+  open,
+  scrCode,
+  onClose,
+}: {
+  open: boolean;
+  scrCode?: string | null;
+  onClose: () => void;
+}) {
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-[92] flex items-end justify-center bg-black/55 px-3 pb-3 backdrop-blur-sm sm:items-center sm:pb-0">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="thanks-title"
+        className="w-full max-w-sm overflow-hidden rounded-3xl border border-[var(--sf-line)] bg-[var(--sf-panel)] p-5 shadow-2xl"
+      >
+        <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[var(--sf-accent-wash)] text-[22px]">🎉</span>
+        <h2 id="thanks-title" className="mt-3 text-[19px] font-extrabold leading-tight text-[var(--sf-ink)]">
+          Thank you — you are in.
+        </h2>
+        <p className="mt-1.5 text-[12.5px] leading-relaxed text-[var(--sf-quiet)]">
+          We confirmed the contribution{scrCode ? ` for ${scrCode}` : ""}. Your name is on our list of contributors, and
+          it genuinely helps: it pays for the data, the research and the work that keeps Sportykit free.
+        </p>
+        <p className="mt-2 text-[11.5px] font-semibold text-[var(--sf-ink)]">— RielOS</p>
+        <button
+          type="button"
+          onClick={onClose}
+          className="scraypr-btn-gradient mt-4 grid h-11 w-full place-items-center rounded-xl text-[13px] font-bold cursor-pointer"
+        >
+          Continue
+        </button>
+      </div>
+    </div>
+  );
+}

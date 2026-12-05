@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { isInstalledApp } from "@/lib/download-app";
+import { Turnstile, TURNSTILE_SITE_KEY } from "./Turnstile";
 import {
   ArrowLeft,
   User,
@@ -156,6 +157,20 @@ export function SignUpScreen({
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  // Cloudflare Turnstile: a token proves a real browser filled this in.
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [captchaFailed, setCaptchaFailed] = useState(false);
+  // Bumped after a refusal so the widget re-challenges instead of leaving the
+  // form stuck on a token the server has already burnt.
+  const [captchaRound, setCaptchaRound] = useState(0);
+  const onCaptcha = React.useCallback((token: string | null) => setCaptcha(token), []);
+  const onCaptchaStatus = React.useCallback(
+    (status: string) => setCaptchaFailed(status === "failed"),
+    []
+  );
+  // Hold the button until the browser check finishes, so nobody spends a
+  // password on a request the server is about to refuse.
+  const captchaPending = Boolean(TURNSTILE_SITE_KEY) && !captcha && !captchaFailed;
 
   async function handleSignUp(e: React.FormEvent) {
     e.preventDefault();
@@ -188,11 +203,16 @@ export function SignUpScreen({
           fullName: fullName.trim(),
           email: email.trim(),
           password,
+          turnstileToken: captcha,
         }),
       });
       const data = await res.json();
       if (data.status === "ok" && data.user) {
         onAuthSuccess(data.user);
+      } else if (data.code === "challenge_required") {
+        setError(data.message ?? "Please complete the verification and try again.");
+        setCaptcha(null);
+        setCaptchaRound((round) => round + 1);
       } else if (data.code === "email_taken") {
         setError("That email is already registered. Switching you to sign in…");
         setTimeout(() => onNavigate("login"), 1400);
@@ -293,12 +313,19 @@ export function SignUpScreen({
             />
           </label>
 
+          <Turnstile
+            key={captchaRound}
+            siteKey={TURNSTILE_SITE_KEY}
+            onToken={onCaptcha}
+            onStatus={onCaptchaStatus}
+          />
+
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || captchaPending}
             className="w-full mt-2 py-3.5 rounded-2xl font-bold text-base text-white scraypr-btn-gradient transition-all active:scale-[0.99] disabled:opacity-60 cursor-pointer"
           >
-            {loading ? "Creating Account..." : "Sign Up"}
+            {loading ? "Creating Account..." : captchaPending ? "Checking your browser..." : "Sign Up"}
           </button>
         </form>
 
@@ -332,6 +359,46 @@ export function LoginScreen({
   const [loading, setLoading] = useState(false);
   const [forgotModalOpen, setForgotModalOpen] = useState(false);
   const [resetSent, setResetSent] = useState(false);
+  const [resetNote, setResetNote] = useState<string | null>(null);
+  const [resetBusy, setResetBusy] = useState(false);
+
+  /**
+   * Ask the server to send a Supabase recovery mail. The modal used to say
+   * "sent" whether or not anything was sent; now the wording comes from the
+   * server, so an unconfigured mailer is admitted instead of faked.
+   */
+  async function requestReset() {
+    if (!email.includes("@")) {
+      setResetNote("Enter the email address you signed up with.");
+      return;
+    }
+    setResetBusy(true);
+    setResetNote(null);
+    try {
+      const res = await fetch("/api/scraypr", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "request_reset", email: email.trim() }),
+      });
+      const data = await res.json();
+      setResetNote(data.message ?? null);
+      setResetSent(Boolean(data.delivered));
+    } catch {
+      setResetNote("Network error. Please try again.");
+    } finally {
+      setResetBusy(false);
+    }
+  }
+
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [captchaFailed, setCaptchaFailed] = useState(false);
+  const [captchaRound, setCaptchaRound] = useState(0);
+  const onCaptcha = React.useCallback((token: string | null) => setCaptcha(token), []);
+  const onCaptchaStatus = React.useCallback(
+    (status: string) => setCaptchaFailed(status === "failed"),
+    []
+  );
+  const captchaPending = Boolean(TURNSTILE_SITE_KEY) && !captcha && !captchaFailed;
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -355,11 +422,16 @@ export function LoginScreen({
           action: "login",
           email: email.trim(),
           password,
+          turnstileToken: captcha,
         }),
       });
       const data = await res.json();
       if (data.status === "ok" && data.user) {
         onAuthSuccess(data.user);
+      } else if (data.code === "challenge_required") {
+        setError(data.message ?? "Please complete the verification and try again.");
+        setCaptcha(null);
+        setCaptchaRound((round) => round + 1);
       } else if (data.code === "no_account") {
         setError("No account found with that email. Create one below.");
       } else {
@@ -426,12 +498,19 @@ export function LoginScreen({
             </button>
           </label>
 
+          <Turnstile
+            key={captchaRound}
+            siteKey={TURNSTILE_SITE_KEY}
+            onToken={onCaptcha}
+            onStatus={onCaptchaStatus}
+          />
+
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || captchaPending}
             className="w-full mt-2 py-3.5 rounded-2xl font-bold text-base text-white scraypr-btn-gradient transition-all active:scale-[0.99] disabled:opacity-60 cursor-pointer"
           >
-            {loading ? "Signing In..." : "Log In"}
+            {loading ? "Signing In..." : captchaPending ? "Checking your browser..." : "Log In"}
           </button>
         </form>
 
@@ -471,10 +550,11 @@ export function LoginScreen({
               Enter your registered Sportykit email address to receive a password recovery link.
             </p>
             {resetSent ? (
-              <div className="mt-4 p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 flex items-center gap-2.5 text-xs text-emerald-200">
+              <div className="mt-4 p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 flex items-start gap-2.5 text-xs text-emerald-200">
                 <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
                 <span>
-                  Recovery instructions sent to <strong>{email}</strong>.
+                  {resetNote ?? "Recovery link sent."} Check <strong>{email}</strong> and the spam
+                  folder.
                 </span>
               </div>
             ) : (
@@ -490,14 +570,18 @@ export function LoginScreen({
                 </label>
               </div>
             )}
+            {!resetSent && resetNote && (
+              <p className="mt-3 text-[11px] leading-relaxed text-amber-200/90">{resetNote}</p>
+            )}
             <div className="mt-5 flex items-center gap-2.5">
               {!resetSent && (
                 <button
                   type="button"
-                  onClick={() => setResetSent(true)}
-                  className="flex-1 py-2.5 rounded-xl text-xs font-bold text-white scraypr-btn-gradient cursor-pointer"
+                  onClick={requestReset}
+                  disabled={resetBusy}
+                  className="flex-1 py-2.5 rounded-xl text-xs font-bold text-white scraypr-btn-gradient cursor-pointer disabled:opacity-60"
                 >
-                  Send Recovery Link
+                  {resetBusy ? "Sending..." : "Send Recovery Link"}
                 </button>
               )}
               <button

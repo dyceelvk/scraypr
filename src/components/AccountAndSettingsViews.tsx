@@ -57,6 +57,8 @@ export interface UserProfile {
   /** Permanent public lookup code — the only way other users find you. */
   userCode?: string | null;
   avatarUrl?: string | null;
+  /** When the account was created — used to pace the support reminder. */
+  createdAt?: string | null;
 }
 
 export interface UserPredictionItem {
@@ -796,10 +798,16 @@ export function SettingsView({
   user,
   onUpdateUser,
   onBackToAccount,
+  onOpenSupport,
+  contributor = false,
 }: {
   user: UserProfile;
   onUpdateUser: (patch: Partial<UserProfile>) => Promise<void>;
   onBackToAccount: () => void;
+  /** Opens the support / contribution card. */
+  onOpenSupport?: () => void;
+  /** Confirmed contributor: the row says so instead of asking again. */
+  contributor?: boolean;
 }) {
   const [activeModal, setActiveModal] = useState<
     null | "language" | "privacy" | "terms" | "about"
@@ -913,6 +921,24 @@ export function SettingsView({
           </div>
           <ChevronRight className="w-4 h-4 text-slate-400" />
         </a>
+
+        {/* Supporting the work lives here too: it is a setting, not an advert. */}
+        <button
+          type="button"
+          onClick={() => onOpenSupport?.()}
+          className="w-full px-4 py-3.5 rounded-2xl scraypr-glass-card hover:border-[var(--sf-accent)] flex items-center justify-between cursor-pointer"
+        >
+          <div className="flex items-center gap-3.5">
+            <HeartHandshake className="w-5 h-5 text-[var(--sf-accent)]" />
+            <div className="text-left">
+              <span className="block text-sm font-semibold text-white">Support Sportykit</span>
+              <span className="block text-[10.5px] text-slate-400">
+                {contributor ? "You are a confirmed contributor — thank you" : "Contribute to the work, or check your status"}
+              </span>
+            </div>
+          </div>
+          <ChevronRight className="w-4 h-4 text-slate-400" />
+        </button>
 
         <button
           type="button"

@@ -1,0 +1,109 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { SportykitLogo } from "@/components/SportykitGraphics";
+
+/**
+ * Landing page for the Supabase recovery link.
+ *
+ * Supabase hands the session back in the URL fragment, which never reaches the
+ * server — so the token is read here in the browser and exchanged for a new
+ * password over `/api/auth/reset`.
+ */
+export default function ResetPasswordPage() {
+  const [token, setToken] = useState<string | null>(null);
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const access = params.get("access_token");
+    if (access) setToken(access);
+    else setError("This link is missing its token. Open the newest recovery email, or request another.");
+  }, []);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setMessage(null);
+    if (password.length < 6) return setError("Password must be at least 6 characters.");
+    if (password !== confirm) return setError("Those two passwords do not match.");
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ accessToken: token, password }),
+      });
+      const data = await res.json();
+      if (data.status === "ok") {
+        setDone(true);
+        setMessage(data.message);
+      } else setError(data.message ?? "Something went wrong. Try the link again.");
+    } catch {
+      setError("Network error. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <main className="min-h-screen flex items-center justify-center px-5 py-10 bg-[var(--sf-shell)]">
+      <div className="w-full max-w-sm rounded-3xl scraypr-glass-card p-6 border border-cyan-400/30">
+        <div className="flex flex-col items-center text-center">
+          <SportykitLogo size={56} />
+          <h1 className="mt-3 text-xl font-extrabold text-white">Choose a new password</h1>
+          <p className="mt-1 text-xs text-slate-300">
+            Pick something only you know. Your old password stops working immediately.
+          </p>
+        </div>
+
+        {done ? (
+          <div className="mt-5 space-y-3">
+            <p className="p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 text-xs text-emerald-200">
+              {message}
+            </p>
+            <a
+              href="/"
+              className="block text-center py-3 rounded-2xl text-sm font-bold text-white scraypr-btn-gradient"
+            >
+              Go to Sportykit
+            </a>
+          </div>
+        ) : (
+          <form onSubmit={submit} className="mt-5 space-y-3">
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="New password"
+              className="w-full px-3.5 py-3 rounded-xl scraypr-input text-sm text-white placeholder:text-slate-400 focus:outline-none"
+            />
+            <input
+              type="password"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              placeholder="Repeat new password"
+              className="w-full px-3.5 py-3 rounded-xl scraypr-input text-sm text-white placeholder:text-slate-400 focus:outline-none"
+            />
+            {error && <p className="text-xs text-rose-300">{error}</p>}
+            <button
+              type="submit"
+              disabled={loading || !token}
+              className="w-full py-3 rounded-2xl text-sm font-bold text-white scraypr-btn-gradient disabled:opacity-60 cursor-pointer"
+            >
+              {loading ? "Saving..." : "Save new password"}
+            </button>
+            <p className="text-center text-[11px] text-slate-400">
+              Trouble? Write to support@rielincos.com
+            </p>
+          </form>
+        )}
+      </div>
+    </main>
+  );
+}

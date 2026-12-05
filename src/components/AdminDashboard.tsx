@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import type { OverviewData, UserRow } from "@/lib/analytics";
 import { SupportSettingsPanel } from "./admin/SupportSettings";
+import { ContributionsPanel } from "./admin/ContributionsPanel";
 
 type Payload = {
   status: "ok";
@@ -93,7 +94,7 @@ export function AdminDashboard({ viewer }: { viewer: string }) {
   const [data, setData] = useState<Payload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<"overview" | "users" | "activity" | "support">("overview");
+  const [tab, setTab] = useState<"overview" | "users" | "activity" | "support" | "contributions">("overview");
   const [q, setQ] = useState("");
   // One clock for the whole board: relative times must not call Date.now() in render.
   const [now, setNow] = useState(() => Date.now());
@@ -175,6 +176,7 @@ export function AdminDashboard({ viewer }: { viewer: string }) {
               ["overview", "Overview"],
               ["users", `Users${data ? ` (${data.users.length})` : ""}`],
               ["activity", "Activity"],
+              ["contributions", "Contributions"],
               ["support", "Support"],
             ] as const
           ).map(([id, label]) => (
@@ -397,6 +399,8 @@ export function AdminDashboard({ viewer }: { viewer: string }) {
             )}
           </Card>
         )}
+
+        {tab === "contributions" && <ContributionsPanel />}
 
         {tab === "support" && <SupportSettingsPanel />}
 
