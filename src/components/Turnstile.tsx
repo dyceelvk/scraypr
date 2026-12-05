@@ -59,7 +59,7 @@ export type TurnstileStatus = "idle" | "ready" | "solved" | "failed";
 
 export function Turnstile({
   siteKey,
-  theme = "dark",
+  theme,
   onToken,
   onStatus,
 }: {
@@ -72,6 +72,13 @@ export function Turnstile({
   const host = useRef<HTMLDivElement>(null);
   const widgetId = useRef<string | null>(null);
   const [failed, setFailed] = useState(false);
+  // Follow the app's own theme so the widget is not a dark slab on a light card.
+  const [resolvedTheme, setResolvedTheme] = useState<"light" | "dark">("dark");
+
+  useEffect(() => {
+    const stored = typeof document !== "undefined" ? document.documentElement.dataset.theme : undefined;
+    setResolvedTheme(stored === "light" ? "light" : "dark");
+  }, [theme, siteKey]);
 
   useEffect(() => {
     if (!siteKey) return onStatus?.("idle");
@@ -83,7 +90,7 @@ export function Turnstile({
         if (cancelled || !host.current || !window.turnstile) return;
         widgetId.current = window.turnstile.render(host.current, {
           sitekey: siteKey,
-          theme,
+          theme: theme ?? resolvedTheme,
           size: "flexible",
           callback: (token) => {
             onToken(token);
@@ -117,7 +124,7 @@ export function Turnstile({
         widgetId.current = null;
       }
     };
-  }, [siteKey, theme, onToken, onStatus]);
+  }, [siteKey, theme, resolvedTheme, onToken, onStatus]);
 
   if (!siteKey) return null;
 

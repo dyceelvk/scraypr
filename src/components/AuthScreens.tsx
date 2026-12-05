@@ -325,7 +325,7 @@ export function SignUpScreen({
             disabled={loading || captchaPending}
             className="w-full mt-2 py-3.5 rounded-2xl font-bold text-base text-white scraypr-btn-gradient transition-all active:scale-[0.99] disabled:opacity-60 cursor-pointer"
           >
-            {loading ? "Creating Account..." : captchaPending ? "Checking your browser..." : "Sign Up"}
+            {loading ? "Creating Account..." : captchaPending ? "Verify you are human to continue" : "Sign Up"}
           </button>
         </form>
 
@@ -510,7 +510,7 @@ export function LoginScreen({
             disabled={loading || captchaPending}
             className="w-full mt-2 py-3.5 rounded-2xl font-bold text-base text-white scraypr-btn-gradient transition-all active:scale-[0.99] disabled:opacity-60 cursor-pointer"
           >
-            {loading ? "Signing In..." : captchaPending ? "Checking your browser..." : "Log In"}
+            {loading ? "Signing In..." : captchaPending ? "Verify you are human to continue" : "Log In"}
           </button>
         </form>
 
