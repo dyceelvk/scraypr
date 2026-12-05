@@ -2,6 +2,7 @@
 
 import { APP_NAME, APP_TAGLINE, APP_VERSION } from "@/lib/version";
 import { installCopy, installTarget } from "@/lib/download-app";
+import { RielosSignature } from "./brand/Rielos";
 import React, { useState } from "react";
 import { ProfileHero } from "./ProfileHero";
 import {
@@ -1116,7 +1117,9 @@ export function SettingsView({
                 <div className="flex items-center gap-3 text-[11.5px]">
                   <a href="/terms" className="font-bold text-[var(--sf-accent)] underline">Terms</a>
                   <a href="/terms#privacy" className="font-bold text-[var(--sf-accent)] underline">Privacy</a>
-                  <span className="text-slate-500">Built by RielOS.</span>
+                  <span className="flex items-center gap-1 text-[var(--sf-quiet)]">
+                    Built by <RielosSignature />
+                  </span>
                 </div>
               </>
             )}

@@ -14,6 +14,7 @@ import {
   Activity, Clock, Globe2, Loader2, RefreshCw, Search, ShieldCheck, Ticket, Trash2, Users,
 } from "lucide-react";
 import type { OverviewData, UserRow } from "@/lib/analytics";
+import { RielosLockup } from "./brand/Rielos";
 import { SupportSettingsPanel } from "./admin/SupportSettings";
 import { ContributionsPanel } from "./admin/ContributionsPanel";
 
@@ -154,11 +155,16 @@ export function AdminDashboard({ viewer }: { viewer: string }) {
       <header className="sticky top-0 z-10 border-b border-white/10 bg-[var(--sf-shell)]/95 px-4 py-3 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="flex items-center gap-2 text-[16px] font-extrabold text-white">
-              <ShieldCheck className="h-4 w-4 text-cyan-300" /> Sportykit admin
+            {/* This board is RielOS's, not Sportykit's, so it wears the RielOS
+                identity and names Sportykit as the product being watched. */}
+            <h1 className="flex min-w-0 items-center gap-2">
+              <RielosLockup height={22} className="shrink-0 text-white" title="RielOS" />
+              <span className="rounded-full border border-white/15 px-1.5 py-px text-[9.5px] font-bold uppercase tracking-wider text-slate-300">
+                Console
+              </span>
             </h1>
-            <p className="truncate text-[11px] text-slate-400">
-              {viewer} · {o ? `updated ${ago(o.generatedAt, now)}` : "loading…"}
+            <p className="mt-0.5 truncate text-[11px] text-slate-400">
+              Sportykit · {viewer} · {o ? `updated ${ago(o.generatedAt, now)}` : "loading…"}
             </p>
           </div>
           <button

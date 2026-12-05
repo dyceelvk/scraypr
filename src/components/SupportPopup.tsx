@@ -11,6 +11,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { Check, Copy, CreditCard, HandHeart, Landmark, Loader2, Sparkles, Wallet, X } from "lucide-react";
+import { RielosSignature } from "./brand/Rielos";
 
 type SupportField = { label: string; value: string };
 type SupportChannel = {
@@ -413,7 +414,9 @@ export function ThankYouPopup({
           We confirmed the contribution{scrCode ? ` for ${scrCode}` : ""}. Your name is on our list of contributors, and
           it genuinely helps: it pays for the data, the research and the work that keeps Sportykit free.
         </p>
-        <p className="mt-2 text-[11.5px] font-semibold text-[var(--sf-ink)]">— RielOS</p>
+        <p className="mt-2 flex items-center gap-1.5 text-[11.5px] font-semibold text-[var(--sf-ink)]">
+          — <RielosSignature />
+        </p>
         <button
           type="button"
           onClick={onClose}
