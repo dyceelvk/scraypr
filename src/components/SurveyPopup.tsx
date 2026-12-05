@@ -11,14 +11,20 @@
  */
 
 import React, { useState } from "react";
-import { Check, Loader2, Send, X } from "lucide-react";
+import { Check, Frown, Laugh, Loader2, Meh, Send, Smile, X } from "lucide-react";
 
-const REACTIONS: { id: string; face: string; label: string }[] = [
-  { id: "love", face: "😍", label: "Love it" },
-  { id: "good", face: "🙂", label: "Good" },
-  { id: "meh", face: "😐", label: "Okay" },
-  { id: "bad", face: "🙁", label: "Not good" },
-  { id: "angry", face: "😤", label: "Frustrating" },
+/**
+ * Drawn faces, not emoji: an Android build or a headless renderer without an
+ * emoji font turns "😍" into an empty box, and a box cannot be read as a
+ * feeling. Each face is a component so the pop animation has something solid
+ * to move.
+ */
+const REACTIONS: { id: string; Face: typeof Smile; label: string }[] = [
+  { id: "love", Face: Laugh, label: "Love it" },
+  { id: "good", Face: Smile, label: "Good" },
+  { id: "meh", Face: Meh, label: "Okay" },
+  { id: "bad", Face: Frown, label: "Not good" },
+  { id: "angry", Face: Frown, label: "Frustrating" },
 ];
 
 export function SurveyPopup({
@@ -92,7 +98,7 @@ export function SurveyPopup({
             and tell us anything else in the box.
           </p>
 
-          <div className="mt-3.5 flex items-center justify-between gap-1.5">
+          <div className="mt-3.5 grid grid-cols-5 gap-1">
             {REACTIONS.map((r) => {
               const active = reaction === r.id;
               return (
@@ -106,14 +112,19 @@ export function SurveyPopup({
                   }}
                   aria-pressed={active}
                   aria-label={r.label}
-                  className={`flex flex-1 flex-col items-center gap-1 rounded-2xl border py-2 transition-transform duration-150 cursor-pointer ${
+                  className={`flex min-w-0 flex-col items-center gap-1 rounded-2xl border px-0.5 py-2 transition-transform duration-150 cursor-pointer ${
                     active
                       ? "border-[var(--sf-accent)] bg-[var(--sf-accent-wash)] scale-[1.06]"
                       : "border-[var(--sf-line)] bg-[var(--sf-raise)]"
                   } ${bump === r.id ? "animate-[pop_320ms_ease-out]" : ""}`}
                 >
-                  <span className="text-[22px] leading-none">{r.face}</span>
-                  <span className="text-[9px] font-semibold text-[var(--sf-quiet)]">{r.label}</span>
+                  <r.Face
+                    className={`h-[22px] w-[22px] ${active ? "text-[var(--sf-accent)]" : "text-[var(--sf-quiet)]"}`}
+                    aria-hidden
+                  />
+                  <span className="w-full text-center text-[8.5px] font-semibold leading-tight text-[var(--sf-quiet)]">
+                    {r.label}
+                  </span>
                 </button>
               );
             })}

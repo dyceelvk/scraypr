@@ -10,7 +10,7 @@
  */
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Check, Copy, CreditCard, HandHeart, Landmark, Loader2, Wallet, X } from "lucide-react";
+import { Check, Copy, CreditCard, HandHeart, Landmark, Loader2, Sparkles, Wallet, X } from "lucide-react";
 
 type SupportField = { label: string; value: string };
 type SupportChannel = {
@@ -363,7 +363,10 @@ export function ThankYouPopup({
         aria-labelledby="thanks-title"
         className="w-full max-w-sm overflow-hidden rounded-3xl border border-[var(--sf-line)] bg-[var(--sf-panel)] p-5 shadow-2xl"
       >
-        <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[var(--sf-accent-wash)] text-[22px]">🎉</span>
+        {/* An SVG mark, not an emoji: a device without an emoji font would draw a box. */}
+        <span className="grid h-11 w-11 place-items-center rounded-2xl bg-[var(--sf-accent-wash)]">
+          <Sparkles className="h-5 w-5 text-[var(--sf-accent)]" aria-hidden />
+        </span>
         <h2 id="thanks-title" className="mt-3 text-[19px] font-extrabold leading-tight text-[var(--sf-ink)]">
           Thank you — you are in.
         </h2>
