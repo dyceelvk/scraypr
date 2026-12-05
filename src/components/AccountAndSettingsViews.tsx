@@ -18,6 +18,7 @@ import {
   Settings,
   HelpCircle,
   LogOut,
+  Lock,
   Bookmark,
   Sliders,
   Volume2,
@@ -834,8 +835,51 @@ export function SettingsView({
   contributor?: boolean;
 }) {
   const [activeModal, setActiveModal] = useState<
-    null | "language" | "privacy" | "terms" | "about"
+    null | "language" | "privacy" | "terms" | "about" | "password"
   >(null);
+
+  /* Changing the password from inside the app. Until now the only way was the
+     emailed recovery link, which is no help to someone who was handed a
+     temporary password and told to pick their own. */
+  const [pwCurrent, setPwCurrent] = useState("");
+  const [pwNext, setPwNext] = useState("");
+  const [pwConfirm, setPwConfirm] = useState("");
+  const [pwBusy, setPwBusy] = useState(false);
+  const [pwNote, setPwNote] = useState<{ ok: boolean; text: string } | null>(null);
+
+  async function changePassword() {
+    setPwNote(null);
+    if (pwNext.length < 8) {
+      setPwNote({ ok: false, text: "Your new password needs at least 8 characters." });
+      return;
+    }
+    if (pwNext !== pwConfirm) {
+      setPwNote({ ok: false, text: "The two new passwords do not match." });
+      return;
+    }
+    setPwBusy(true);
+    try {
+      const res = await fetch("/api/scraypr", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "change_password", currentPassword: pwCurrent, newPassword: pwNext }),
+      });
+      const data = await res.json();
+      if (res.ok && data.status === "ok") {
+        setPwNote({ ok: true, text: data.message ?? "Password changed." });
+        setPwCurrent("");
+        setPwNext("");
+        setPwConfirm("");
+      } else {
+        setPwNote({ ok: false, text: data.message ?? "Could not change that password." });
+      }
+    } catch {
+      setPwNote({ ok: false, text: "Network error. Please try again." });
+    } finally {
+      setPwBusy(false);
+    }
+  }
+
 
   const languages = ["English", "Español", "Français", "Deutsch"];
 
@@ -966,6 +1010,26 @@ export function SettingsView({
 
         <button
           type="button"
+          onClick={() => {
+            setPwNote(null);
+            setActiveModal("password");
+          }}
+          className="w-full px-4 py-3.5 rounded-2xl scraypr-glass-card hover:border-[var(--sf-accent-line)] flex items-center justify-between cursor-pointer"
+        >
+          <div className="flex items-center gap-3.5">
+            <Lock className="w-5 h-5 text-[var(--sf-accent)]" />
+            <div className="text-left">
+              <span className="block text-sm font-semibold text-[var(--sf-ink)]">Change password</span>
+              <span className="block text-[10.5px] text-[var(--sf-quiet)]">
+                Pick something only you know
+              </span>
+            </div>
+          </div>
+          <ChevronRight className="w-4 h-4 text-[var(--sf-quiet)]" />
+        </button>
+
+        <button
+          type="button"
           onClick={() => setActiveModal("privacy")}
           className="w-full px-4 py-3.5 rounded-2xl scraypr-glass-card hover:border-cyan-400/40 flex items-center justify-between cursor-pointer"
         >
@@ -1039,6 +1103,51 @@ export function SettingsView({
                   ))}
                 </div>
               </>
+            )}
+
+            {activeModal === "password" && (
+              <div className="space-y-3">
+                <h3 className="text-lg font-bold text-[var(--sf-ink)]">Change password</h3>
+                <div className="space-y-2">
+                  {[
+                    { label: "Current password", value: pwCurrent, set: setPwCurrent, auto: "current-password" },
+                    { label: "New password", value: pwNext, set: setPwNext, auto: "new-password" },
+                    { label: "New password again", value: pwConfirm, set: setPwConfirm, auto: "new-password" },
+                  ].map((field) => (
+                    <label key={field.label} className="block">
+                      <span className="mb-1 block text-[11px] font-semibold text-[var(--sf-quiet)]">
+                        {field.label}
+                      </span>
+                      <input
+                        type="password"
+                        autoComplete={field.auto}
+                        value={field.value}
+                        onChange={(e) => field.set(e.target.value)}
+                        className="w-full rounded-xl border border-[var(--sf-line)] bg-[var(--sf-panel)] px-3 py-2.5 text-[13px] text-[var(--sf-ink)] focus:outline-none focus:border-[var(--sf-accent-line)]"
+                      />
+                    </label>
+                  ))}
+                </div>
+                {pwNote && (
+                  <p
+                    className={`rounded-xl px-3 py-2 text-[11.5px] ${
+                      pwNote.ok
+                        ? "bg-emerald-500/10 text-emerald-300"
+                        : "bg-red-500/10 text-red-300"
+                    }`}
+                  >
+                    {pwNote.text}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void changePassword()}
+                  disabled={pwBusy || !pwCurrent || !pwNext}
+                  className="scraypr-btn-gradient grid h-10 w-full place-items-center rounded-xl text-[12.5px] font-bold disabled:opacity-60 cursor-pointer"
+                >
+                  {pwBusy ? "Saving…" : "Change password"}
+                </button>
+              </div>
             )}
 
             {activeModal === "privacy" && (

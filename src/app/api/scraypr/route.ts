@@ -6,6 +6,8 @@ import {
   authConfigured,
   createAuthUser,
   createRecoveryLink,
+  findAuthUserByEmail,
+  setAuthPassword,
   verifyAuthPassword,
 } from "@/lib/supabase-auth";
 import { recoveryMail, sendMail, welcomeMail } from "@/lib/mail";
@@ -647,6 +649,54 @@ export async function POST(req: NextRequest) {
         }),
         account.id
       );
+    }
+
+    if (action === "change_password") {
+      /* Changing a password needs the session AND the current password. Without
+         the second half, anyone holding a borrowed phone could take the account
+         over. Auth is the source of truth; the local hash is kept in step so the
+         fallback path keeps working. */
+      const session = await getSession();
+      if (!session) {
+        return NextResponse.json({ status: "error", message: "Sign in first." }, { status: 401 });
+      }
+      const current = String(body.currentPassword ?? "");
+      const next = String(body.newPassword ?? "");
+      if (next.length < 8) {
+        return NextResponse.json(
+          { status: "error", message: "Your new password needs at least 8 characters." },
+          { status: 400 }
+        );
+      }
+      const [account] = await db.select().from(users).where(eq(users.id, session.userId)).limit(1);
+      if (!account) {
+        return NextResponse.json({ status: "error", message: "Account not found." }, { status: 404 });
+      }
+
+      let currentOk = verifyPassword(current, account.passwordHash);
+      let authUserId: string | null = null;
+      if (authConfigured()) {
+        const verdict = await verifyAuthPassword(account.email, current);
+        if (verdict.ok) {
+          currentOk = true;
+          authUserId = verdict.userId;
+        }
+      }
+      if (!currentOk) {
+        return NextResponse.json(
+          { status: "error", message: "That current password is not right." },
+          { status: 401 }
+        );
+      }
+
+      if (authConfigured()) {
+        const uid = authUserId ?? (await findAuthUserByEmail(account.email));
+        if (uid) await setAuthPassword(uid, next);
+      }
+      await db.execute(
+        sql`UPDATE scraypr_users SET password_hash = ${hashPassword(next)} WHERE id = ${account.id}`
+      );
+      return NextResponse.json({ status: "ok", message: "Password changed. Use the new one next time." });
     }
 
     if (action === "request_reset") {
