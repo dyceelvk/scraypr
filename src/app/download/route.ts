@@ -36,8 +36,9 @@ export async function GET(req: Request) {
      of a file their phone has no idea what to do with. The app's own shell is
      Android-only, so it keeps receiving what it asked for. */
   const ua = req.headers.get("user-agent") ?? "";
+  const wantsAndroid = new URL(req.url).searchParams.get("device") === "android";
   const isIOS = /iPhone|iPad|iPod/.test(ua) && !/ SportykitApp\//.test(ua);
-  if (isIOS) return NextResponse.redirect(new URL("/?install=home-screen", req.url), 302);
+  if (isIOS && !wantsAndroid) return NextResponse.redirect(new URL("/?install=home-screen", req.url), 302);
 
   const version = (process.env.APK_VERSION ?? "").trim();
   const bucket = process.env.R2_BUCKET?.trim() || "sportykit";

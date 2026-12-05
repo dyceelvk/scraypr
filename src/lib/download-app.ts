@@ -112,19 +112,26 @@ export const IOS_STEPS = [
   'Choose "Add to Home Screen", then tap "Add".',
 ] as const;
 
-/** Label and badge for the Profile row and the banner, per device. */
+/**
+ * Label and badge for the Profile row and the banner.
+ *
+ * The wording is deliberately neutral ("Get the app") because the app now asks
+ * which phone it is before doing anything: Android gets the APK, iPhone gets the
+ * home-screen steps. The badge still says which device we think this is, so the
+ * row is informative without presuming the answer.
+ */
 export function installCopy(): { label: string; badge: string | null; cta: string; headline: string } {
   switch (installTarget()) {
     case "ios":
       return {
-        label: "Add to Home Screen",
+        label: "Get the app",
         badge: "iPhone",
-        cta: "Add",
+        cta: "Get app",
         headline: "Sportykit on your Home Screen",
       };
     case "android":
       return {
-        label: "Install the app",
+        label: "Get the app",
         badge: "Android",
         cta: "Get app",
         headline: "Sportykit on your phone",
@@ -133,12 +140,21 @@ export function installCopy(): { label: string; badge: string | null; cta: strin
       return { label: "App installed", badge: "Installed", cta: "Installed", headline: "Sportykit is installed" };
     default:
       return {
-        label: "Install the app",
+        label: "Get the app",
         badge: "Install",
-        cta: "Install",
+        cta: "Get app",
         headline: "Sportykit on your desktop",
       };
   }
+}
+
+/** What each answer to "which phone?" does. */
+export type PhoneChoice = "android" | "iphone" | "computer";
+
+/** Where the Android APK lives. `device=android` tells /download to serve the file
+ *  even when the browser is an iPhone — the person chose Android on purpose. */
+export function apkUrl(): string {
+  return "/download?device=android";
 }
 
 /** Trigger the real install flow for the current platform. */

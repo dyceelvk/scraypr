@@ -24,11 +24,15 @@ export async function GET() {
   const session = await getSession();
   if (!session) return NextResponse.json({ status: "error", message: "Not signed in." }, { status: 401 });
   try {
-    const [scrCode, mine, contributor, thanks] = await Promise.all([
-      ensureUserCode(session.userId),
-      contributionsFor(session.userId),
-      isContributor(session.userId),
-      unthankedContribution(session.userId),
+    /* The code is the one field this endpoint exists for, so it is resolved on
+       its own: a hiccup in the contribution lookups used to take the whole
+       response down and leave the popup showing a placeholder instead of the
+       person's code. */
+    const scrCode = await ensureUserCode(session.userId);
+    const [mine, contributor, thanks] = await Promise.all([
+      contributionsFor(session.userId).catch(() => []),
+      isContributor(session.userId).catch(() => false),
+      unthankedContribution(session.userId).catch(() => null),
     ]);
     return NextResponse.json(
       {

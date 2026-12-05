@@ -20,6 +20,7 @@ import { SportykitLogo } from "./SportykitGraphics";
 import { TypingMotto } from "./TypingMotto";
 import { InstallBanner } from "./InstallBanner";
 import { AddToHomeSheet } from "./AddToHomeSheet";
+import { InstallSheet } from "./InstallSheet";
 import { installTarget } from "@/lib/download-app";
 import { INITIAL_CHAT_CONVERSATIONS, INITIAL_CHAT_MESSAGES } from "@/lib/chat-seed";
 import { FixturesProvider, useFixtures } from "@/lib/use-fixtures";
@@ -32,6 +33,15 @@ import { PICK_STAKE_POINTS } from "@/lib/predictions";
 
 /** Screens that render their own scrolling region — the shell must not scroll them. */
 const SCREENS_THAT_SCROLL_THEMSELVES = new Set(["chat", "messages", "explore", "admin"]);
+
+/* How long someone uses the app before we ask for anything.
+ *   · the "how is Sportykit treating you?" question — one minute in,
+ *   · the support / contribution ask — two minutes in, unless they already gave.
+ * Both count real seconds in the session, not wall-clock since sign-up: a page
+ * left open in a background tab should not trigger either. */
+const SURVEY_AFTER_SECONDS = 60;
+const SUPPORT_ASK_AFTER_SECONDS = 120;
+const REMINDER_KEY = "sportykit.supportReminder.v1";
 import { track, useTracking } from "@/lib/use-tracking";
 import {
   ScreenId,
@@ -170,6 +180,8 @@ function SportykitAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
   );
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [showIosInstall, setShowIosInstall] = useState(false);
+  /** "Which phone is it for?" — the door every install button goes through. */
+  const [showInstallAsk, setShowInstallAsk] = useState(false);
   // Which face of the Chat tab is showing: the Sportykit AI agent (default) or the
   // existing community chat rooms. Both live under the same bottom-nav tab — no
   // screen was removed.
@@ -199,11 +211,18 @@ function SportykitAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
     window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
   }, []);
 
-  async function handleDownloadApp() {
+  /**
+   * Every "get the app" affordance lands here first: we ask which phone it is
+   * for, because guessing handed iPhones an APK and Androids a Safari lesson.
+   */
+  function handleDownloadApp() {
+    setShowInstallAsk(true);
+  }
+
+  /** The chooser's "a computer" answer: the browser's own install prompt. */
+  async function handleComputerInstall() {
     const outcome = await downloadApp();
     showToast(outcome.message);
-    if (outcome.kind === "ios") setShowIosInstall(true);
-    // Android gets the real APK, served by the /download redirect.
     if (outcome.kind === "apk" && outcome.url) window.location.assign(outcome.url);
   }
 
@@ -233,10 +252,18 @@ function SportykitAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
   }, [authState]);
 
   /**
-   * Contribution state and the two cards that depend on it:
+   * Contribution state, and the two cards that depend on it:
    *   · a confirmed contribution thanks them on the next visit,
-   *   · no contribution 48 hours after sign-up, and the ask comes back.
+   *   · no contribution after two minutes of real use, and the ask appears.
+   *
+   * Two minutes, not two days: a person who is still in the app on their first
+   * session is exactly who can decide to support it. Asking later meant asking
+   * someone who had already stopped opening it.
    */
+  const [isContributor, setIsContributor] = useState(false);
+  /** We only ask once we know they are *not* already a contributor. */
+  const [contributionKnown, setContributionKnown] = useState(false);
+
   useEffect(() => {
     if (authState !== "signed_in") return;
     let cancelled = false;
@@ -244,44 +271,51 @@ function SportykitAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
       .then((r) => r.json())
       .then((d) => {
         if (cancelled || d?.status !== "ok") return;
+        setContributionKnown(true);
         if (d.thanks) {
           setThanksCode(d.thanks.scrCode ?? null);
           setThanksId(Number(d.thanks.id) || null);
           setThanksOpen(true);
         }
-        if (d.contributor) return;
-
-        const createdAt = user?.createdAt ? Date.parse(user.createdAt) : NaN;
-        const twoDays = 48 * 60 * 60 * 1000;
-        if (Number.isFinite(createdAt) && Date.now() - createdAt < twoDays) return;
-
-        // After the reminder has been shown once, wait a week before showing it again.
-        let lastShown = 0;
-        try {
-          lastShown = Number(localStorage.getItem("sportykit.supportReminder.v1") ?? 0) || 0;
-        } catch {
-          /* private mode */
-        }
-        if (Date.now() - lastShown < 7 * 24 * 60 * 60 * 1000) return;
-        setSupportOpen(true);
-        try {
-          localStorage.setItem("sportykit.supportReminder.v1", String(Date.now()));
-        } catch {
-          /* nothing to remember it with */
-        }
+        setIsContributor(Boolean(d.contributor));
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [authState, user?.createdAt]);
+  }, [authState]);
+
+  useEffect(() => {
+    if (authState !== "signed_in") return;
+    const id = setInterval(() => {
+      if (!contributionKnown || isContributor) return;
+      if (secondsInApp.current < SUPPORT_ASK_AFTER_SECONDS) return;
+      // Never stack two cards on top of each other.
+      if (surveyOpen || supportOpen || thanksOpen) return;
+      // Once shown, it stays quiet for a week before asking again.
+      let lastShown = 0;
+      try {
+        lastShown = Number(localStorage.getItem(REMINDER_KEY) ?? 0) || 0;
+      } catch {
+        /* private mode */
+      }
+      if (Date.now() - lastShown < 7 * 24 * 60 * 60 * 1000) return;
+      try {
+        localStorage.setItem(REMINDER_KEY, String(Date.now()));
+      } catch {
+        /* nothing to remember it with */
+      }
+      setSupportOpen(true);
+    }, 5000);
+    return () => clearInterval(id);
+  }, [authState, contributionKnown, isContributor, surveyOpen, supportOpen, thanksOpen]);
 
   // The survey arrives once the session has some substance to it, and never on
   // top of another card.
   useEffect(() => {
     if (authState !== "signed_in") return;
     const id = setInterval(() => {
-      if (secondsInApp.current < 50) return;
+      if (secondsInApp.current < SURVEY_AFTER_SECONDS) return;
       if (surveyOpen || supportOpen || thanksOpen) return;
       try {
         if (sessionStorage.getItem("sportykit.surveyAsked.v1") === "1") return;
@@ -709,6 +743,11 @@ function SportykitAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
           {/* iOS "Add to Home Screen" guidance — iOS has no install prompt, so we
               show the gesture instead of pretending to download an app file. */}
           <AddToHomeSheet open={showIosInstall} onClose={() => setShowIosInstall(false)} />
+          <InstallSheet
+            open={showInstallAsk}
+            onClose={() => setShowInstallAsk(false)}
+            onComputer={() => void handleComputerInstall()}
+          />
 
           {/* Points earned — the reward lands on whichever screen paid it. */}
           {pointToasts.length > 0 && (
@@ -780,8 +819,11 @@ function SportykitAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
               onAuthSuccess={(u) => {
                 showToast(`Welcome to Sportykit, ${u.username}!`);
                 void enterApp(u);
-                // First run only: the one place we ask for support.
-                setSupportOpen(true);
+                /* No card on the signing-up screen itself. It used to open here,
+                   which meant a brand-new account was asked to donate before it
+                   had seen a single fixture — and before its own SCR code had
+                   been fetched, so the sheet showed a placeholder code. The ask
+                   now waits for two minutes of real use (see the clock above). */
               }}
             />
           )}
@@ -1116,7 +1158,12 @@ function SportykitAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
 
       {/* The support card — asked after sign-up, and again if nothing came of it. */}
       {authState === "signed_in" && (
-        <SupportPopup open={supportOpen} onClose={() => setSupportOpen(false)} showToast={showToast} />
+        <SupportPopup
+          open={supportOpen}
+          onClose={() => setSupportOpen(false)}
+          showToast={showToast}
+          userCode={userProfileCode}
+        />
       )}
 
       {/* Confirmation of a contribution an admin has verified. */}

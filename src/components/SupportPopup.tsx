@@ -70,34 +70,56 @@ function CopyRow({ label, value }: SupportField) {
 export function SupportPopup({
   open,
   onClose,
+  userCode,
 }: {
   open: boolean;
   onClose: () => void;
   showToast?: (message: string) => void;
+  /**
+   * The signed-in person's own code, already in memory. The sheet used to wait
+   * on a fetch before it could name the code, so on a slow first load — right
+   * after sign-up, when everything is cold — it sat there showing the literal
+   * placeholder "SCR-……" as though that were their code. It is passed in now and
+   * only fetched for as a fallback.
+   */
+  userCode?: string | null;
 }) {
   const [data, setData] = useState<SupportPayload | null>(null);
   const [loading, setLoading] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   // Their own SCR code and whether we already count them as a contributor.
-  const [scrCode, setScrCode] = useState<string | null>(null);
+  const [scrCode, setScrCode] = useState<string | null>(userCode ?? null);
+  const [codeFailed, setCodeFailed] = useState(false);
   const [contributor, setContributor] = useState(false);
   const [declared, setDeclared] = useState(false);
   const [declaring, setDeclaring] = useState(false);
 
   useEffect(() => {
-    if (!open) return;
-    setLoading(true);
-    setShowDetails(false);
+    setScrCode((current) => current ?? userCode ?? null);
+  }, [userCode]);
+
+  /** Pull the person's own contribution state. Kept separate so it can be retried. */
+  const loadCode = React.useCallback(() => {
+    setCodeFailed(false);
     fetch("/api/contributions", { cache: "no-store" })
       .then((r) => r.json())
       .then((d) => {
         if (d?.status === "ok") {
-          setScrCode(d.scrCode ?? null);
+          setScrCode((current) => d.scrCode ?? current ?? null);
           setContributor(Boolean(d.contributor));
           setDeclared((d.contributions ?? []).some((c: { status: string }) => c.status === "pending"));
+        } else {
+          setCodeFailed(true);
         }
       })
-      .catch(() => {});
+      .catch(() => setCodeFailed(true));
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    setLoading(true);
+    setShowDetails(false);
+    loadCode();
     fetch("/api/support", { cache: "no-store" })
       .then((r) => r.json())
       .then((d) => {
@@ -105,7 +127,7 @@ export function SupportPopup({
       })
       .catch(() => {})
       .finally(() => setLoading(false));
-  }, [open]);
+  }, [open, loadCode]);
 
   useEffect(() => {
     if (!open) return;
@@ -234,9 +256,26 @@ export function SupportPopup({
               Please include this code in your transaction description — it is how we know who the contributor is.
             </p>
             <div className="mt-1.5 flex items-center gap-2">
-              <span className="select-all font-mono text-[15px] font-bold tracking-wider text-[var(--sf-ink)]">
-                {scrCode ?? "SCR-……"}
-              </span>
+              {scrCode ? (
+                <span className="select-all font-mono text-[15px] font-bold tracking-wider text-[var(--sf-ink)]">
+                  {scrCode}
+                </span>
+              ) : (
+                <span className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--sf-quiet)]">
+                  {codeFailed ? "Could not load your code" : "Getting your code"}
+                  {codeFailed ? (
+                    <button
+                      type="button"
+                      onClick={loadCode}
+                      className="ml-1 rounded-lg border border-[var(--sf-line)] px-1.5 py-0.5 text-[10.5px] font-bold text-[var(--sf-ink)] cursor-pointer"
+                    >
+                      Retry
+                    </button>
+                  ) : (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  )}
+                </span>
+              )}
               {scrCode && (
                 <button
                   type="button"

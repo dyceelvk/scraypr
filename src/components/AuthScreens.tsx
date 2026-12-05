@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { installCopy, installTarget, isInstalledApp } from "@/lib/download-app";
+import { installTarget, isInstalledApp } from "@/lib/download-app";
 import { Turnstile, TURNSTILE_SITE_KEY } from "./Turnstile";
 import {
   ArrowLeft,
@@ -63,15 +63,14 @@ export function SplashScreen({
   const [iosOffer, setIosOffer] = React.useState(false);
   React.useEffect(() => {
     setInstalled(isInstalledApp());
-    const copy = installCopy();
     const target = installTarget();
     setIosOffer(target === "ios");
     setOffer(
       target === "ios"
-        ? { title: copy.label, hint: "iPhone · Share → Add to Home Screen", cta: copy.cta }
+        ? { title: "Get the app", hint: "iPhone · Add to Home Screen", cta: "Get app" }
         : target === "android"
-          ? { title: "Get the Android app", hint: "APK · latest build · opens full-screen", cta: copy.cta }
-          : { title: "Install the app", hint: "Opens full-screen from your browser", cta: copy.cta }
+          ? { title: "Get the app", hint: "Android · APK, latest build", cta: "Get app" }
+          : { title: "Get the app", hint: "Android APK · iPhone home screen", cta: "Get app" }
     );
   }, []);
   return (
