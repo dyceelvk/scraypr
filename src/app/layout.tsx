@@ -17,9 +17,14 @@ export const metadata: Metadata = {
   applicationName: "Sportykit",
   appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "Sportykit" },
   icons: {
-    icon: "/sportykit-logo.svg",
-    shortcut: "/sportykit-logo.svg",
-    apple: "/sportykit-logo.svg",
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/sportykit-logo.svg", type: "image/svg+xml" },
+    ],
+    shortcut: "/icons/icon-192.png",
+    /* iOS takes the home-screen icon from this tag and ignores SVG, so it has to
+       be the 180px PNG or the phone invents its own square. */
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
 };
 

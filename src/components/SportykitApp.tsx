@@ -19,6 +19,8 @@ import { BottomNav, Sidebar, TopBar } from "./ob/AppShell";
 import { SportykitLogo } from "./SportykitGraphics";
 import { TypingMotto } from "./TypingMotto";
 import { InstallBanner } from "./InstallBanner";
+import { AddToHomeSheet } from "./AddToHomeSheet";
+import { installTarget } from "@/lib/download-app";
 import { INITIAL_CHAT_CONVERSATIONS, INITIAL_CHAT_MESSAGES } from "@/lib/chat-seed";
 import { FixturesProvider, useFixtures } from "@/lib/use-fixtures";
 import type { Fixture } from "@/lib/football/types";
@@ -181,6 +183,21 @@ function SportykitAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
   // you are already on takes you back to that tab's root instead of leaving you
   // stranded in a sub-view (wallet, settings, a code detail…).
   const [navNonce, setNavNonce] = useState(0);
+
+  /**
+   * `/download` sends iPhones here (`?install=home-screen`) because there is no
+   * APK to give them. Open the steps straight away instead of making them hunt
+   * for the row in Profile.
+   */
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("install") !== "home-screen") return;
+    setShowIosInstall(true);
+    params.delete("install");
+    const query = params.toString();
+    window.history.replaceState(null, "", `${window.location.pathname}${query ? `?${query}` : ""}`);
+  }, []);
 
   async function handleDownloadApp() {
     const outcome = await downloadApp();
@@ -690,26 +707,8 @@ function SportykitAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
         {/* CENTER COLUMN: Primary Mobile-First Sportykit Application Frame */}
         <section className="lg:col-span-5 w-full max-w-[440px] lg:max-w-none mx-auto lg:rounded-2xl lg:border lg:border-white/6 lg:shadow-none lg:h-auto lg:max-h-none relative h-full min-h-0 max-h-[100dvh] sm:max-h-[790px] sm:h-[790px] sm:rounded-[38px] bg-[var(--sf-shell)] sm:border-[3px] sm:border-[var(--sf-raise)] sm:shadow-[0_24px_80px_rgba(14,165,233,0.22)] overflow-hidden flex flex-col">
           {/* iOS "Add to Home Screen" guidance — iOS has no install prompt, so we
-              show the documented gesture instead of pretending to download. */}
-          {showIosInstall && (
-            <div className="absolute inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end justify-center p-3">
-              <div className="w-full max-w-sm rounded-3xl bg-[var(--sf-panel)] border border-cyan-400/30 p-4 space-y-2">
-                <h3 className="text-sm font-extrabold text-white">Install Sportykit on iPhone</h3>
-                <ol className="text-[11px] text-slate-300 space-y-1 list-decimal list-inside">
-                  <li>Tap the Share button in Safari (the square with an arrow).</li>
-                  <li>Scroll down and tap &quot;Add to Home Screen&quot;.</li>
-                  <li>Tap &quot;Add&quot; — Sportykit opens full-screen from your home screen.</li>
-                </ol>
-                <button
-                  type="button"
-                  onClick={() => setShowIosInstall(false)}
-                  className="w-full py-2 rounded-xl bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 text-[11px] font-bold cursor-pointer"
-                >
-                  Got it
-                </button>
-              </div>
-            </div>
-          )}
+              show the gesture instead of pretending to download an app file. */}
+          <AddToHomeSheet open={showIosInstall} onClose={() => setShowIosInstall(false)} />
 
           {/* Points earned — the reward lands on whichever screen paid it. */}
           {pointToasts.length > 0 && (
@@ -735,7 +734,7 @@ function SportykitAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
             </div>
           )}
 
-          {authState === "signed_in" && <InstallBanner />}
+          {authState === "signed_in" && <InstallBanner onInstall={() => void handleDownloadApp()} />}
 
           {/* ONE scroll region. The header/nav are flex siblings outside it, so the
               footer can never drift below the fold or be clipped by overflow. */}

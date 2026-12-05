@@ -31,6 +31,14 @@ function r2(): S3Client | null {
 }
 
 export async function GET(req: Request) {
+  /* An iPhone cannot install an APK. Old links, cached banners and shared URLs
+     still point here, so those visitors get the Add to Home Screen steps instead
+     of a file their phone has no idea what to do with. The app's own shell is
+     Android-only, so it keeps receiving what it asked for. */
+  const ua = req.headers.get("user-agent") ?? "";
+  const isIOS = /iPhone|iPad|iPod/.test(ua) && !/ SportykitApp\//.test(ua);
+  if (isIOS) return NextResponse.redirect(new URL("/?install=home-screen", req.url), 302);
+
   const version = (process.env.APK_VERSION ?? "").trim();
   const bucket = process.env.R2_BUCKET?.trim() || "sportykit";
   /* The release object moved with the rename. A build is uploaded to

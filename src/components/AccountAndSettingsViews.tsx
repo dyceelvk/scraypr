@@ -1,6 +1,7 @@
 "use client";
 
 import { APP_NAME, APP_TAGLINE, APP_VERSION } from "@/lib/version";
+import { installCopy, installTarget } from "@/lib/download-app";
 import React, { useState } from "react";
 import { ProfileHero } from "./ProfileHero";
 import {
@@ -151,6 +152,24 @@ export function AccountView({
   };
 
   const [subView, setSubView] = useState<AccountSubView>("main");
+  /**
+   * What the install row says depends on the device in hand: "Add to Home
+   * Screen" on an iPhone (there is no app file to download), "Install the app"
+   * on Android and desktop. Resolved after mount so the server and the first
+   * client paint agree, and hidden once the app is already installed.
+   */
+  const [install, setInstall] = useState<{
+    show: boolean;
+    label: string;
+    badge: string | null;
+    cta: string;
+    headline: string;
+  }>({ show: false, label: "Install the app", badge: "Install", cta: "Install", headline: "" });
+
+  React.useEffect(() => {
+    const copy = installCopy();
+    setInstall({ show: installTarget() !== "installed", ...copy });
+  }, []);
   const [oddsFormat, setOddsFormat] = useState<
     "Decimal (1.62)" | "Fractional (5/8)" | "American (-160)"
   >("Decimal (1.62)");
@@ -704,13 +723,17 @@ export function AccountView({
             icon: Sliders,
             action: () => setSubView("preferences"),
           },
-          {
-            id: "download",
-            label: "Download the App",
-            badge: "Install",
-            icon: Download,
-            action: () => onDownloadApp?.(),
-          },
+          ...(install.show
+            ? [
+                {
+                  id: "download",
+                  label: install.label,
+                  badge: install.badge as string | null,
+                  icon: Download,
+                  action: () => onDownloadApp?.(),
+                },
+              ]
+            : []),
           ...(isAdmin && onOpenAdmin
             ? [
                 {

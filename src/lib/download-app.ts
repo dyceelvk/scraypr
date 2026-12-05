@@ -70,6 +70,77 @@ export function isIOS(): boolean {
   return /iPad|iPhone|iPod/.test(ua) || (ua.includes("Mac") && "ontouchend" in document);
 }
 
+/**
+ * What "get the app" means on this device.
+ *
+ * The word "download" was doing damage here: an iPhone has nowhere to put an
+ * APK, so offering one is a dead end dressed up as a button. iPhone installs by
+ * Add to Home Screen, and that is what the app should say out loud.
+ */
+export type InstallTarget = "installed" | "ios" | "android" | "desktop";
+
+export function installTarget(): InstallTarget {
+  if (typeof window === "undefined") return "desktop";
+  if (isInstalledApp()) return "installed";
+  if (isIOS()) return "ios";
+  if (/Android/i.test(navigator.userAgent)) return "android";
+  return "desktop";
+}
+
+/** Which iOS browser this is — only Safari can add a real web app to the screen. */
+export function iosBrowser(): "safari" | "chrome" | "firefox" | "edge" | "other" {
+  if (typeof navigator === "undefined") return "other";
+  const ua = navigator.userAgent;
+  if (/CriOS/i.test(ua)) return "chrome";
+  if (/FxiOS/i.test(ua)) return "firefox";
+  if (/EdgiOS/i.test(ua)) return "edge";
+  if (/Safari/i.test(ua) && !/Chrome|Chromium|Android/i.test(ua)) return "safari";
+  return "other";
+}
+
+export function iosSafari(): boolean {
+  return iosBrowser() === "safari";
+}
+
+/** The address we tell people to type — never whatever host they happen to be on. */
+export const CANONICAL_HOST = "sportykit.vercel.app";
+
+/** The three steps from a phone's own words, so nobody has to translate. */
+export const IOS_STEPS = [
+  "Open sportykit.vercel.app in Safari.",
+  "Tap the Share button at the bottom of the screen.",
+  'Choose "Add to Home Screen", then tap "Add".',
+] as const;
+
+/** Label and badge for the Profile row and the banner, per device. */
+export function installCopy(): { label: string; badge: string | null; cta: string; headline: string } {
+  switch (installTarget()) {
+    case "ios":
+      return {
+        label: "Add to Home Screen",
+        badge: "iPhone",
+        cta: "Add",
+        headline: "Sportykit on your Home Screen",
+      };
+    case "android":
+      return {
+        label: "Install the app",
+        badge: "Android",
+        cta: "Get app",
+        headline: "Sportykit on your phone",
+      };
+    case "installed":
+      return { label: "App installed", badge: "Installed", cta: "Installed", headline: "Sportykit is installed" };
+    default:
+      return {
+        label: "Install the app",
+        badge: "Install",
+        cta: "Install",
+        headline: "Sportykit on your desktop",
+      };
+  }
+}
+
 /** Trigger the real install flow for the current platform. */
 export async function downloadApp(): Promise<InstallOutcome> {
   if (typeof window === "undefined") {
@@ -78,6 +149,17 @@ export async function downloadApp(): Promise<InstallOutcome> {
 
   if (isStandalone()) {
     return { kind: "already", message: "Sportykit is already installed — you're using the app." };
+  }
+
+  // iOS first: it never fires `beforeinstallprompt`, so waiting for one only
+  // delays the one instruction the person actually needs.
+  if (isIOS()) {
+    return {
+      kind: "ios",
+      message: iosSafari()
+        ? 'Tap Share, then "Add to Home Screen". Sportykit then opens full-screen, like any other app.'
+        : "iPhone installs from Safari only. Open sportykit.vercel.app in Safari, then Share → Add to Home Screen.",
+    };
   }
 
   armInstallPrompt();
@@ -95,14 +177,6 @@ export async function downloadApp(): Promise<InstallOutcome> {
     } catch {
       deferredPrompt = null;
     }
-  }
-
-  if (isIOS()) {
-    return {
-      kind: "ios",
-      message:
-        'Tap the Share button in Safari, then "Add to Home Screen". Sportykit then opens full-screen like a native app.',
-    };
   }
 
   // Android (and everything that cannot use the PWA prompt) gets the real APK
