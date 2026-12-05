@@ -233,19 +233,23 @@ body {
 :root{
   --sf-shell:#0E0E10; --sf-bar:#131316; --sf-panel:#17171B; --sf-raise:#1E1E23; --sf-field:#111114;
   --sf-line:#232327; --sf-line2:#2E2E34;
-  --sf-ink:#F4F4F5; --sf-body:#D4D4D8; --sf-muted:#A1A1AA; --sf-quiet:#71717A;
+  /* muted/quiet are lifted from the old zinc greys: 9–10px mono labels at #71717A
+     only reached 3.7:1 on the panel, which is unreadable at that size. */
+  --sf-ink:#F4F4F5; --sf-body:#D4D4D8; --sf-muted:#B4B4BC; --sf-quiet:#9C9CA4;
   --sf-accent:#FF4D3D; --sf-accent-2:#C81E17; --sf-on-accent:#210402;
   --sf-accent-wash:#FF4D3D14; --sf-accent-line:#FF4D3D55;
   --sf-ok:#4ADE80; --sf-bad:#FB7185; --sf-warn:#FBBF24; --sf-tile:#2F221A;
   color-scheme:dark;
 }
 [data-theme="light"]{
-  --sf-shell:#F3F3F1; --sf-bar:#FFFFFF; --sf-panel:#FFFFFF; --sf-raise:#F7F7F5; --sf-field:#FAFAF8;
-  --sf-line:#E4E4E0; --sf-line2:#D2D2CD;
-  --sf-ink:#17171A; --sf-body:#3C3C42; --sf-muted:#6E6E76; --sf-quiet:#92929A;
+  /* Not paper-white: a warm bone ground keeps a full page of white cards from
+     glaring, and lets the hairlines do the separating instead of brightness. */
+  --sf-shell:#E9E9E4; --sf-bar:#F7F7F3; --sf-panel:#F7F7F3; --sf-raise:#EFEFE9; --sf-field:#EDEDE7;
+  --sf-line:#D9D9D2; --sf-line2:#C4C4BC;
+  --sf-ink:#17171A; --sf-body:#3C3C42; --sf-muted:#4E4E56; --sf-quiet:#55555E;
   --sf-accent:#C81E17; --sf-accent-2:#9A1410; --sf-on-accent:#FFFFFF;
   --sf-accent-wash:#C81E1712; --sf-accent-line:#C81E1755;
-  --sf-ok:#15803D; --sf-bad:#BE123C; --sf-warn:#A16207;
+  --sf-ok:#146B3C; --sf-bad:#B01036; --sf-warn:#8A5300;
   color-scheme:light;
 }
 html, body{ background:var(--sf-shell) !important; color:var(--sf-ink); }

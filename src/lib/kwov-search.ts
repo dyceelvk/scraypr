@@ -25,11 +25,15 @@ export type SearchBundle = {
  *
  *   Bing HTML    — world-scale index, keyless, the primary result set
  *   Bing RSS     — the same index in a smaller format, as a fallback
+ *   Google       — same query, desktop Chromium identity, parses when it answers
+ *   Startpage    — Google's index behind a proxy; a second look at the same pages
  *   Brave        — a genuine independent index, used when BRAVE_SEARCH_KEY is set
  *   StackExchange— the exact answer for anything technical
  *   Hacker News  — what developers are actually discussing
  *   Wikipedia    — definitions and facts
- *   Instant Answer — "what is X" summaries
+ *
+ * Nothing here calls DuckDuckGo any more: the instant-answer endpoint was the
+ * last piece of it, and Wikipedia already answers "what is X" with a citation.
  *
  * A shared Postgres cache sits in front of all of it: one lookup serves every
  * person asking the same thing, which is what makes this viable at scale.
@@ -88,7 +92,31 @@ function looksTechnical(query: string) {
  * for anything new. This reads both, and every result keeps the publisher and
  * the link Google pointed at, so nothing here is invented.
  */
-const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36";
+/**
+ * One browser identity for every outbound fetch: desktop Chromium on Linux.
+ *
+ * Kwov used to identify as DuckDuckGo and sprinkle half a dozen stale Edge/Safari
+ * strings across the file. Real Chromium, with the client hints a real Chrome
+ * sends, is the identity that survives the most places without a warm-up.
+ */
+const CHROMIUM_UA =
+  "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
+const CHROMIUM_HEADERS: Record<string, string> = {
+  "User-Agent": CHROMIUM_UA,
+  Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+  "Accept-Language": "en-US,en;q=0.9",
+  "sec-ch-ua": '"Chromium";v="131", "Not_A Brand";v="24"',
+  "sec-ch-ua-mobile": "?0",
+  "sec-ch-ua-platform": '"Linux"',
+  "Sec-Fetch-Dest": "document",
+  "Sec-Fetch-Mode": "navigate",
+  "Sec-Fetch-Site": "none",
+  "Sec-Fetch-User": "?1",
+  "Upgrade-Insecure-Requests": "1",
+};
+
+const UA = CHROMIUM_UA;
 
 export function parseGoogleNews(xml: string): WebResult[] {
   const items = xml.match(/<item>[\s\S]*?<\/item>/g) ?? [];
@@ -140,13 +168,14 @@ export async function googleSuggest(query: string): Promise<string[]> {
 
 async function fetchFresh(query: string): Promise<WebResult[]> {
   const jobs: Promise<Sourced[]>[] = [
-    // Google's index answers first; the other engines fill in behind it.
+    // Three real indexes race; the ranker merges whatever comes back.
     googleNewsFeed(query).then((r) => r.map((x) => ({ ...x, trust: 0.97 }))),
     bingPage(query).then((page) => page.results.map((x) => ({ ...x, trust: 1 }))),
     bingSearch(query).then((r) => r.map((x) => ({ ...x, trust: 0.9 }))),
     braveSearch(query).then((r) => r.map((x) => ({ ...x, trust: 0.88 }))),
+    googleWeb(query).then((r) => r.map((x) => ({ ...x, trust: 1 }))),
+    startpageWeb(query).then((r) => r.map((x) => ({ ...x, trust: 1 }))),
     wikipedia(query).then((r) => r.map((x) => ({ ...x, trust: 0.62 }))),
-    instantAnswer(query).then((r) => r.map((x) => ({ ...x, trust: 0.72 }))),
   ];
   if (looksTechnical(query)) {
     jobs.push(stackExchange(query).then((r) => r.map((x) => ({ ...x, trust: 0.94 }))));
@@ -220,8 +249,7 @@ async function braveSearch(query: string): Promise<WebResult[]> {
   }
 }
 
-const BING_UA =
-  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0";
+const BING_UA = CHROMIUM_UA;
 
 /**
  * The primary index: Bing's real results page, parsed.
@@ -363,7 +391,7 @@ async function bingSearch(query: string): Promise<WebResult[]> {
   try {
     const res = await fetch(`https://www.bing.com/search?q=${encodeURIComponent(query)}&format=rss&count=15`, {
       headers: {
-        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+        "User-Agent": CHROMIUM_UA,
         Accept: "application/rss+xml, application/xml;q=0.9, */*;q=0.8",
         "Accept-Language": "en-US,en;q=0.9",
       },
@@ -424,28 +452,75 @@ function decodeEntities(text: string) {
     .replace(/&lt;/g, "<").replace(/&gt;/g, ">");
 }
 
-/** DuckDuckGo's Instant Answer API still works keyless and answers "what is X". */
-async function instantAnswer(query: string): Promise<WebResult[]> {
+/**
+ * Google's result page, read the way a Chromium browser sees it.
+ *
+ * Kwov no longer asks DuckDuckGo anything. The web tab is a merge of three real
+ * indexes — Bing, Google, Startpage (which serves Google's results) — fetched in
+ * parallel with one Chromium identity. Google and Startpage answer datacenter IPs
+ * with an anti-bot interstitial often enough that neither can be the load-bearing
+ * source: they contribute when they answer, and the ranker merges whatever
+ * arrives. Bing is the index that is always there.
+ */
+async function googleWeb(query: string): Promise<WebResult[]> {
   try {
-    const url = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&skip_disambig=1`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(7000) });
+    const res = await fetch(
+      `https://www.google.com/search?q=${encodeURIComponent(query)}&num=20&hl=en&gl=us&pws=0`,
+      { headers: CHROMIUM_HEADERS, signal: AbortSignal.timeout(9000) },
+    );
     if (!res.ok) return [];
-    const data = (await res.json()) as {
-      AbstractText?: string; AbstractURL?: string; Heading?: string;
-      RelatedTopics?: { Text?: string; FirstURL?: string }[];
-    };
+    const html = await res.text();
+    // The interstitial ships "/url?q=" links too, so check for it explicitly.
+    if (/id="captcha-form"|unusual traffic|enablejs\?sei/i.test(html) && !/<h3[^>]*>/.test(html)) return [];
+
     const out: WebResult[] = [];
-    if (data.AbstractText && data.AbstractURL) {
-      out.push({
-        title: data.Heading || host(data.AbstractURL) || query,
-        url: data.AbstractURL,
-        snippet: data.AbstractText.slice(0, 240),
-        source: host(data.AbstractURL),
-      });
+    const blocks = html.split(/<a href="\/url\?q=/).slice(1);
+    for (const block of blocks) {
+      const link = block.match(/^([^"&]+)/);
+      if (!link) continue;
+      let url = "";
+      try { url = decodeURIComponent(link[1]); } catch { continue; }
+      if (!/^https?:\/\//.test(url)) continue;
+      const title = block.match(/<h3[^>]*>([\s\S]{1,300}?)<\/h3>/);
+      if (!title) continue;
+      const text = strip(title[1]);
+      if (!text) continue;
+      // The snippet lives in the first text-bearing div after the heading.
+      const tail = block.slice(block.indexOf(title[0]) + title[0].length, block.indexOf(title[0]) + title[0].length + 2200);
+      const snippet = strip((tail.match(/<div[^>]*>([\s\S]{40,600}?)<\/div>/) || ["", ""])[1]).slice(0, 240);
+      out.push({ title: text.slice(0, 140), url, snippet, source: host(url) });
+      if (out.length >= 12) break;
     }
-    for (const topic of data.RelatedTopics ?? []) {
-      if (!topic.FirstURL || !topic.Text || out.length >= 5) continue;
-      out.push({ title: topic.Text.slice(0, 90), url: topic.FirstURL, snippet: topic.Text.slice(0, 200), source: host(topic.FirstURL) });
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+/** Startpage: Google's index behind a proxy, so it ranks like Google does. */
+async function startpageWeb(query: string): Promise<WebResult[]> {
+  try {
+    const res = await fetch(
+      `https://www.startpage.com/sp/search?query=${encodeURIComponent(query)}&language=english`,
+      { headers: CHROMIUM_HEADERS, signal: AbortSignal.timeout(9000) },
+    );
+    if (!res.ok) return [];
+    const html = await res.text();
+    // Startpage fronts the page with a proof-of-work challenge when it dislikes
+    // the caller; that is not an error, it just means this source has nothing.
+    if (!/w-gl__result|class="result/.test(html)) return [];
+
+    const out: WebResult[] = [];
+    for (const block of html.split(/class="w-gl__result(?:\s|")/).slice(1)) {
+      const link = block.match(/<a[^>]+href="(https?:\/\/[^"]+)"/);
+      const title = block.match(/class="w-gl__result-title[^"]*"[^>]*>([\s\S]{1,300}?)<\/a>/)
+        || block.match(/<h3[^>]*>([\s\S]{1,300}?)<\/h3>/);
+      if (!link || !title) continue;
+      const text = strip(title[1]);
+      if (!text) continue;
+      const snippet = strip((block.match(/class="w-gl__description[^"]*"[^>]*>([\s\S]{1,600}?)<\/p>/) || ["", ""])[1]).slice(0, 240);
+      out.push({ title: text.slice(0, 140), url: link[1], snippet, source: host(link[1]) });
+      if (out.length >= 10) break;
     }
     return out;
   } catch {
@@ -571,7 +646,7 @@ async function googleNews(query: string): Promise<NewsHit[]> {
   try {
     const url = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=en-US&gl=US&ceid=US:en`;
     const res = await fetch(url, {
-      headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36" },
+      headers: { "User-Agent": CHROMIUM_UA },
       signal: AbortSignal.timeout(9000),
     });
     if (!res.ok) return [];
@@ -593,7 +668,7 @@ async function googleNews(query: string): Promise<NewsHit[]> {
 async function bingNews(query: string): Promise<NewsHit[]> {
   try {
     const res = await fetch(`https://www.bing.com/news/search?q=${encodeURIComponent(query)}&format=rss`, {
-      headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36" },
+      headers: { "User-Agent": CHROMIUM_UA },
       signal: AbortSignal.timeout(8000),
     });
     if (!res.ok) return [];
@@ -615,7 +690,7 @@ async function youtubeVideos(query: string): Promise<VideoHit[]> {
   try {
     const res = await fetch(`https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`, {
       headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+        "User-Agent": CHROMIUM_UA,
         "Accept-Language": "en-US,en;q=0.9",
       },
       signal: AbortSignal.timeout(10000),

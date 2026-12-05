@@ -773,16 +773,16 @@ export function BookingSlipView({
       {/* ============================ CODE TAB ============================ */}
       {tab === "code" && (
         <div className="space-y-3">
-          <div className="scraypr-glass-card rounded-3xl p-5 space-y-3 border border-emerald-400/30">
+          <div className="space-y-3 rounded-lg border border-[var(--sf-line)] bg-[var(--sf-panel)] p-4">
             <div className="flex items-start gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center shrink-0">
-                <Ticket className="w-4 h-4 text-emerald-300" />
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--sf-line)] bg-[var(--sf-field)]">
+                <Ticket className="h-3.5 w-3.5 text-[var(--sf-muted)]" />
               </div>
               <div>
-                <h2 className="text-sm font-extrabold text-white">
+                <h2 className="text-[13px] font-semibold text-[var(--sf-ink)]">
                   Generate a real SportyBet booking code
                 </h2>
-                <p className="mt-1 text-[11px] leading-relaxed text-slate-300">
+                <p className="mt-1 text-[11px] leading-relaxed text-[var(--sf-muted)]">
                   Scraypr sends your live selections to SportyBet and returns the
                   code SportyBet issues. The code loads in the SportyBet app so you
                   can review it and place the bet yourself — Scraypr never stakes
@@ -792,21 +792,21 @@ export function BookingSlipView({
             </div>
 
             {/* Leg readiness */}
-            <div className="p-3 rounded-2xl bg-[var(--sf-panel)] border border-white/10 space-y-1.5">
+            <div className="space-y-1.5 rounded-md border border-[var(--sf-line)] bg-[var(--sf-field)] px-3 py-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--sf-quiet)]">
                   Bookable legs
                 </span>
                 <span
-                  className={`text-xs font-extrabold ${
-                    liveLegCount > 0 ? "text-emerald-300" : "text-amber-300"
+                  className={`text-[12px] font-semibold tabular-nums ${
+                    liveLegCount > 0 ? "text-[var(--sf-ok)]" : "text-[var(--sf-warn)]"
                   }`}
                 >
                   {liveLegCount} / {legs.length}
                 </span>
               </div>
               {liveLegCount < legs.length && (
-                <p className="text-[10px] leading-relaxed text-amber-200/90">
+                <p className="text-[10px] leading-relaxed text-[var(--sf-warn)]">
                   {legs.length - liveLegCount} leg
                   {legs.length - liveLegCount === 1 ? "" : "s"} came from the model
                   data (Build tab) and have no SportyBet selection behind them, so
@@ -815,7 +815,7 @@ export function BookingSlipView({
                 </p>
               )}
               {legs.length === 0 && (
-                <p className="text-[10px] leading-relaxed text-slate-400">
+                <p className="text-[10px] leading-relaxed text-[var(--sf-muted)]">
                   Your slip is empty. Add live matches first.
                 </p>
               )}
@@ -825,10 +825,10 @@ export function BookingSlipView({
               type="button"
               disabled={liveLegCount === 0 || bookingState.status === "working"}
               onClick={() => void generateCode()}
-              className={`w-full py-3 rounded-2xl font-bold text-sm text-white transition-all flex items-center justify-center gap-2 ${
+              className={`flex w-full items-center justify-center gap-2 rounded-lg py-2.5 text-[12.5px] font-semibold transition-colors ${
                 liveLegCount === 0 || bookingState.status === "working"
-                  ? "bg-[var(--sf-raise)] text-slate-500 cursor-not-allowed"
-                  : "scraypr-btn-gradient cursor-pointer active:scale-[0.99]"
+                  ? "cursor-not-allowed border border-[var(--sf-line)] bg-transparent text-[var(--sf-quiet)]"
+                  : "cursor-pointer bg-[var(--sf-accent)] text-[var(--sf-on-accent)] hover:bg-[var(--sf-accent-2)]"
               }`}
             >
               {bookingState.status === "working" ? (
@@ -845,22 +845,22 @@ export function BookingSlipView({
 
             {/* Result: a real code */}
             {bookingState.status === "done" && (
-              <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-400/40 space-y-2.5">
+              <div className="space-y-2.5 rounded-md border border-[var(--sf-line2)] bg-[var(--sf-field)] p-3">
                 <div className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  <span className="text-xs font-bold text-emerald-200">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[var(--sf-ok)]" />
+                  <span className="text-[11.5px] font-medium text-[var(--sf-ok)]">
                     Booking code issued by SportyBet
                   </span>
                 </div>
-                <div className="p-3 rounded-xl bg-[var(--sf-shell)] border border-emerald-400/30 text-center">
-                  <div className="text-[9px] uppercase tracking-widest text-emerald-300/70">
+                <div className="rounded-md border border-[var(--sf-line)] bg-[var(--sf-panel)] p-3 text-center">
+                  <div className="font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--sf-quiet)]">
                     Booking code
                   </div>
-                  <div className="text-2xl font-extrabold tracking-[0.2em] text-white">
+                  <div className="font-mono text-[22px] font-semibold tracking-[0.2em] text-[var(--sf-ink)]">
                     {bookingState.code}
                   </div>
                 </div>
-                <p className="text-[10px] text-slate-300 leading-relaxed">
+                <p className="text-[10px] leading-relaxed text-[var(--sf-muted)]">
                   {bookingState.legs} leg{bookingState.legs === 1 ? "" : "s"} ·{" "}
                   {bookingState.expiresAt
                     ? `expires ${new Date(bookingState.expiresAt).toLocaleString()}`
@@ -877,7 +877,7 @@ export function BookingSlipView({
                         window.prompt("Copy this code:", bookingState.code);
                       }
                     }}
-                    className="py-2 rounded-xl bg-[var(--sf-raise)] border border-blue-400/30 text-[11px] font-bold text-slate-100 flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-[var(--sf-line)] bg-[var(--sf-panel)] py-2 text-[11px] font-medium text-[var(--sf-body)]"
                   >
                     <Copy className="w-3 h-3" />
                     Copy code
@@ -887,7 +887,7 @@ export function BookingSlipView({
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => track("code_opened_sportybet", `${bookingState.legs} picks`)}
-                    className="py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-[11px] font-bold text-emerald-200 flex items-center justify-center gap-1.5"
+                    className="flex items-center justify-center gap-1.5 rounded-md border border-[var(--sf-line2)] bg-[var(--sf-raise)] py-2 text-[11px] font-medium text-[var(--sf-ink)]"
                   >
                     <Share2 className="w-3 h-3" />
                     Use code on SportyBet ↗

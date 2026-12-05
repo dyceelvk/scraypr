@@ -13,6 +13,14 @@ const nextConfig: NextConfig = {
    */
   devIndicators: false,
 
+  /**
+   * QA and the live preview both reach this dev server by a host other than
+   * `localhost` (the sandbox proxy, plain `127.0.0.1`). Next blocks its dev
+   * bundle and HMR socket for those origins, which strands the client on
+   * "Restoring your session…" — so the hosts are allowed explicitly.
+   */
+  allowedDevOrigins: ["127.0.0.1", "*.e2b.app", "*.arena.ai"],
+
   outputFileTracingIncludes: {
     "/api/**": [
       "./public/data/**",

@@ -854,8 +854,8 @@ export function SettingsView({
               className="px-4 py-3.5 rounded-2xl scraypr-glass-card flex items-center justify-between"
             >
               <div className="flex items-center gap-3.5">
-                <IconComp className="w-5 h-5 text-cyan-300" />
-                <span className="text-sm font-semibold text-white">
+                <IconComp className="h-4 w-4 text-[var(--sf-muted)]" />
+                <span className="text-[13px] font-medium text-[var(--sf-ink)]">
                   {item.label}
                 </span>
               </div>
@@ -865,13 +865,13 @@ export function SettingsView({
                 role="switch"
                 aria-checked={item.value}
                 onClick={() => onUpdateUser({ [item.key]: !item.value })}
-                className={`w-12 h-6 rounded-full p-0.5 transition-colors flex items-center cursor-pointer ${
+                className={`flex h-[22px] w-[38px] items-center rounded-full p-0.5 transition-colors cursor-pointer ${
                   item.value
-                    ? "bg-gradient-to-r from-cyan-400 to-blue-500 justify-end shadow-[0_0_12px_rgba(34,211,238,0.45)]"
-                    : "bg-slate-700 justify-start"
+                    ? "bg-[var(--sf-accent)] justify-end"
+                    : "bg-[var(--sf-line2)] justify-start"
                 }`}
               >
-                <span className="w-5 h-5 rounded-full bg-white shadow" />
+                <span className="h-[18px] w-[18px] rounded-full bg-[var(--sf-panel)] shadow-sm" />
               </button>
             </div>
           );
