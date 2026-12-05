@@ -4,14 +4,15 @@ import { getSession } from "@/lib/session";
 import { AdminDashboard } from "@/components/AdminDashboard";
 
 /**
- * /admin — the operator board. Not linked anywhere in the app's navigation and
+ * /admin — the RielOS console: the operator board for Sportykit. Not linked
+ * anywhere in the app's navigation and
  * marked noindex. Access is granted only to an admin session (ADMIN_EMAILS env or
  * is_admin in the database); everyone else gets the same page-not-found treatment.
  */
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Sportykit admin",
+  title: "RielOS Console",
   robots: { index: false, follow: false, nocache: true },
 };
 
