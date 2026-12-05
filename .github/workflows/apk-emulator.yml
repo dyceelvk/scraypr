@@ -43,9 +43,12 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
-          target: google_apis
+          # AOSP, not google_apis: on a 2 GB image the Play Services process gets
+          # killed under memory pressure and takes the app's font provider with
+          # it, which kills Sportykit mid-launch. AOSP has WebView and no GMS.
+          target: default
           arch: x86_64
-          ram-size: 2048
+          ram-size: 4096
           disable-animations: false
           emulator-options: >-
             -no-window -no-audio -no-boot-anim -no-snapshot
