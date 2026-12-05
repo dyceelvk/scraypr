@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * The Kwovit mark.
@@ -93,21 +93,33 @@ export function KwovMark({ size = 32 }: { size?: number; tone?: "brand" | "mono"
  */
 export function KwovEntry({ onDone }: { onDone: () => void }) {
   const [leaving, setLeaving] = useState(false);
-  const [finished, setFinished] = useState(false);
+  /* The parent re-renders while the feed loads. Keeping the callback in a ref and
+     the timers in a mount-only effect is what stops the entry screen from being
+     left up forever — the mistake the kwovit splash comment warns about. */
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
+  const finished = useRef(false);
+
+  const finish = () => {
+    if (finished.current) return;
+    finished.current = true;
+    onDoneRef.current();
+  };
 
   useEffect(() => {
     const fade = setTimeout(() => setLeaving(true), 1500);
-    return () => clearTimeout(fade);
+    const escape = setTimeout(finish, 4000); // never strands the user on a splash
+    return () => {
+      clearTimeout(fade);
+      clearTimeout(escape);
+    };
   }, []);
 
   useEffect(() => {
-    if (!leaving || finished) return;
-    const end = setTimeout(() => {
-      setFinished(true);
-      onDone();
-    }, 420);
+    if (!leaving) return;
+    const end = setTimeout(finish, 420);
     return () => clearTimeout(end);
-  }, [leaving, finished, onDone]);
+  }, [leaving]);
 
   return (
     <button
@@ -115,7 +127,7 @@ export function KwovEntry({ onDone }: { onDone: () => void }) {
       aria-label="Open Kwov"
       onClick={() => {
         setLeaving(true);
-        onDone();
+        finish();
       }}
       className={`kwov-entry ${leaving ? "out" : ""}`}
     >
