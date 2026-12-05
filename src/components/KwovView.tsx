@@ -388,7 +388,7 @@ export function KwovView({ onExit }: { onExit?: () => void }) {
                 </div>
               </div>
 
-              {!feed && <KwovitLoading label="Gathering today’s stories…" />}
+              {!feed && <KwovitLoading label="Gathering today’s stories…" mark={false} />}
 
               {feed?.lead && (
                 <section className="kwov-feed-lead">

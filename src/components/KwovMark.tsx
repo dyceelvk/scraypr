@@ -135,10 +135,10 @@ export function KwovEntry({ onDone }: { onDone: () => void }) {
  * fetching the day's stories. Same mark, same wordmark, same blinking cursor;
  * it never takes over the screen.
  */
-export function KwovitLoading({ label = "Opening Kwov…" }: { label?: string }) {
+export function KwovitLoading({ label = "Opening Kwov…", mark = true }: { label?: string; mark?: boolean }) {
   return (
     <div className="kwovit-load" role="status" aria-live="polite">
-      <KwovitTile size={38} animate />
+      {mark && <KwovitTile size={38} animate />}
       <span className="kwovit-load-word">
         kwov<span className="kwovit-cursor" aria-hidden="true" />
       </span>
