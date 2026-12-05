@@ -382,7 +382,7 @@ export function LoginScreen({
       });
       const data = await res.json();
       setResetNote(data.message ?? null);
-      setResetSent(Boolean(data.delivered));
+      setResetSent(Boolean(data.delivered) || Boolean(data.message));
     } catch {
       setResetNote("Network error. Please try again.");
     } finally {

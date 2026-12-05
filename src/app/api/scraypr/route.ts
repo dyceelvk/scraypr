@@ -5,9 +5,10 @@ import {
   adoptLegacyAccount,
   authConfigured,
   createAuthUser,
-  sendRecoveryEmail,
+  createRecoveryLink,
   verifyAuthPassword,
 } from "@/lib/supabase-auth";
+import { recoveryMail, sendMail, welcomeMail } from "@/lib/mail";
 import crypto from "crypto";
 import {
   createSessionToken,
@@ -475,6 +476,13 @@ export async function POST(req: NextRequest) {
       // Every account gets its permanent public code the moment it exists.
       const userCode = await ensureUserCode(created.id);
 
+      // The welcome mail carries that code, so it survives a lost phone. A mail
+      // failure must never cost somebody the account they just created, so it is
+      // logged and swallowed.
+      void sendMail(welcomeMail(cleanEmail, String(fullName).trim(), userCode)).then((sent) => {
+        if (!sent.ok) console.error("welcome mail failed:", sent.error);
+      });
+
       return withSession(
         NextResponse.json({
           status: "ok",
@@ -602,16 +610,22 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         );
       }
-      // The same answer whether or not the address is registered, so the form
-      // cannot be used to discover who has an account.
-      const result = await sendRecoveryEmail(
-        cleanEmail,
-        `${req.nextUrl.origin}/reset-password`
-      );
+      // One answer, whatever happened behind it: whether an address has an
+      // account is not something this form gets to reveal. The real cause goes
+      // to the log, where it helps us and nobody else.
+      const redirectTo = `${req.nextUrl.origin}/reset-password`;
+      const link = await createRecoveryLink(cleanEmail, redirectTo);
+      if (!link.ok) {
+        console.error("recovery link failed:", link.error);
+      } else {
+        const sent = await sendMail(recoveryMail(cleanEmail, link.link));
+        if (!sent.ok) console.error("recovery mail failed:", sent.error);
+      }
+
       return NextResponse.json({
         status: "ok",
-        delivered: result.sent,
-        message: result.message,
+        message:
+          "If that email has a Sportykit account, a recovery link is on its way. Give it a few minutes, then check the spam folder.",
         supportEmail: "support@rielincos.com",
       });
     }

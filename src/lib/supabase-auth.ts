@@ -184,6 +184,29 @@ export async function adoptLegacyAccount(
   return { ok: true, userId: existing, email };
 }
 
+/**
+ * Ask GoTrue for a recovery link without letting it send the mail.
+ *
+ * Supabase's own mailer is fine, but it sends from a shared Supabase address.
+ * Generating the link instead means the mail goes out through Resend as
+ * support@rielincos.com, which is the address printed in the app.
+ */
+export async function createRecoveryLink(
+  email: string,
+  redirectTo: string
+): Promise<{ ok: true; link: string } | { ok: false; error: string }> {
+  if (!authConfigured()) return { ok: false, error: "Auth is not configured." };
+  const res = await call("/admin/generate_link", {
+    method: "POST",
+    body: JSON.stringify({ type: "recovery", email, redirect_to: redirectTo }),
+  });
+  if (!res.ok) return { ok: false, error: reasonOf(res.body) };
+  const body = res.body as { action_link?: string; properties?: { action_link?: string } } | null;
+  const link = body?.action_link ?? body?.properties?.action_link;
+  if (!link) return { ok: false, error: "Auth returned no recovery link." };
+  return { ok: true, link };
+}
+
 /** Send a password-recovery mail. Returns whether the mail service accepted it. */
 export async function sendRecoveryEmail(
   email: string,
