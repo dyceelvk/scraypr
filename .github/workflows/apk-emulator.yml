@@ -63,7 +63,11 @@ jobs:
             adb shell dumpsys package app.scraypr.twa | grep -E "versionName|versionCode|firstInstallTime|lastUpdateTime" | tee shots/package.txt
             adb shell input keyevent KEYCODE_HOME
             sleep 4
+            adb exec-out screencap -p > shots/01-home.png
+            adb shell input swipe 540 1800 540 500 300
+            sleep 4
             adb exec-out screencap -p > shots/01-launcher.png
+            adb shell input keyevent KEYCODE_HOME
             adb logcat -c
             adb shell am start -W -n app.scraypr.twa/.MainActivity | tee shots/launch.txt
             sleep 6
