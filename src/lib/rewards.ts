@@ -6,8 +6,14 @@
  *     coins that is worth ₦100.
  *   • Coins are STATIC until the player has played 100 bets placed from a code
  *     this app issued. Nothing in the client can change that counter.
- *   • A winning code claim pays 150 points. Points are the loyalty currency and
- *     are the thing that qualifies a payout.
+ *   • Points are ONE balance. The loyalty ledger in `points.ts` (the number in
+ *     the header, fed by picks, daily opens, chats, wins) is the only points
+ *     total in the product; this module reads it and debits it on payout. There
+ *     used to be a second `points` column on the reward account that only winning
+ *     claims wrote to, so a player holding 575 points was told they had 0 and
+ *     "0/2,000 to cash out". That column is now dead weight, reconciled on first
+ *     read and left at zero.
+ *   • A winning code claim pays 150 points into that same balance.
  *   • Points become withdrawable at 2,000 points = ₦2,000. Payouts are executed
  *     by Sportykit staff (bank transfer), never by an automated wallet.
  *
@@ -23,6 +29,7 @@
 import crypto from "crypto";
 import { db } from "@/db";
 import { sql } from "drizzle-orm";
+import { adjustPoints, ensurePointsSchema, pointsFor } from "./points";
 
 /* ------------------------------ Constants -------------------------------- */
 
@@ -43,8 +50,31 @@ export const coinsToNaira = (coins: number) => Math.floor(coins / COINS_PER_NAIR
 
 let ready = false;
 
+/**
+ * Fold the legacy `scraypr_reward_accounts.points` column into the one loyalty
+ * balance, then leave that column at zero for good.
+ *
+ * Safe to run on every cold start: it only touches rows that still hold a
+ * non-zero legacy balance, and it zeroes each one as it moves it, so a second
+ * run finds nothing to do. Nobody loses points they earned from a winning claim.
+ */
+async function reconcileLegacyPoints() {
+  await ensurePointsSchema();
+  await db.execute(sql`
+    INSERT INTO scraypr_point_totals (user_id, points, lifetime)
+    SELECT user_id, points, points FROM scraypr_reward_accounts WHERE points > 0
+    ON CONFLICT (user_id) DO UPDATE
+      SET points = scraypr_point_totals.points + EXCLUDED.points,
+          lifetime = scraypr_point_totals.lifetime + EXCLUDED.points,
+          updated_at = NOW()
+  `);
+  await db.execute(sql`UPDATE scraypr_reward_accounts SET points = 0, updated_at = NOW() WHERE points > 0`);
+}
+
 export async function ensureRewardsSchema() {
   if (ready) return;
+  /* Both tables exist after the block below, so reconcile at the end — see the
+     `ready = true` line. */
 
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS scraypr_reward_accounts (
@@ -136,6 +166,7 @@ export async function ensureRewardsSchema() {
       ON scraypr_win_claims (booking_code);
   `);
 
+  await reconcileLegacyPoints();
   ready = true;
 }
 
@@ -195,38 +226,40 @@ export async function ensureRewardAccount(userId: number): Promise<RewardAccount
   return readAccount(userId);
 }
 
-export async function readAccount(userId: number): Promise<RewardAccount> {
+export async function readWalletRow(userId: number) {
   await ensureRewardsSchema();
   const r = await db.execute<{
     coins: number;
-    points: number;
     bets_played: number;
     bets_won: number;
     coins_unlocked: boolean;
   }>(sql`
-    SELECT coins, points, bets_played, bets_won, coins_unlocked
+    SELECT coins, bets_played, bets_won, coins_unlocked
     FROM scraypr_reward_accounts WHERE user_id = ${userId} LIMIT 1
   `);
+  return (
+    r.rows[0] ?? { coins: SIGNUP_COINS, bets_played: 0, bets_won: 0, coins_unlocked: false }
+  );
+}
 
-  const row = r.rows[0] ?? {
-    coins: SIGNUP_COINS,
-    points: 0,
-    bets_played: 0,
-    bets_won: 0,
-    coins_unlocked: false,
-  };
+export async function readAccount(userId: number): Promise<RewardAccount> {
+  const row = await readWalletRow(userId);
+  /* The points balance lives in exactly one place (points.ts). Reading it here
+     is what makes the payout screen agree with the badge in the header. */
+  const summary = await pointsFor(userId).catch(() => null);
+  const points = summary ? summary.points : 0;
 
   return {
     coins: row.coins,
     coinsNaira: coinsToNaira(row.coins),
     coinsUnlocked: row.coins_unlocked,
-    points: row.points,
-    pointsNaira: row.points,
+    points,
+    pointsNaira: points,
     betsPlayed: row.bets_played,
     betsToUnlock: Math.max(0, COINS_UNLOCK_BETS - row.bets_played),
     betsWon: row.bets_won,
     payoutThreshold: PAYOUT_THRESHOLD_POINTS,
-    canRequestPayout: row.points >= PAYOUT_THRESHOLD_POINTS,
+    canRequestPayout: points >= PAYOUT_THRESHOLD_POINTS,
   };
 }
 
@@ -365,10 +398,23 @@ export async function requestPayout(userId: number): Promise<PayoutRequest> {
 
   const amountNaira = account.points; // 1 point = ₦1
 
-  await db.execute(sql`
-    UPDATE scraypr_reward_accounts
+  /* Debit the one balance. The `WHERE points >= …` makes it atomic: if the
+     balance moved between the check above and here, nothing is deducted and
+     nothing is queued — better to make them press the button again than to pay
+     out points that were already spent. */
+  const debited = await db.execute<{ points: number }>(sql`
+    UPDATE scraypr_point_totals
     SET points = points - ${account.points}, updated_at = NOW()
     WHERE user_id = ${userId} AND points >= ${account.points}
+    RETURNING points
+  `);
+  if (debited.rows.length === 0) {
+    throw new Error("Your points changed while we were queuing that — please try again.");
+  }
+  await db.execute(sql`
+    INSERT INTO scraypr_point_ledger (user_id, action, points, note)
+    VALUES (${userId}, 'payout', ${-account.points},
+            ${`Cash-out to ${payoutAccount.bankName} ${payoutAccount.accountNumber}`})
   `);
 
   const inserted = await db.execute<{ id: number }>(sql`
@@ -560,13 +606,13 @@ export async function claimWin(
   `);
   await db.execute(sql`
     UPDATE scraypr_reward_accounts
-    SET points = points + ${POINTS_PER_WIN},
-        bets_played = bets_played + 1,
+    SET bets_played = bets_played + 1,
         bets_won = bets_won + 1,
         coins_unlocked = (bets_played + 1 >= ${COINS_UNLOCK_BETS}),
         updated_at = NOW()
     WHERE user_id = ${userId}
   `);
+  await adjustPoints(userId, POINTS_PER_WIN, "win_claim", `Winning code ${code} verified on SportyBet`);
   await db.execute(sql`
     INSERT INTO scraypr_reward_events (user_id, kind, points_delta, naira_value, note, reference)
     VALUES (${userId}, 'win_claim', ${POINTS_PER_WIN}, ${POINTS_PER_WIN},

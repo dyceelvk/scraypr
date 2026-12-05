@@ -301,9 +301,11 @@ export function SignUpScreen({
           </label>
 
           <label className="flex items-center gap-3 px-4 py-3.5 rounded-2xl scraypr-input">
-            <Mail className="w-5 h-5 text-slate-400 shrink-0" />
+            <User className="w-5 h-5 text-slate-400 shrink-0" />
             <input
               type="email"
+              autoComplete="email"
+              aria-label="Email address"
               placeholder="Email Address"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -384,6 +386,14 @@ export function LoginScreen({
   onNavigate: (screen: ScreenId) => void;
   onAuthSuccess: (user: { fullName: string; username: string; email: string }) => void;
 }) {
+  /**
+   * One box for all three ways in: the email you signed up with, the username
+   * the app gave you, or your SCR code. People memorise whichever they use most,
+   * and being asked for an email they never think about is how accounts get
+   * stranded. The recovery modal still needs a real address, so that keeps its
+   * own field.
+   */
+  const [identifier, setIdentifier] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -436,8 +446,8 @@ export function LoginScreen({
     e.preventDefault();
     setError(null);
 
-    if (!email.includes("@")) {
-      setError("Please enter a valid email address.");
+    if (!identifier.trim()) {
+      setError("Enter your email, username or SCR code.");
       return;
     }
     if (!password) {
@@ -452,7 +462,7 @@ export function LoginScreen({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "login",
-          email: email.trim(),
+          identifier: identifier.trim(),
           password,
           turnstileToken: captcha,
         }),
@@ -465,7 +475,7 @@ export function LoginScreen({
         setCaptcha(null);
         setCaptchaRound((round) => round + 1);
       } else if (data.code === "no_account") {
-        setError("No account found with that email. Create one below.");
+        setError("No account matches that email, username or SCR code. Create one below.");
       } else {
         setError(data.message || "Invalid credentials.");
       }
@@ -497,12 +507,18 @@ export function LoginScreen({
 
         <form onSubmit={handleLogin} className="mt-6 space-y-3.5">
           <label className="flex items-center gap-3 px-4 py-3.5 rounded-2xl scraypr-input">
-            <Mail className="w-5 h-5 text-slate-400 shrink-0" />
+            <User className="w-5 h-5 text-slate-400 shrink-0" />
             <input
-              type="email"
-              placeholder="Email Address"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              type="text"
+              inputMode="text"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              autoComplete="username"
+              aria-label="Email, username or SCR code"
+              placeholder="Email, username or SCR code"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
               className="w-full bg-transparent text-sm text-white placeholder:text-slate-400 focus:outline-none"
             />
           </label>

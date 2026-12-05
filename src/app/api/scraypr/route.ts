@@ -355,6 +355,54 @@ async function gateAuth(
   );
 }
 
+/**
+ * Find an account from whatever the person typed into the sign-in box.
+ *
+ * People know one of three things about their account: the email they signed up
+ * with, the username the app gave them, or the SCR code they were told to share.
+ * Asking for the email alone locked out anyone who had memorised only the code —
+ * including the account that runs this app. All three now work, in this order:
+ * a code-shaped string is tried as a code, then as a username; anything with an
+ * `@` is an email.
+ */
+async function findAccountByIdentifier(raw: string) {
+  const value = raw.trim();
+  if (!value) return null;
+
+  if (value.includes("@")) {
+    const [byEmail] = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, value.toLowerCase()))
+      .limit(1);
+    return byEmail ?? null;
+  }
+
+  const compact = value.replace(/\s+/g, "").toUpperCase();
+  if (/^(SCR-)?[A-Z0-9]{4,10}$/.test(compact)) {
+    const code = compact.startsWith("SCR-") ? compact : `SCR-${compact}`;
+    try {
+      const found = await db.execute<{ user_id: number }>(
+        sql`SELECT user_id FROM scraypr_user_codes WHERE UPPER(user_code) = ${code} LIMIT 1`
+      );
+      const userId = Number(found.rows[0]?.user_id ?? 0);
+      if (userId) {
+        const [byCode] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+        if (byCode) return byCode;
+      }
+    } catch {
+      /* social schema not created yet — fall through to the username */
+    }
+  }
+
+  const [byName] = await db
+    .select()
+    .from(users)
+    .where(sql`LOWER(${users.username}) = ${value.toLowerCase()}`)
+    .limit(1);
+  return byName ?? null;
+}
+
 export async function POST(req: NextRequest) {
   try {
     await ensureSchemaAndSeed();
@@ -497,8 +545,11 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "login") {
-      const { email, password } = body;
-      const cleanEmail = String(email ?? "").trim().toLowerCase();
+      const password = body.password;
+      // `identifier` is the new field; `email` stays accepted so older clients,
+      // and any saved form value, keep working unchanged.
+      const typed = String(body.identifier ?? body.email ?? "").trim();
+      const cleanEmail = typed.toLowerCase();
 
       // The seed account that older deployments created had its password published
       // in the (public) source. If it still exists, that exact credential must not
@@ -514,25 +565,21 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      if (!cleanEmail) {
+      if (!typed) {
         return NextResponse.json(
-          { status: "error", message: "Please enter your email address." },
+          { status: "error", message: "Enter your email, username or SCR code." },
           { status: 400 }
         );
       }
 
-      const [account] = await db
-        .select()
-        .from(users)
-        .where(eq(users.email, cleanEmail))
-        .limit(1);
+      const account = await findAccountByIdentifier(typed);
 
       if (!account) {
         return NextResponse.json(
           {
             status: "error",
             message:
-              "No account found with that email. Check the address or create an account.",
+              "No account matches that email, username or SCR code. Check it, or create an account.",
             code: "no_account",
           },
           { status: 404 }
@@ -545,7 +592,7 @@ export async function POST(req: NextRequest) {
       // Auth-only. Nobody is locked out, and no account keeps two live secrets.
       const localOk = verifyPassword(password || "", account.passwordHash);
       if (authConfigured()) {
-        const verdict = await verifyAuthPassword(cleanEmail, String(password ?? ""));
+        const verdict = await verifyAuthPassword(account.email, String(password ?? ""));
         if (verdict.ok) {
           await linkSupabaseUid(account.id, verdict.userId);
         } else if (verdict.reason === "disabled" || verdict.reason === "unavailable") {
@@ -563,7 +610,7 @@ export async function POST(req: NextRequest) {
           }
         } else if (localOk) {
           const adopted = await adoptLegacyAccount(
-            cleanEmail,
+            account.email,
             String(password ?? ""),
             account.fullName
           );
