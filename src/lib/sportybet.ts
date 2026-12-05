@@ -58,7 +58,7 @@ function headers(): Record<string, string> {
     "Content-Type": "application/json",
     "Current-Country": REGION.toUpperCase(),
     "User-Agent":
-      "Mozilla/5.0 (compatible; SportykitBot/1.0; +https://scraypr.vercel.app)",
+      "Mozilla/5.0 (compatible; SportykitBot/1.0; +https://sportykit.vercel.app)",
   };
 }
 

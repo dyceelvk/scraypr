@@ -7,6 +7,9 @@ import "./globals.css";
 import "./kwov.css";
 
 export const metadata: Metadata = {
+  /* The canonical origin. Share cards, OG images and any absolute link resolve
+     against this, so the new domain is the one the world sees. */
+  metadataBase: new URL("https://sportykit.vercel.app"),
   title: "Sportykit — Predict • Win • Enjoy",
   description:
     "Sportykit is your ultimate sports prediction companion. Explore match probabilities, AI insights, fixtures, leagues, and live predictor chat.",

@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
  * recorded and ignored.
  *
  * Dashboard: Payment settings → IPN callback URL
- *   https://scraypr.vercel.app/api/webhooks/crypto
+ *   https://sportykit.vercel.app/api/webhooks/crypto
  */
 function sortDeep(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(sortDeep);

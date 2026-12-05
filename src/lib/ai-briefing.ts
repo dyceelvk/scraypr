@@ -99,7 +99,7 @@ function providers(): ProviderConfig[] {
       baseUrl: "https://openrouter.ai/api/v1/chat/completions",
       model: process.env.OPENROUTER_MODEL ?? "google/gemma-4-31b-it:free",
       key: process.env.OPENROUTER_API_KEY,
-      headers: { "HTTP-Referer": "https://scraypr.vercel.app", "X-Title": "Sportykit" },
+      headers: { "HTTP-Referer": "https://sportykit.vercel.app", "X-Title": "Sportykit" },
     });
   }
 

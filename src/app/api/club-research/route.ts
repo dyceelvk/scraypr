@@ -64,7 +64,7 @@ async function search(query: string): Promise<Story[]> {
     "&hl=en-NG&gl=NG&ceid=NG:en";
   const res = await fetch(url, {
     cache: "no-store",
-    headers: { "User-Agent": "SportykitBot/1.0 (+https://scraypr.vercel.app)" },
+    headers: { "User-Agent": "SportykitBot/1.0 (+https://sportykit.vercel.app)" },
     signal: AbortSignal.timeout(9000),
   });
   if (!res.ok) return [];

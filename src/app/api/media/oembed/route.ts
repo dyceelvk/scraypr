@@ -21,7 +21,7 @@ export async function GET(request: Request) {
     const res = await fetch(
       `https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${id}`)}&format=json`,
       {
-        headers: { "User-Agent": "SportykitBot/1.0 (+https://scraypr.vercel.app)" },
+        headers: { "User-Agent": "SportykitBot/1.0 (+https://sportykit.vercel.app)" },
         next: { revalidate: 3600 },
       }
     );

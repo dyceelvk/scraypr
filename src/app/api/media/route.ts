@@ -88,7 +88,7 @@ async function fetchChannel(channel: { id: string; name: string }): Promise<Vide
   try {
     const res = await fetch(`https://www.youtube.com/feeds/videos.xml?channel_id=${channel.id}`, {
       headers: {
-        "User-Agent": "SportykitBot/1.0 (+https://scraypr.vercel.app)",
+        "User-Agent": "SportykitBot/1.0 (+https://sportykit.vercel.app)",
         Accept: "application/atom+xml, application/xml, text/xml;q=0.9,*/*;q=0.8",
       },
       next: { revalidate: 600 },

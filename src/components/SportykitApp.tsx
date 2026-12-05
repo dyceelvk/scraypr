@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { BottomNav, Sidebar, TopBar } from "./ob/AppShell";
 import { SportykitLogo } from "./SportykitGraphics";
+import { TypingMotto } from "./TypingMotto";
 import { INITIAL_CHAT_CONVERSATIONS, INITIAL_CHAT_MESSAGES } from "@/lib/chat-seed";
 import { FixturesProvider, useFixtures } from "@/lib/use-fixtures";
 import type { Fixture } from "@/lib/football/types";
@@ -683,12 +684,12 @@ function SportykitAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
           {/* GATE: while the session is being checked, show a quiet loader rather
               than flashing the welcome screen at an already signed-in user. */}
           {authState === "checking" && (
-            <div className="flex flex-col items-center justify-center min-h-[600px] gap-4 px-6">
+            /* No session-speak here. While the check runs the mark sits still and
+               the motto types itself out — the wait is a second, and the user
+               should be told what the product is, not what the browser is doing. */
+            <div className="flex flex-col items-center justify-center min-h-[70vh] gap-5 px-6">
               <SportykitLogo size={64} />
-              <div className="flex items-center gap-2 text-xs font-semibold text-cyan-300">
-                <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
-                Restoring your session…
-              </div>
+              <TypingMotto />
             </div>
           )}
 

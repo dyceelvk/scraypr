@@ -95,7 +95,7 @@ async function fetchFeed(name: string, url: string): Promise<Article[]> {
   try {
     const res = await fetch(url, {
       headers: {
-        "User-Agent": "SportykitBot/1.0 (+https://scraypr.vercel.app)",
+        "User-Agent": "SportykitBot/1.0 (+https://sportykit.vercel.app)",
         Accept: "application/rss+xml, application/xml, text/xml;q=0.9,*/*;q=0.8",
       },
       next: { revalidate: 300 },

@@ -141,7 +141,7 @@ async function leadImageOf(title: string): Promise<string | null> {
         title.replace(/ /g, "_")
       )}?redirect=true`,
       {
-        headers: { "User-Agent": "SportykitBot/1.0 (+https://scraypr.vercel.app)" },
+        headers: { "User-Agent": "SportykitBot/1.0 (+https://sportykit.vercel.app)" },
         signal: AbortSignal.timeout(3500),
         cache: "no-store",
       }
@@ -181,7 +181,7 @@ async function wikipediaLeadImage(
         `${name} football club`
       )}&srlimit=3&format=json&origin=*`,
       {
-        headers: { "User-Agent": "SportykitBot/1.0 (+https://scraypr.vercel.app)" },
+        headers: { "User-Agent": "SportykitBot/1.0 (+https://sportykit.vercel.app)" },
         signal: AbortSignal.timeout(3500),
         cache: "no-store",
       }

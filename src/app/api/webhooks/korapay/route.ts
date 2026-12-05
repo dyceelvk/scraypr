@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
  * we take it from the parsed payload exactly as they sent it.
  *
  * Dashboard: Settings → API Configuration → webhook URL
- *   https://scraypr.vercel.app/api/webhooks/korapay
+ *   https://sportykit.vercel.app/api/webhooks/korapay
  */
 export async function POST(req: NextRequest) {
   const secret = (process.env.KORAPAY_SECRET_KEY ?? "").trim();

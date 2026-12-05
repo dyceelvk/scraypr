@@ -357,7 +357,7 @@
 .kwovit-tile { transform-box: fill-box; transform-origin: center; animation: kwovitPulse 2.4s ease-in-out infinite; }
 .kwovit-cursor {
   display: inline-block; width: 11px; height: 5px; margin-left: 4px; border-radius: 2px;
-  background: linear-gradient(90deg, #F97316, #D97706);
+  background: linear-gradient(90deg, var(--sf-accent), var(--sf-accent-2));
   transform: translateY(-3px); animation: kwovitBlink 1s steps(1, end) infinite;
 }
 @keyframes kwovitDraw { to { stroke-dashoffset: 0; } }

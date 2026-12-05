@@ -11,9 +11,9 @@ import { useEffect, useRef, useState } from "react";
  * It is not redrawn or reinterpreted here — only scaled, and optionally animated
  * with the splash's own draw-on / pulse / blink timings.
  */
-const BRAND_STEM = "#F4F4F5";
-const BRAND_EDGE = "#27272A";
-const BRAND_TILE = "#18181B";
+const BRAND_STEM = "var(--sf-ink)";
+const BRAND_EDGE = "var(--sf-line2)";
+const BRAND_TILE = "var(--sf-panel)";
 
 export function KwovitTile({
   size = 34,
@@ -37,12 +37,14 @@ export function KwovitTile({
     >
       <defs>
         <linearGradient id={`${uid}-arms`} x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#F97316" />
-          <stop offset="100%" stopColor="#D97706" />
+          {/* Sportykit's crimson, not Kwovit's amber: the mark belongs to this
+              product's palette in both themes, geometry untouched. */}
+          <stop offset="0%" stopColor="var(--sf-accent)" />
+          <stop offset="100%" stopColor="var(--sf-accent-2)" />
         </linearGradient>
         <linearGradient id={`${uid}-glow`} x1="0%" y1="100%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#EA580C" stopOpacity="0.22" />
-          <stop offset="100%" stopColor="#FBBF24" stopOpacity="0.08" />
+          <stop offset="0%" stopColor="var(--sf-accent)" stopOpacity="0.20" />
+          <stop offset="100%" stopColor="var(--sf-accent)" stopOpacity="0.06" />
         </linearGradient>
       </defs>
 
