@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { isInstalledApp } from "@/lib/download-app";
 import {
   ArrowLeft,
   User,
@@ -41,6 +42,12 @@ export function SplashScreen({
 }: {
   onNavigate: (screen: ScreenId) => void;
 }) {
+  // Inside the installed Android app there is nothing to install: the card is
+  // for browsers only. The WebView reports itself through its user agent.
+  const [installed, setInstalled] = React.useState(false);
+  React.useEffect(() => {
+    setInstalled(isInstalledApp());
+  }, []);
   return (
     <div className="relative flex flex-col justify-between min-h-[720px] h-full px-6 py-8 overflow-hidden bg-gradient-to-b from-[var(--sf-shell)] via-[var(--sf-panel)] to-[var(--sf-panel)]">
       {/* One accent wash behind the mark — the navy and violet glows this screen
@@ -101,6 +108,7 @@ export function SplashScreen({
             Settings: it is the biggest thing a phone user can do with Sportykit. */}
         <a
           href="/download"
+          hidden={installed}
           className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-[var(--sf-panel)]/90 border border-[var(--sf-line2)] hover:border-[var(--sf-accent-line)] transition-colors"
         >
           <span className="grid place-items-center w-9 h-9 rounded-xl bg-[var(--sf-accent-wash)]">

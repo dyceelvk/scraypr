@@ -44,13 +44,24 @@ export type InstallOutcome = {
   url?: string;
 };
 
-function isStandalone(): boolean {
+/**
+ * Are we already inside an installed shell (the Android app, or a home-screen
+ * install)? A WebView does not report `display-mode: standalone`, so the shell
+ * appends `SportykitApp/<version>` to its user agent — that is the tell.
+ */
+export function isInstalledApp(): boolean {
   if (typeof window === "undefined") return false;
+  if (/ SportykitApp\//.test(window.navigator.userAgent)) return true;
   return (
     window.matchMedia("(display-mode: standalone)").matches ||
     // iOS Safari exposes this non-standard flag.
     (window.navigator as unknown as { standalone?: boolean }).standalone === true
   );
+}
+
+/** Kept for the install flow: "already installed" means the same thing. */
+function isStandalone(): boolean {
+  return isInstalledApp();
 }
 
 export function isIOS(): boolean {

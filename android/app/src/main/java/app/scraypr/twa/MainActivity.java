@@ -72,7 +72,15 @@ public class MainActivity extends android.app.Activity {
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        s.setUserAgentString(s.getUserAgentString() + " SportykitApp/2.5.0");
+        // The web app reads this token to know it is inside the shell (and not a
+        // browser tab), so the version must never be hand-typed again.
+        String shellVersion;
+        try {
+            shellVersion = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception e) {
+            shellVersion = "0";
+        }
+        s.setUserAgentString(s.getUserAgentString() + " SportykitApp/" + shellVersion);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         }

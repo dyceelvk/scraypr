@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Smartphone, X } from "lucide-react";
 import { APP_VERSION } from "@/lib/version";
+import { isInstalledApp } from "@/lib/download-app";
 
 const DISMISS_KEY = "sportykit.installBanner.v1";
 
@@ -24,10 +25,7 @@ export function InstallBanner() {
     } catch {
       /* private mode — just show it */
     }
-    const standalone =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      (window.navigator as unknown as { standalone?: boolean }).standalone === true;
-    if (standalone) return;
+    if (isInstalledApp()) return;
     const timer = setTimeout(() => setShow(true), 1200);
     return () => clearTimeout(timer);
   }, []);
