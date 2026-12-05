@@ -76,7 +76,7 @@ export default function DesignPage() {
               <Chip tone="amber">Value</Chip>
               <Chip tone="rose">Risk</Chip>
               <Chip tone="violet">AI</Chip>
-              <Chip tone="gold">Premium</Chip>
+              <Chip tone="gold">Featured</Chip>
             </div>
             <div className="mt-5">
               <Segmented

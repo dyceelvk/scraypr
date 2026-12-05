@@ -413,6 +413,13 @@ export async function getOverview(): Promise<OverviewData> {
   };
 }
 
+/** Rows created before Sportykit dropped tiers still say "Premium Member". */
+export function normaliseTier(tier: string | null | undefined): string {
+  const value = String(tier ?? "").trim();
+  if (!value || /premium|elite|free/i.test(value)) return "Sportykit Member";
+  return value;
+}
+
 export interface UserRow {
   id: number;
   username: string;
@@ -450,7 +457,7 @@ export async function listUsers(limit = 200): Promise<UserRow[]> {
     id: n(r.id),
     username: r.username,
     email: r.email,
-    tier: r.membership_tier,
+    tier: normaliseTier(r.membership_tier),
     points: n(r.wallet_points),
     joined: r.created_at,
     country: r.country,

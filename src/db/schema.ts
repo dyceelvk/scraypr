@@ -17,7 +17,7 @@ export const users = pgTable("scraypr_users", {
   username: text("username").notNull(),
   email: text("email").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
-  membershipTier: text("membership_tier").notNull().default("Premium Member"),
+  membershipTier: text("membership_tier").notNull().default("Sportykit Member"),
   walletPoints: integer("wallet_points").notNull().default(2450),
   pushNotifications: boolean("push_notifications").notNull().default(true),
   soundAlerts: boolean("sound_alerts").notNull().default(true),

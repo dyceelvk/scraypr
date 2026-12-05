@@ -61,16 +61,24 @@ jobs:
             adb shell input keyevent KEYCODE_HOME
             sleep 4
             adb exec-out screencap -p > shots/01-launcher.png
+            adb logcat -c
             adb shell am start -W -n app.scraypr.twa/.MainActivity | tee shots/launch.txt
-            sleep 50
-            adb exec-out screencap -p > shots/02-launch.png
+            sleep 6
+            adb exec-out screencap -p > shots/02-launch-6s.png
+            adb shell pidof app.scraypr.twa | tee shots/pid.txt
+            adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | tee shots/focus.txt
+            adb logcat -d > shots/logcat-early.txt
+            sleep 25
+            adb exec-out screencap -p > shots/03-launch-30s.png
+            adb shell pidof app.scraypr.twa | tee shots/pid-30s.txt
+            adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" | tee shots/focus-30s.txt
             sleep 20
-            adb exec-out screencap -p > shots/03-welcome.png
+            adb exec-out screencap -p > shots/04-launch-50s.png
             adb shell input swipe 540 1500 540 800 500
             sleep 6
-            adb exec-out screencap -p > shots/04-scrolled.png
-            adb logcat -d -t 800 > shots/logcat.txt
-            adb logcat -d -t 800 | grep -iE "chromium|sportykit|ERR_" | tail -80 > shots/logcat-webview.txt
+            adb exec-out screencap -p > shots/05-scrolled.png
+            adb logcat -d > shots/logcat.txt
+            adb logcat -d | grep -iE "FATAL|AndroidRuntime|chromium|scraypr" | tail -120 > shots/logcat-webview.txt
             ls -l shots
 
       - name: Keep the screenshots

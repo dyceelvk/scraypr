@@ -137,7 +137,7 @@ async function ensureSchemaAndSeed() {
       username TEXT NOT NULL,
       email TEXT NOT NULL UNIQUE,
       password_hash TEXT NOT NULL,
-      membership_tier TEXT NOT NULL DEFAULT 'Premium Member',
+      membership_tier TEXT NOT NULL DEFAULT 'Sportykit Member',
       wallet_points INTEGER NOT NULL DEFAULT 2450,
       push_notifications BOOLEAN NOT NULL DEFAULT TRUE,
       sound_alerts BOOLEAN NOT NULL DEFAULT TRUE,

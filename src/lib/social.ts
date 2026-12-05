@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { normaliseTier } from "@/lib/analytics";
 import { db } from "@/db";
 import { pointsFor } from "@/lib/points";
 
@@ -179,7 +180,7 @@ export async function findUserByCode(code: string): Promise<PublicUser | null> {
     username: row.username,
     userCode: row.user_code,
     avatarUrl: row.avatar_url,
-    membershipTier: row.membership_tier,
+    membershipTier: normaliseTier(row.membership_tier),
     walletPoints: row.wallet_points,
     createdAt: new Date(row.created_at).toISOString(),
   };
@@ -212,7 +213,7 @@ export async function profileFor(userId: number): Promise<PublicUser | null> {
     username: row.username,
     userCode: code,
     avatarUrl: row.avatar_url,
-    membershipTier: row.membership_tier,
+    membershipTier: normaliseTier(row.membership_tier),
     walletPoints: points,
     createdAt: new Date(row.created_at).toISOString(),
   };
@@ -265,7 +266,7 @@ export async function searchUsers(query: string, limit = 12): Promise<PublicUser
     username: row.username,
     userCode: row.user_code,
     avatarUrl: row.avatar_url,
-    membershipTier: row.membership_tier,
+    membershipTier: normaliseTier(row.membership_tier),
     walletPoints: row.wallet_points,
     createdAt: new Date(row.created_at).toISOString(),
   }));
