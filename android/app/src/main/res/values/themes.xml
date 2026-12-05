@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Sportykit" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/sportykit_shell</item>
+        <item name="android:windowBackground">@drawable/splash</item>
         <item name="android:statusBarColor">@color/sportykit_shell</item>
         <item name="android:navigationBarColor">@color/sportykit_shell</item>
     </style>

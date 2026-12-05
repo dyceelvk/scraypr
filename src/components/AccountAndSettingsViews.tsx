@@ -896,25 +896,6 @@ export function SettingsView({
           </div>
         </button>
 
-        {/* The only place a user is ever told how to get the installable app. */}
-        <a
-          href="/download"
-          className="w-full px-4 py-3.5 rounded-2xl scraypr-glass-card hover:border-cyan-400/40 flex items-center justify-between cursor-pointer"
-        >
-          <div className="flex items-center gap-3.5">
-            <Download className="w-5 h-5 text-cyan-300" />
-            <div className="text-left">
-              <span className="block text-sm font-semibold text-white">
-                Download the app
-              </span>
-              <span className="block text-[10.5px] text-slate-400">
-                Android APK · always the latest build
-              </span>
-            </div>
-          </div>
-          <ChevronRight className="w-4 h-4 text-slate-400" />
-        </a>
-
         {/* Delivery channel for match updates while browser push is not available. */}
         <a
           href={TELEGRAM_CHANNEL_URL}

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Sportykit</string>
+    <string name="app_motto">Predict · Win · Enjoy</string>
     <!-- Where the shell loads the app from. -->
     <string name="app_url">https://sportykit.vercel.app</string>
     <string name="offline_message">No connection. Sportykit needs the internet to read the live board.</string>

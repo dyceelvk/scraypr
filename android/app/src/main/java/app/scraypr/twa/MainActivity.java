@@ -20,6 +20,8 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -45,6 +47,10 @@ public class MainActivity extends android.app.Activity {
 
     private WebView web;
     private TextView offline;
+    /* The branded layer that sits over the WebView until the first page paints.
+       Without it the app opens on a black rectangle, which reads as broken even
+       though it is only the network. */
+    private FrameLayout boot;
     private long lastBack = 0L;
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -88,6 +94,7 @@ public class MainActivity extends android.app.Activity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 offline.setVisibility(isOnline() ? View.GONE : View.VISIBLE);
+                hideBoot();
             }
         });
 
@@ -113,6 +120,48 @@ public class MainActivity extends android.app.Activity {
 
         root.addView(web);
         root.addView(offline);
+
+        // Mark, name, motto — the same three things the web entry screen shows.
+        boot = new FrameLayout(this);
+        boot.setBackgroundColor(getResources().getColor(R.color.sportykit_shell));
+        LinearLayout stack = new LinearLayout(this);
+        stack.setOrientation(LinearLayout.VERTICAL);
+        stack.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        FrameLayout.LayoutParams stackParams = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.Gravity.CENTER);
+        ImageView mark = new ImageView(this);
+        mark.setImageResource(R.drawable.sportykit_mark);
+        int markPx = (int) (112 * getResources().getDisplayMetrics().density);
+        LinearLayout.LayoutParams markParams = new LinearLayout.LayoutParams(markPx, markPx);
+        markParams.bottomMargin = (int) (18 * getResources().getDisplayMetrics().density);
+        mark.setLayoutParams(markParams);
+
+        TextView name = new TextView(this);
+        name.setText(R.string.app_name);
+        name.setTextColor(getResources().getColor(R.color.sportykit_ink));
+        name.setTextSize(26);
+        name.setGravity(android.view.Gravity.CENTER);
+
+        TextView motto = new TextView(this);
+        motto.setText(R.string.app_motto);
+        motto.setTextColor(getResources().getColor(R.color.sportykit_muted));
+        motto.setTextSize(10);
+        motto.setLetterSpacing(0.18f);
+        motto.setAllCaps(true);
+        motto.setGravity(android.view.Gravity.CENTER);
+        LinearLayout.LayoutParams mottoParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        mottoParams.topMargin = (int) (10 * getResources().getDisplayMetrics().density);
+        motto.setLayoutParams(mottoParams);
+
+        stack.addView(mark);
+        stack.addView(name);
+        stack.addView(motto);
+        boot.addView(stack, stackParams);
+        root.addView(boot, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
         setContentView(root);
 
         if (isOnline()) {
@@ -137,6 +186,17 @@ public class MainActivity extends android.app.Activity {
         }
         openOutside(uri);
         return true;
+    }
+
+    /** Fade the branded layer out once there is real content underneath. */
+    private void hideBoot() {
+        if (boot == null || boot.getVisibility() != View.VISIBLE) return;
+        boot.animate().alpha(0f).setDuration(260).withEndAction(new Runnable() {
+            @Override
+            public void run() {
+                boot.setVisibility(View.GONE);
+            }
+        }).start();
     }
 
     private void openOutside(Uri uri) {

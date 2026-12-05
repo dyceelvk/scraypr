@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Flat fallback icon for API 23-25; the adaptive icon in mipmap-anydpi-v26
-     takes over on Android 8+. -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/sportykit_shell" />
-    <item android:drawable="@drawable/ic_launcher_foreground" android:gravity="center" />
-</layer-list>

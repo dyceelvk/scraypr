@@ -18,6 +18,7 @@ import {
 import { BottomNav, Sidebar, TopBar } from "./ob/AppShell";
 import { SportykitLogo } from "./SportykitGraphics";
 import { TypingMotto } from "./TypingMotto";
+import { InstallBanner } from "./InstallBanner";
 import { INITIAL_CHAT_CONVERSATIONS, INITIAL_CHAT_MESSAGES } from "@/lib/chat-seed";
 import { FixturesProvider, useFixtures } from "@/lib/use-fixtures";
 import type { Fixture } from "@/lib/football/types";
@@ -667,6 +668,8 @@ function SportykitAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
               <span>{toastMessage}</span>
             </div>
           )}
+
+          {authState === "signed_in" && <InstallBanner />}
 
           {/* ONE scroll region. The header/nav are flex siblings outside it, so the
               footer can never drift below the fold or be clipped by overflow. */}

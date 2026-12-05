@@ -8,4 +8,4 @@
  */
 export const APP_NAME = "Sportykit";
 export const APP_TAGLINE = "Predict · Win · Enjoy";
-export const APP_VERSION = "2.5.0";
+export const APP_VERSION = "2.5.1";

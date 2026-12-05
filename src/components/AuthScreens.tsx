@@ -12,6 +12,8 @@ import {
   AlertCircle,
   Activity,
   Send,
+  Download,
+  Smartphone,
 } from "lucide-react";
 import { EXTERNAL_LINK_PROPS, TELEGRAM_CHANNEL_URL } from "@/lib/community";
 import { SportykitLogo } from "./SportykitGraphics";
@@ -96,6 +98,22 @@ export function SplashScreen({
         >
           Sign In
         </button>
+
+        {/* The install belongs on the first screen, not buried two taps deep in
+            Settings: it is the biggest thing a phone user can do with Sportykit. */}
+        <a
+          href="/download"
+          className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-[var(--sf-panel)]/90 border border-[var(--sf-line2)] hover:border-[var(--sf-accent-line)] transition-colors"
+        >
+          <span className="grid place-items-center w-9 h-9 rounded-xl bg-[var(--sf-accent-wash)] text-[var(--sf-accent)]">
+            <Smartphone className="w-4.5 h-4.5" />
+          </span>
+          <span className="flex-1 min-w-0 text-left">
+            <span className="block text-[13px] font-bold text-white">Get the Android app</span>
+            <span className="block text-[10.5px] text-slate-400">APK · latest build · opens full-screen</span>
+          </span>
+          <Download className="w-4 h-4 text-[var(--sf-accent)]" />
+        </a>
 
         <div className="pt-1 flex flex-col items-center gap-2">
           <p className="text-[11px] text-slate-400 text-center leading-relaxed">

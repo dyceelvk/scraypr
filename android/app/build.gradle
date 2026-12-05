@@ -14,8 +14,8 @@ android {
         targetSdk 34
         // versionCode must only ever go up: it is what Android compares when
         // deciding whether an installed app can be upgraded in place.
-        versionCode 2
-        versionName "2.5.0"
+        versionCode 3
+        versionName "2.5.1"
     }
 
     // Release signing reads a keystore from CI/your machine, never the repo.

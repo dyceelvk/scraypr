@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Sportykit ground and accent. The shell paints these before the web app
-         loads, so they match the web tokens for shell background and accent. -->
+    <!-- Sportykit ground, accent and text. The shell paints these before the web
+         app loads, so they match the web tokens one for one. -->
     <color name="sportykit_shell">#0E0E10</color>
     <color name="sportykit_crimson">#FF4D3D</color>
+    <color name="sportykit_ink">#F4F4F5</color>
+    <color name="sportykit_muted">#9C9CA4</color>
 </resources>

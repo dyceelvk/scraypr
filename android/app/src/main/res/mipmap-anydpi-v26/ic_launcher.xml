@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The real Sportykit mark, rasterised from public/sportykit-logo.svg at every
+     density. The system masks the foreground, so it is rendered inside the
+     66dp safe zone; the background is the app's own shell colour. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/sportykit_shell" />
-    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
 </adaptive-icon>
