@@ -290,6 +290,16 @@ body{ overflow-x:hidden; }
 /* numbers and prices keep the accent */
 [data-theme="light"] .scraypr-btn-gradient{ color:var(--sf-on-accent) !important; }
 
+/* -- horizontal strips -----------------------------------------------------
+   Day tabs, categories and odds run wider than a phone. Cutting them off hard
+   reads as broken layout, so the trailing edge fades: the row still scrolls,
+   but it looks like a row that continues rather than one that got clipped. */
+.sf-fade-x {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 22px), transparent 100%);
+}
+@media (min-width: 640px) { .sf-fade-x { -webkit-mask-image: none; mask-image: none; } }
+
 /* -- legacy utility remap -------------------------------------------------
    The old screens were written in slate/white/cyan utilities against a navy
    ground. Map them onto the tokens so every screen repaints in both themes

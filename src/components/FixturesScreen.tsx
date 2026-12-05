@@ -308,7 +308,7 @@ export function FixturesScreen({
           <div
             role="tablist"
             aria-label="View"
-            className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="sf-fade-x -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {DAY_TABS.map((tab) => {
               const active = tab.id === "tables" ? mode === "tables" : mode === "matches" && day === tab.id;
@@ -368,7 +368,7 @@ export function FixturesScreen({
               <div
                 role="group"
                 aria-label="Competition filter"
-                className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                className="sf-fade-x -mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
                 {(
                   [
