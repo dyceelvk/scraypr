@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { isInstalledApp } from "@/lib/download-app";
+import { installCopy, installTarget, isInstalledApp } from "@/lib/download-app";
 import { Turnstile, TURNSTILE_SITE_KEY } from "./Turnstile";
 import {
   ArrowLeft,
@@ -15,6 +15,7 @@ import {
   Activity,
   Send,
   Download,
+  Share2,
 } from "lucide-react";
 import { EXTERNAL_LINK_PROPS, TELEGRAM_CHANNEL_URL } from "@/lib/community";
 import { SportykitLogo } from "./SportykitGraphics";
@@ -40,14 +41,38 @@ export type ScreenId =
 
 export function SplashScreen({
   onNavigate,
+  onInstall,
 }: {
   onNavigate: (screen: ScreenId) => void;
+  /** The shell's one install handler: prompt on Android, Add to Home Screen on iOS. */
+  onInstall?: () => void;
 }) {
   // Inside the installed Android app there is nothing to install: the card is
   // for browsers only. The WebView reports itself through its user agent.
   const [installed, setInstalled] = React.useState(false);
+  /**
+   * The card used to read "Get the Android app · APK" on every device, which is
+   * a nonsense offer on an iPhone: it sent people to a file iOS cannot open.
+   * Now it names what this device can actually do.
+   */
+  const [offer, setOffer] = React.useState({
+    title: "Install the app",
+    hint: "Opens full-screen from your browser",
+    cta: "Install",
+  });
+  const [iosOffer, setIosOffer] = React.useState(false);
   React.useEffect(() => {
     setInstalled(isInstalledApp());
+    const copy = installCopy();
+    const target = installTarget();
+    setIosOffer(target === "ios");
+    setOffer(
+      target === "ios"
+        ? { title: copy.label, hint: "iPhone · Share → Add to Home Screen", cta: copy.cta }
+        : target === "android"
+          ? { title: "Get the Android app", hint: "APK · latest build · opens full-screen", cta: copy.cta }
+          : { title: "Install the app", hint: "Opens full-screen from your browser", cta: copy.cta }
+    );
   }, []);
   return (
     <div className="relative flex flex-col justify-between min-h-[720px] h-full px-6 py-8 overflow-hidden bg-gradient-to-b from-[var(--sf-shell)] via-[var(--sf-panel)] to-[var(--sf-panel)]">
@@ -107,20 +132,28 @@ export function SplashScreen({
 
         {/* The install belongs on the first screen, not buried two taps deep in
             Settings: it is the biggest thing a phone user can do with Sportykit. */}
-        <a
-          href="/download"
+        <button
+          type="button"
+          onClick={() => {
+            if (onInstall) return onInstall();
+            window.location.assign("/download");
+          }}
           hidden={installed}
-          className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-[var(--sf-panel)]/90 border border-[var(--sf-line2)] hover:border-[var(--sf-accent-line)] transition-colors"
+          className="w-full flex items-center gap-3 px-4 py-3 rounded-2xl bg-[var(--sf-panel)]/90 border border-[var(--sf-line2)] hover:border-[var(--sf-accent-line)] transition-colors cursor-pointer"
         >
           <span className="grid place-items-center w-9 h-9 rounded-xl bg-[var(--sf-accent-wash)]">
             <img src="/sportykit-logo.svg" alt="" width={22} height={22} className="w-[22px] h-[22px]" />
           </span>
           <span className="flex-1 min-w-0 text-left">
-            <span className="block text-[13px] font-bold text-white">Get the Android app</span>
-            <span className="block text-[10.5px] text-slate-400">APK · latest build · opens full-screen</span>
+            <span className="block text-[13px] font-bold text-[var(--sf-ink)]">{offer.title}</span>
+            <span className="block text-[10.5px] text-[var(--sf-quiet)]">{offer.hint}</span>
           </span>
-          <Download className="w-4 h-4 text-[var(--sf-accent)]" />
-        </a>
+          {iosOffer ? (
+            <Share2 className="w-4 h-4 text-[var(--sf-accent)]" />
+          ) : (
+            <Download className="w-4 h-4 text-[var(--sf-accent)]" />
+          )}
+        </button>
 
         <div className="pt-1 flex flex-col items-center gap-2">
           <p className="text-[11px] text-slate-400 text-center leading-relaxed">

@@ -770,7 +770,7 @@ function SportykitAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
 
           {/* SCREEN A: SPLASH — only for visitors without a session */}
           {authState === "signed_out" && activeScreen === "splash" && (
-            <SplashScreen onNavigate={(s) => setActiveScreen(s)} />
+            <SplashScreen onNavigate={(s) => setActiveScreen(s)} onInstall={() => void handleDownloadApp()} />
           )}
 
           {/* SCREEN B: SIGN UP — hidden entirely once signed in */}
