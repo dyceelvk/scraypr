@@ -52,7 +52,7 @@ import {
 } from "./AccountAndSettingsViews";
 import { AIPicksView } from "./AIPicksView";
 import { FixturesScreen, type DayTab, type FixtureMode } from "./FixturesScreen";
-import { PremiumView } from "./PremiumView";
+import { SupportPopup } from "./SupportPopup";
 import { usePoints, formatPoints } from "@/lib/use-points";
 import { AdminView } from "./AdminView";
 import { BookingSlipView } from "./BookingSlipView";
@@ -192,22 +192,11 @@ function SportykitAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
   // ── Points ────────────────────────────────────────────────────────────────
   // One server-backed balance for the whole app. `award()` names an action; the
   // server decides the amount and enforces the daily cap.
-  // Current plan — decides which AI tiers and limits the app shows.
-  const [plan, setPlan] = useState<string>("starter");
-  const isPremium = plan === "premium" || plan === "elite";
-  /** What the profile badge says — taken from the real plan, never hard-coded. */
-  const planLabel =
-    plan === "elite" ? "Elite Member" : plan === "premium" ? "Premium Member" : "Free Member";
+  /** What the profile badge says. Everyone gets the same app; there are no tiers. */
+  const planLabel = "Sportykit Member";
 
-  useEffect(() => {
-    if (authState !== "signed_in") return;
-    fetch("/api/premium", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((d) => {
-        if (d?.status === "ok") setPlan(d.plan ?? "starter");
-      })
-      .catch(() => {});
-  }, [authState, activeScreen]);
+  // The support card: shown once, straight after an account is created.
+  const [supportOpen, setSupportOpen] = useState(false);
 
   const {
     points: pointState,
@@ -595,10 +584,8 @@ function SportykitAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
     signedIn: authState === "signed_in",
     username: signedInIdentity ?? undefined,
     points: livePoints,
-    premium: isPremium,
     slipCount: bookingSlip.legs.length,
     unreadChat: totalUnreadChat,
-    onOpenPremium: () => navigate("premium"),
     onOpenAccount: () => navigate("account"),
     onOpenSlip: () => navigate("booking"),
     // The top-bar search is real: it opens Fixtures filtered by what was typed.
@@ -708,6 +695,8 @@ function SportykitAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
               onAuthSuccess={(u) => {
                 showToast(`Welcome to Sportykit, ${u.username}!`);
                 void enterApp(u);
+                // First run only: the one place we ask for support.
+                setSupportOpen(true);
               }}
             />
           )}
@@ -881,7 +870,7 @@ function SportykitAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
               </div>
               <div className="flex-1 min-h-0 overflow-y-auto">
                 {slipMode === "ai" ? (
-                  <AIPicksView showToast={showToast} onNavigate={setActiveScreen} onPremium={() => setActiveScreen("premium")} />
+                  <AIPicksView showToast={showToast} onNavigate={setActiveScreen} />
                 ) : (
             <BookingSlipView
               slip={bookingSlip}
@@ -918,19 +907,7 @@ function SportykitAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
               onOpenAdmin={() => setActiveScreen("admin")}
               points={pointState}
               onOpenExplore={() => setActiveScreen("explore")}
-              onOpenPremium={() => setActiveScreen("premium")}
-            />
-          )}
-
-          {/* PREMIUM: plans, card checkout and points unlock */}
-          {authState === "signed_in" && activeScreen === "premium" && (
-            <PremiumView
-              onBack={() => setActiveScreen("account")}
-              onOpenChat={() => {
-                setChatMode("ai");
-                setActiveScreen("chat");
-              }}
-              showToast={showToast}
+              onOpenSupport={() => setSupportOpen(true)}
             />
           )}
 
@@ -1051,6 +1028,10 @@ function SportykitAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
         </main>
       </div>
 
+      {/* The support card — asked once, after the account is created. */}
+      {authState === "signed_in" && (
+        <SupportPopup open={supportOpen} onClose={() => setSupportOpen(false)} showToast={showToast} />
+      )}
     </div>
   );
 }

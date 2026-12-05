@@ -481,17 +481,16 @@ export async function markThreadRead(userId: number, threadId: string) {
 
 /* ------------------------------ AI quota ---------------------------------- */
 
-/** Legacy free-tier figure. The live limit comes from the user's plan. */
-export const AI_DAILY_LIMIT = 10;
+/**
+ * One daily AI allowance for everybody.
+ *
+ * It used to be read from a plan. The app no longer has plans, so the ceiling
+ * is simply a guard against runaway loops, not a product tier.
+ */
+export const AI_DAILY_LIMIT = 500;
 
-/** Daily AI allowance for a plan. Premium is the 100-a-day tier. */
-export async function aiLimitFor(userId: number): Promise<number> {
-  try {
-    const { effectivePlan, limitsFor } = await import("@/lib/premium");
-    return limitsFor(await effectivePlan(userId)).aiRequestsPerDay;
-  } catch {
-    return AI_DAILY_LIMIT;
-  }
+export async function aiLimitFor(_userId: number): Promise<number> {
+  return AI_DAILY_LIMIT;
 }
 
 function today(): string {

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import { SupportSettingsPanel } from "./admin/SupportSettings";
 import {
   ArrowLeft,
   Check,
@@ -224,8 +225,8 @@ export function AdminView({ onBack }: { onBack: () => void }) {
           <ArrowLeft className="w-4 h-4" />
         </button>
         <div>
-          <p className="text-[13px] font-extrabold text-white">Admin · Stream servers</p>
-          <p className="text-[10px] text-slate-400">Paste your own match servers here</p>
+          <p className="text-[13px] font-extrabold text-white">Operator console</p>
+          <p className="text-[10px] text-slate-400">Stream servers and support details</p>
         </div>
       </div>
 
@@ -411,6 +412,11 @@ export function AdminView({ onBack }: { onBack: () => void }) {
             </div>
           </div>
         ))}
+
+        {/* Donation details the support card shows — bank, crypto, or a hosted link. */}
+        <div className="pt-2">
+          <SupportSettingsPanel />
+        </div>
       </div>
     </div>
   );

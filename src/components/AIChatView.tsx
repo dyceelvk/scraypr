@@ -373,7 +373,7 @@ export function AIChatView({
             <p className="text-[9.5px] font-semibold text-cyan-300/90 truncate">
               {quota
                 ? `${quota.remaining} of ${quota.limit} requests left today`
-                : "10 requests a day on the free plan"}
+                : "allowance refreshes daily"}
             </p>
             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
               <span className="w-1 h-1 rounded-full bg-emerald-400 animate-pulse" />

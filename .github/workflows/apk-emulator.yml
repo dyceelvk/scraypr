@@ -1,0 +1,97 @@
+name: APK on a real Android device
+
+# Runs the shipped Sportykit APK inside a real Android emulator, on a runner that
+# has KVM, and keeps the screenshots. This exists because the sandbox that builds
+# the APK has no /dev/kvm: the only honest way to see what a person installing
+# Sportykit actually sees is a device, not a browser with a mobile viewport.
+#
+# Trigger it by hand (Actions → Run workflow) or from the API after an APK change.
+on:
+  workflow_dispatch:
+    inputs:
+      apk:
+        description: Path to the APK inside the repo
+        required: false
+        default: android/qa/sportykit.apk
+      boot_wait:
+        description: Seconds to wait after launching before the first screenshot
+        required: false
+        default: "45"
+  push:
+    paths:
+      - "android/qa/sportykit.apk"
+      - ".github/workflows/apk-emulator.yml"
+
+jobs:
+  emulator:
+    name: Install and drive the APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Facts about the APK under test
+        run: |
+          mkdir -p shots
+          ls -l "${{ inputs.apk || 'android/qa/sportykit.apk' }}"
+          sha256sum "${{ inputs.apk || 'android/qa/sportykit.apk' }}" | tee shots/apk-sha256.txt
+
+      - name: Run on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          ram-size: 2048
+          disable-animations: false
+          emulator-options: >-
+            -no-window -no-audio -no-boot-anim -no-snapshot
+            -gpu swiftshader_indirect -camera-back none -camera-front none
+          script: |
+            set -x
+            APK="${{ inputs.apk || 'android/qa/sportykit.apk' }}"
+
+            # What the device believes it installed.
+            adb shell getprop ro.build.version.release | tee shots/android.txt
+            adb install -r "$APK" | tee shots/install.txt
+
+            # Launcher icon: home screen first, then open the app.
+            adb shell input keyevent KEYCODE_HOME
+            sleep 3
+            adb exec-out screencap -p > shots/01-launcher.png
+
+            adb shell monkey -p app.scraypr.twa -c android.intent.category.LAUNCHER 1 || \
+              adb shell am start -n app.scraypr.twa/.MainActivity
+            sleep "${{ inputs.boot_wait || '45' }}"
+            adb exec-out screencap -p > shots/02-launch.png
+
+            # Signed out: the welcome screen with the install card.
+            sleep 15
+            adb exec-out screencap -p > shots/03-welcome.png
+
+            # Dark and light, via the in-app theme switch is a tap target we do not
+            # want to guess at; instead record the shell as it is and scroll once.
+            adb shell input swipe 540 1400 540 700 400
+            sleep 4
+            adb exec-out screencap -p > shots/04-scrolled.png
+
+            # Evidence the WebView really loaded the live site, not an offline page.
+            adb logcat -d -t 400 | grep -iE "chromium|sportykit|net::ERR" | tail -60 > shots/logcat-webview.txt || true
+
+            adb shell dumpsys package app.scraypr.twa | grep -E "versionName|versionCode|firstInstallTime|lastUpdateTime" | tee shots/package.txt
+
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-emulator-shots
+          path: shots/
+          if-no-files-found: warn
+          retention-days: 14

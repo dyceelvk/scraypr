@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     "The full terms of service for Sportykit: what the app is, how booking codes and live watch links work, what we measure, our give-aways, and responsible gambling.",
 };
 
-const UPDATED = "4 December 2026";
+const UPDATED = "1 December 2026";
 const VERSION = "1.0";
 
 type Section = { id: string; title: string; body: React.ReactNode };
@@ -255,7 +255,7 @@ export default function TermsPage() {
       body: (
         <>
           <p>
-            From time to time Sportykit may give things away: point boosts, premium days, code-of-the-day credits, data
+            From time to time Sportykit may give things away: point boosts, bonus credits, code-of-the-day credits, data
             vouchers, airtime, or other rewards funded by us or by a partner. The purpose is simple — to make helping
             people place better-considered slips worth their while.
           </p>
@@ -342,17 +342,44 @@ export default function TermsPage() {
     },
     {
       id: "premium",
-      title: "13. Premium, payments and refunds",
+      title: "13. Price of the Service, the withdrawn payment pane, and support",
       body: (
         <>
           <p>
-            Parts of the Service are free; some features may be sold as premium. Prices are shown before you pay. Where
-            a payment provider processes your payment, their terms also apply to that transaction.
+            <b className="text-white">The Service is free.</b> No feature of Sportykit is unlocked by a payment, a plan
+            or a subscription, and we take no money for access to anything inside the app. Everything described in these
+            Terms — the live board, the AI reads, the research pass, every code band, saved slips and the chat — is
+            available to any account in good standing.
           </p>
           <p>
-            Subscriptions renew until cancelled, and you can cancel at any time; access continues to the end of the paid
-            period. If a paid feature is materially broken and we cannot fix it, ask us within 14 days and we will refund
-            that period. We do not refund on the basis of a bet outcome — Sportykit does not sell outcomes.
+            <b className="text-white">The in-app payment pane has been withdrawn.</b> An in-app payment pane was built
+            while we prepared to sell access to parts of the Service, and it is no longer part of Sportykit: it has been
+            removed from the app, and the features it would have sold are simply free. The reason, recorded here because
+            this page is where we account for what we do: taking money means verification, reconciliation, chargebacks
+            and support that we cannot yet run to the standard we would want to be held to, and we would rather carry the
+            cost of the Service ourselves for now than collect naira through a setup we cannot yet stand behind. When
+            this work is done to our own standard, paid access may return; if it does, prices will be shown in full
+            before you pay anything, nothing already free will be taken away, and any payment provider's terms will
+            apply to that transaction alongside these Terms.
+          </p>
+          <p>
+            Anything paid through the earlier pane that has not been used is refunded on request within 14 days — write
+            to us from the email address on the account. We do not refund on the basis of a bet outcome: Sportykit does
+            not sell outcomes, and section 19 explains why.
+          </p>
+          <p>
+            <b className="text-white">Support and donations.</b> You can choose to support Sportykit voluntarily. Support
+            is a gift towards the running and building of the Service, not a purchase: it buys no feature, no rank, no
+            priority queue and no influence over a prediction, it is not refundable once sent, and it creates no
+            obligation on us beyond spending it on the Service. Donation details — bank account or crypto address, set by
+            us — are shown inside the app and may change without notice; always check them in the app before sending
+            anything. Nobody from Sportykit will ever ask you to send money to a different account, in a direct message,
+            or in exchange for a &ldquo;sure&rdquo; code. If someone does, they are not us: report it and ignore it.
+          </p>
+          <p>
+            <b className="text-white">Betting money is never ours.</b> Stakes, deposits and winnings move between you and
+            whichever licensed operator you bet with. Sportykit never holds, moves, or settles betting funds, and we are
+            not a party to your bet.
           </p>
         </>
       ),
@@ -405,7 +432,8 @@ export default function TermsPage() {
           </p>
           <p>
             Where liability cannot be excluded, our total liability for any claim relating to the Service is limited to
-            the greater of (a) the amount you paid us in the twelve months before the claim, or (b) NGN 20,000. Nothing
+            the greater of (a) the amount you paid us for the Service in the twelve months before the claim — which is
+            ordinarily nothing, because the Service is free — or (b) NGN 20,000. Nothing
             in these Terms limits liability for fraud, for death or personal injury caused by negligence, or for anything
             else that cannot lawfully be limited.
           </p>
@@ -468,7 +496,7 @@ export default function TermsPage() {
             You may stop using Sportykit and ask us to delete your account at any time; the Privacy page explains exactly
             what is deleted and what is kept in aggregate. We may terminate this agreement if you materially breach these
             Terms, if we are required to by law, or if we discontinue the Service, in which case we will give reasonable
-            notice and refund any unused paid period.
+            notice and refund any unused paid period, if any exists.
           </p>
         </>
       ),

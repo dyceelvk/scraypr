@@ -18,7 +18,6 @@ import {
   Bell,
   Calendar,
   Compass,
-  Crown,
   Gift,
   Layers,
   MessageSquare,
@@ -44,7 +43,6 @@ export const SCREEN_META: Partial<Record<ScreenId, { title: string; subtitle: st
   insights: { title: "Insights", subtitle: "Form, trends and the model's track record" },
   leagues: { title: "Leagues", subtitle: "Competitions and tables" },
   account: { title: "Account", subtitle: "Profile, preferences and the app install" },
-  premium: { title: "Premium", subtitle: "Plans, limits and what they unlock" },
   settings: { title: "Settings", subtitle: "Notifications, privacy and your data" },
   admin: { title: "Operator console", subtitle: "Streams and delivery" },
   messages: { title: "Messages", subtitle: "Direct threads" },
@@ -64,10 +62,8 @@ export interface ShellProps {
   signedIn: boolean;
   username?: string;
   points?: number;
-  premium?: boolean;
   slipCount?: number;
   unreadChat?: number;
-  onOpenPremium?: () => void;
   onOpenAccount?: () => void;
   onOpenSlip?: () => void;
   onSearch?: (query: string) => void;
@@ -81,7 +77,6 @@ function navItems(props: ShellProps): NavItem[] {
     { id: "booking", label: "Board", icon: Ticket, group: "play", badge: props.slipCount },
     { id: "chat", label: "Chat", icon: MessageSquare, group: "talk", badge: props.unreadChat },
     { id: "account", label: "Account", icon: UserIcon, group: "you" },
-    { id: "premium", label: "Premium", icon: Crown, group: "you" },
   ];
 }
 
@@ -184,18 +179,6 @@ export function Sidebar(props: ShellProps) {
           </div>
         )}
 
-        {/* Sportykit is free while it is being built. No plan, no upgrade path —
-            the whole product is unlocked for everybody who signs in. */}
-        <div className="rounded-xl bg-brand-soft p-3 ring-1 ring-[var(--sf-line)]">
-          <div className="flex items-center gap-1.5 text-[12.5px] font-bold text-white">
-            <Crown className="h-3.5 w-3.5 text-emerald-300" />
-            Free while we build
-          </div>
-          <p className="mt-1 text-[10.5px] leading-snug text-slate-300">
-            Every code band, the research pass and the whole board — no plan, no card, no limit to buy.
-          </p>
-        </div>
-
         <button
           type="button"
           onClick={() => props.onNavigate("chat")}
@@ -296,20 +279,6 @@ export function TopBar(props: ShellProps) {
               <PointsIcon size={13} />
               <span className="font-mono text-[11px] tabular-nums">{(props.points ?? 0).toLocaleString()}</span>
               <span className="font-mono text-[8.5px] uppercase tracking-[0.1em] text-[var(--sf-quiet)]">pts</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={props.onOpenPremium}
-              className={cn(
-                "hidden h-8 items-center gap-1.5 rounded-full px-2.5 text-[11.5px] font-semibold ring-1 sm:flex cursor-pointer",
-                props.premium
-                  ? "bg-emerald-500/12 text-emerald-200 ring-emerald-400/35"
-                  : "bg-ink-700/80 text-slate-200 ring-white/10 hover:ring-white/20"
-              )}
-            >
-              <Crown className="h-3.5 w-3.5" />
-              {props.premium ? "Premium" : "Upgrade"}
             </button>
 
             <button

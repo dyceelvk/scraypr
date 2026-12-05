@@ -31,7 +31,6 @@ export type ScreenId =
   | "booking"
   | "account"
   | "explore"
-  | "premium"
   | "messages"
   | "admin"
   | "settings";

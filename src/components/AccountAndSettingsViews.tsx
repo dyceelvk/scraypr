@@ -7,7 +7,7 @@ import {
   ArrowLeft,
   ChevronRight,
   Compass,
-  Crown,
+  HeartHandshake,
   Download,
   Trophy,
   ClipboardList,
@@ -104,15 +104,15 @@ export function AccountView({
   isAdmin = false,
   points,
   onOpenExplore,
-  onOpenPremium,
+  onOpenSupport,
 }: {
   user: UserProfile;
   /** Live loyalty balance + ledger, owned by the app shell. */
   points?: import("@/lib/use-points").PointsState | null;
   /** Explore (news, transfers, world club directory) lives off the five tabs. */
   onOpenExplore?: () => void;
-  /** Opens the Premium plans + checkout screen. */
-  onOpenPremium?: () => void;
+  /** Opens the support (donation) card. */
+  onOpenSupport?: () => void;
   predictions: UserPredictionItem[];
   savedMatchIds: string[];
   onToggleSavedMatch?: (matchId: string) => void;
@@ -727,14 +727,12 @@ export function AccountView({
             icon: Settings,
             action: onOpenSettings,
           },
-          // Premium is hidden while Sportykit is free: the row stays, but it no
-          // longer leads anywhere and claims nothing.
           {
-            id: "free",
-            label: "Everything is free",
-            badge: "while we build",
-            icon: Crown,
-            action: () => {},
+            id: "support",
+            label: "Support Sportykit",
+            badge: "Donate",
+            icon: HeartHandshake,
+            action: () => onOpenSupport?.(),
           },
           {
             id: "explore",
@@ -1069,7 +1067,7 @@ export function SettingsView({
                 <div className="flex items-center gap-3 text-[11.5px]">
                   <a href="/terms" className="font-bold text-[var(--sf-accent)] underline">Terms</a>
                   <a href="/terms#privacy" className="font-bold text-[var(--sf-accent)] underline">Privacy</a>
-                  <span className="text-slate-500">Free to use — no plan, no upgrade.</span>
+                  <span className="text-slate-500">Built by RielOS.</span>
                 </div>
               </>
             )}

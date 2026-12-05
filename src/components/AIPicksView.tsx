@@ -22,7 +22,6 @@ import {
   Ticket,
   TrendingUp,
   Zap,
-  Crown,
   Target,
 } from "lucide-react";
 
@@ -114,14 +113,10 @@ const TIER_STYLE: Record<Code["tier"], { chip: string; ring: string; icon: typeo
 export function AIPicksView({
   showToast,
   onNavigate,
-  onPremium,
 }: {
   showToast: (m: string) => void;
   onNavigate: (screen: "home" | "insights" | "leagues" | "fixtures") => void;
-  /** Opens the Premium screen (plans + checkout). */
-  onPremium?: () => void;
 }) {
-  const [plan, setPlan] = useState<string>("starter");
   const [board, setBoard] = useState<Board | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -165,16 +160,6 @@ export function AIPicksView({
 
   // Kick off the first analysis. State is only written after the first await, so
   // this does not trigger a synchronous setState cascade.
-  useEffect(() => {
-    // The plan decides how many tiers are unlocked below.
-    fetch("/api/premium", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((d) => {
-        if (d?.status === "ok") setPlan(d.plan ?? "starter");
-      })
-      .catch(() => {});
-  }, []);
-
   useEffect(() => {
     let cancelled = false;
     void (async () => {
@@ -268,18 +253,9 @@ export function AIPicksView({
 
   const briefing = board.briefing;
   const topCodes = board.codes ?? [];
-  const paid = plan === "premium" || plan === "elite";
 
   return (
     <div className="px-4 pt-4 pb-8 space-y-3">
-      {/* Plan strip: free accounts see exactly what Premium adds. */}
-      <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[var(--sf-panel)] border border-[var(--sf-line)]">
-        <Crown className="w-4 h-4 shrink-0 text-emerald-300" />
-        <span className="min-w-0 flex-1">
-          <span className="block text-[11.5px] font-extrabold text-white">Everything is free</span>
-          <span className="block text-[10px] text-slate-300/85">Every code band and the full research pass — no plan to buy.</span>
-        </span>
-      </div>
       {/* ---------- AI HEADER ---------- */}
       <div className="rounded-3xl p-4 bg-gradient-to-br from-[var(--sf-panel)] via-[var(--sf-raise)] to-[var(--sf-panel)] border border-cyan-400/35">
         <div className="flex items-start justify-between gap-2">
