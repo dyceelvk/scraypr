@@ -51,8 +51,7 @@ export const DEFAULT_SUPPORT: SupportSettings = {
   heading: "Help us build Sportykit",
   message:
     "We are still building this — a clearer, better way to research matches and back your read.\n" +
-    "We are RielOS (rielincos.com), the founder and head company behind Sportykit and more, and we fund this work ourselves. Every donation, however small, goes straight back into the data, research and engineering that keep it moving.\n" +
-    "We appreciate anything you can give today.",
+    "We are RielOS (rielincos.com), the founder and head company behind Sportykit and more, and we fund this work ourselves. Every donation, however small, goes straight back into the data, research and engineering that keep it moving.",
   thanks: "Thank you for supporting the process.",
   companyName: "RielOS",
   companyUrl: "https://rielincos.com",
@@ -186,7 +185,9 @@ export function publicSupport(settings: SupportSettings) {
   const channels = settings.channels.filter((c) => {
     if (!c.enabled) return false;
     if (c.kind === "link") return Boolean(c.url);
-    return c.fields.some((f) => f.value.trim());
+    // Two rows, not one: an account number with no account name, or a network
+    // with no address, is not something anyone can pay into.
+    return c.fields.filter((f) => f.value.trim()).length >= 2;
   });
   return {
     heading: settings.heading,

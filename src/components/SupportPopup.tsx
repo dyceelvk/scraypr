@@ -167,7 +167,7 @@ export function SupportPopup({
                         href={channel.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-2 grid h-10 place-items-center rounded-xl bg-[var(--sf-accent)] text-[12.5px] font-bold text-white"
+                        className="scraypr-btn-gradient mt-2 grid h-10 place-items-center rounded-xl text-[12.5px] font-bold"
                       >
                         Open payment page
                       </a>
@@ -204,13 +204,26 @@ export function SupportPopup({
         <div className="space-y-2 px-5 pb-5 pt-3">
           {!showDetails ? (
             <>
-              <button
-                type="button"
-                onClick={() => setShowDetails(true)}
-                className="grid h-11 w-full place-items-center rounded-xl bg-[var(--sf-accent)] text-[13px] font-bold text-white cursor-pointer"
-              >
-                Donate
-              </button>
+              {ready ? (
+                <button
+                  type="button"
+                  onClick={() => setShowDetails(true)}
+                  className="scraypr-btn-gradient grid h-11 w-full place-items-center rounded-xl text-[13px] font-bold cursor-pointer"
+                >
+                  Donate
+                </button>
+              ) : (
+                // Nothing to pay into yet: send people to RielOS instead of a
+                // Donate button that opens an apology.
+                <a
+                  href={companyUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="scraypr-btn-gradient grid h-11 w-full place-items-center rounded-xl text-[13px] font-bold"
+                >
+                  Donate through {company}
+                </a>
+              )}
               <button
                 type="button"
                 onClick={onClose}
@@ -246,5 +259,4 @@ export function SupportPopup({
 /** Rendered for the half-second before /api/support answers. */
 const DEFAULT_MESSAGE =
   "We are still building this — a clearer, better way to research matches and back your read.\n" +
-  "We are RielOS (rielincos.com), the founder and head company behind Sportykit and more, and we fund this work ourselves. Every donation, however small, goes straight back into the data, research and engineering that keep it moving.\n" +
-  "We appreciate anything you can give today.";
+  "We are RielOS (rielincos.com), the founder and head company behind Sportykit and more, and we fund this work ourselves. Every donation, however small, goes straight back into the data, research and engineering that keep it moving.";

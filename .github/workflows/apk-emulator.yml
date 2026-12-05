@@ -13,10 +13,6 @@ on:
         description: Path to the APK inside the repo
         required: false
         default: android/qa/sportykit.apk
-      boot_wait:
-        description: Seconds to wait after launching before the first screenshot
-        required: false
-        default: "45"
   push:
     paths:
       - "android/qa/sportykit.apk"
@@ -54,38 +50,28 @@ jobs:
           emulator-options: >-
             -no-window -no-audio -no-boot-anim -no-snapshot
             -gpu swiftshader_indirect -camera-back none -camera-front none
+          # The runner runs each line through /bin/sh separately, so every line
+          # here is a complete command: no continuations, no multi-line blocks.
           script: |
-            set -x
-            APK="${{ inputs.apk || 'android/qa/sportykit.apk' }}"
-
-            # What the device believes it installed.
-            adb shell getprop ro.build.version.release | tee shots/android.txt
-            adb install -r "$APK" | tee shots/install.txt
-
-            # Launcher icon: home screen first, then open the app.
-            adb shell input keyevent KEYCODE_HOME
-            sleep 3
-            adb exec-out screencap -p > shots/01-launcher.png
-
-            adb shell monkey -p app.scraypr.twa -c android.intent.category.LAUNCHER 1 || \
-              adb shell am start -n app.scraypr.twa/.MainActivity
-            sleep "${{ inputs.boot_wait || '45' }}"
-            adb exec-out screencap -p > shots/02-launch.png
-
-            # Signed out: the welcome screen with the install card.
-            sleep 15
-            adb exec-out screencap -p > shots/03-welcome.png
-
-            # Dark and light, via the in-app theme switch is a tap target we do not
-            # want to guess at; instead record the shell as it is and scroll once.
-            adb shell input swipe 540 1400 540 700 400
-            sleep 4
-            adb exec-out screencap -p > shots/04-scrolled.png
-
-            # Evidence the WebView really loaded the live site, not an offline page.
-            adb logcat -d -t 400 | grep -iE "chromium|sportykit|net::ERR" | tail -60 > shots/logcat-webview.txt || true
-
+            adb wait-for-device
+            sleep 20
+            adb install -r -g android/qa/sportykit.apk 2>&1 | tee shots/install.txt
+            adb shell pm list packages | grep scraypr | tee shots/packages.txt
             adb shell dumpsys package app.scraypr.twa | grep -E "versionName|versionCode|firstInstallTime|lastUpdateTime" | tee shots/package.txt
+            adb shell input keyevent KEYCODE_HOME
+            sleep 4
+            adb exec-out screencap -p > shots/01-launcher.png
+            adb shell am start -W -n app.scraypr.twa/.MainActivity | tee shots/launch.txt
+            sleep 50
+            adb exec-out screencap -p > shots/02-launch.png
+            sleep 20
+            adb exec-out screencap -p > shots/03-welcome.png
+            adb shell input swipe 540 1500 540 800 500
+            sleep 6
+            adb exec-out screencap -p > shots/04-scrolled.png
+            adb logcat -d -t 800 > shots/logcat.txt
+            adb logcat -d -t 800 | grep -iE "chromium|sportykit|ERR_" | tail -80 > shots/logcat-webview.txt
+            ls -l shots
 
       - name: Keep the screenshots
         if: always()
