@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Sportykit's own ground and accent. These are what the shell paints
-         before the web app loads; they must match --sf-shell / --sf-accent. -->
+    <!-- Sportykit ground and accent. The shell paints these before the web app
+         loads, so they match the web tokens for shell background and accent. -->
     <color name="sportykit_shell">#0E0E10</color>
     <color name="sportykit_crimson">#FF4D3D</color>
 </resources>
