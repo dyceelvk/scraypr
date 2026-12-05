@@ -2,9 +2,9 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <!-- Stylised "S" made of two strokes, matching the app mark. -->
+    <!-- The formal S, in Sportykit crimson. -->
     <path
-        android:strokeColor="#38D6F5"
+        android:strokeColor="@color/sportykit_crimson"
         android:strokeWidth="9"
         android:strokeLineCap="round"
         android:pathData="M68,38 C68,30 60,27 53,29 C45,31 42,38 47,43 C52,48 64,47 66,55 C68,63 61,68 53,67 C47,66 43,63 42,59" />

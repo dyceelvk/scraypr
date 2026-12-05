@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Scraypr" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/scraypr_navy</item>
-        <item name="android:statusBarColor">@color/scraypr_navy</item>
-        <item name="android:navigationBarColor">@color/scraypr_navy</item>
+    <style name="Theme.Sportykit" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/sportykit_shell</item>
+        <item name="android:statusBarColor">@color/sportykit_shell</item>
+        <item name="android:navigationBarColor">@color/sportykit_shell</item>
     </style>
 </resources>

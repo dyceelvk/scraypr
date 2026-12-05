@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { S3Client, GetObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, GetObjectCommand, HeadObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 export const runtime = "nodejs";
@@ -33,7 +33,11 @@ function r2(): S3Client | null {
 export async function GET(req: Request) {
   const version = (process.env.APK_VERSION ?? "").trim();
   const bucket = process.env.R2_BUCKET?.trim() || "holupp-media";
-  const key = process.env.APK_KEY?.trim() || "scraypr/releases/scraypr.apk";
+  /* The release object moved with the rename. A build is uploaded to
+     `sportykit/releases/sportykit.apk`; until one is, the old object still
+     answers, so the download link never breaks. */
+  const legacyKey = "scraypr/releases/scraypr.apk";
+  const key = process.env.APK_KEY?.trim() || "sportykit/releases/sportykit.apk";
 
   if (!version) {
     // Nothing published yet — say so honestly instead of a broken redirect.
@@ -46,13 +50,26 @@ export async function GET(req: Request) {
   }
 
   try {
+    // Pick whichever object actually exists, newest first.
+    let objectKey = key;
+    try {
+      await client.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
+    } catch {
+      try {
+        await client.send(new HeadObjectCommand({ Bucket: bucket, Key: legacyKey }));
+        objectKey = legacyKey;
+      } catch {
+        return NextResponse.redirect(new URL("/download/status", req.url), 302);
+      }
+    }
+
     // 10 minutes is plenty for a phone to start the transfer.
     const signed = await getSignedUrl(
       client,
       new GetObjectCommand({
         Bucket: bucket,
-        Key: key,
-        ResponseContentDisposition: `attachment; filename="scraypr-${version}.apk"`,
+        Key: objectKey,
+        ResponseContentDisposition: `attachment; filename="sportykit-${version}.apk"`,
         ResponseContentType: "application/vnd.android.package-archive",
       }),
       { expiresIn: 600 }

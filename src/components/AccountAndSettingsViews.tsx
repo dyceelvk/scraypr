@@ -1,5 +1,6 @@
 "use client";
 
+import { APP_NAME, APP_TAGLINE, APP_VERSION } from "@/lib/version";
 import React, { useState } from "react";
 import { ProfileHero } from "./ProfileHero";
 import {
@@ -1061,10 +1062,10 @@ export function SettingsView({
                   <SportykitLogo size={42} />
                   <div>
                     <h3 className="text-base font-extrabold text-white">
-                      SCRAYPR v2.4
+                      {APP_NAME} v{APP_VERSION}
                     </h3>
                     <p className="text-xs text-cyan-300">
-                      Predict • Win • Enjoy
+                      {APP_TAGLINE}
                     </p>
                   </div>
                 </div>

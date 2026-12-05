@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="scraypr_navy">#050A1C</color>
-    <color name="scraypr_cyan">#38D6F5</color>
+    <!-- Sportykit's own ground and accent. These are what the shell paints
+         before the web app loads; they must match --sf-shell / --sf-accent. -->
+    <color name="sportykit_shell">#0E0E10</color>
+    <color name="sportykit_crimson">#FF4D3D</color>
 </resources>

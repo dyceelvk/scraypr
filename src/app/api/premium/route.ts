@@ -93,7 +93,7 @@ export async function POST(req: NextRequest) {
       const init = await startCheckout(
         session.userId,
         planId,
-        profile?.fullName ? `${profile.username}@scraypr.app` : `${profile?.username ?? "player"}@scraypr.app`,
+        profile?.fullName ? `${profile.username}@sportykit.app` : `${profile?.username ?? "player"}@sportykit.app`,
         callbackUrl,
         body.provider as Provider | undefined,
         body.payCurrency

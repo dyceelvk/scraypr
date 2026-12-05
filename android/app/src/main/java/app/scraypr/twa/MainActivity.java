@@ -24,12 +24,12 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 /**
- * The Scraypr Android shell.
+ * The Sportykit Android shell.
  *
  * Deliberately thin: the product is the web app, so the shell must not fork it.
  * What it does add is the handful of things a browser tab cannot give you:
  *   · a real home-screen icon and no address bar
- *   · an external browser for anything that is not scraypr (payment pages,
+ *   · an external browser for anything that is not Sportykit (payment pages,
  *     booking codes, watch links) so a provider redirect can never trap the
  *     user inside the shell
  *   · a native file download path for CSV/slip exports
@@ -38,7 +38,10 @@ import android.widget.Toast;
  */
 public class MainActivity extends android.app.Activity {
 
-    private static final String HOME = "scraypr.vercel.app";
+    /* Both hostnames stay inside the shell: sportykit.vercel.app is the current
+       one, scraypr.vercel.app is where older links and installs still point.
+       Bouncing either to a browser would strand those users. */
+    private static final String[] HOME_HOSTS = { "sportykit.vercel.app", "scraypr.vercel.app" };
 
     private WebView web;
     private TextView offline;
@@ -50,10 +53,10 @@ public class MainActivity extends android.app.Activity {
         super.onCreate(state);
 
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Color.parseColor("#050A1C"));
+        root.setBackgroundColor(getResources().getColor(R.color.sportykit_shell));
 
         web = new WebView(this);
-        web.setBackgroundColor(Color.parseColor("#050A1C"));
+        web.setBackgroundColor(getResources().getColor(R.color.sportykit_shell));
         web.setLayoutParams(new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
@@ -63,7 +66,7 @@ public class MainActivity extends android.app.Activity {
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        s.setUserAgentString(s.getUserAgentString() + " ScrayprApp/1.0.0");
+        s.setUserAgentString(s.getUserAgentString() + " SportykitApp/2.5.0");
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
         }
@@ -120,11 +123,13 @@ public class MainActivity extends android.app.Activity {
         }
     }
 
-    /** Keep scraypr inside the shell; send everything else to a real browser. */
+    /** Keep Sportykit inside the shell; send everything else to a real browser. */
     private boolean routeOut(Uri uri) {
         String host = uri.getHost() == null ? "" : uri.getHost();
         String scheme = uri.getScheme() == null ? "" : uri.getScheme();
-        if (host.endsWith(HOME)) return false;
+        for (String home : HOME_HOSTS) {
+            if (host.equals(home) || host.endsWith("." + home)) return false;
+        }
         if (!scheme.startsWith("http")) {
             // tel:, mailto:, whatsapp:, intent: — hand to the OS.
             openOutside(uri);
