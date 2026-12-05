@@ -30,7 +30,7 @@ export function TelegramCard({
       <a
         href={TELEGRAM_CHANNEL_URL}
         {...EXTERNAL_LINK_PROPS}
-        aria-label="Join the Scraypr Updates channel on Telegram"
+        aria-label="Join the Sportykit Updates channel on Telegram"
         className={`flex items-center gap-3 rounded-2xl border border-sky-400/30 bg-[linear-gradient(110deg,var(--sf-panel)_0%,var(--sf-panel)_60%,var(--sf-panel)_100%)] px-3.5 py-2.5 transition-colors hover:border-sky-300/60 ${className}`}
       >
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-500/20 text-sky-300">
@@ -54,7 +54,7 @@ export function TelegramCard({
 
   return (
     <section
-      aria-label="Scraypr on Telegram"
+      aria-label="Sportykit on Telegram"
       className={`overflow-hidden rounded-3xl border border-sky-400/30 bg-[linear-gradient(135deg,var(--sf-panel)_0%,var(--sf-panel)_55%,var(--sf-panel)_100%)] ${className}`}
     >
       <div className="flex items-start gap-3.5 p-4">
@@ -63,7 +63,7 @@ export function TelegramCard({
         </span>
         <div className="min-w-0 flex-1">
           <h3 className="text-[14.5px] font-extrabold leading-tight text-white">
-            Scraypr Updates
+            Sportykit Updates
           </h3>
           <p className="mt-1 text-[12px] leading-snug text-slate-300">
             We drop match updates, kick-off reminders and results in our Telegram
@@ -87,7 +87,7 @@ export function TelegramCard({
         {TELEGRAM_GROUP_URL ? (
           <>
             <span className="min-w-0 flex-1 text-[12px] leading-snug text-slate-200">
-              Talk matches with other Scraypr predictors.
+              Talk matches with other Sportykit predictors.
             </span>
             <a
               href={TELEGRAM_GROUP_URL}

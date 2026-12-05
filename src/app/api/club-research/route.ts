@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 /**
  * GET /api/club-research?name=Arsenal&country=England
  *
- * Scraypr does its own research here. Instead of waiting for a data vendor to
+ * Sportykit does its own research here. Instead of waiting for a data vendor to
  * license a squad feed, the route walks the open web: it queries the Google News
  * index for the club's *current* reporting — transfers, signings, injuries,
  * suspensions, contract news — and returns the headlines with the publisher's
@@ -64,7 +64,7 @@ async function search(query: string): Promise<Story[]> {
     "&hl=en-NG&gl=NG&ceid=NG:en";
   const res = await fetch(url, {
     cache: "no-store",
-    headers: { "User-Agent": "ScrayprBot/1.0 (+https://scraypr.vercel.app)" },
+    headers: { "User-Agent": "SportykitBot/1.0 (+https://scraypr.vercel.app)" },
     signal: AbortSignal.timeout(9000),
   });
   if (!res.ok) return [];

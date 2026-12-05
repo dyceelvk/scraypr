@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 /**
  * GET /api/predict
  *
- * Runs the Scraypr AI prediction engine over the live SportyBet feed and returns
+ * Runs the Sportykit AI prediction engine over the live SportyBet feed and returns
  * ranked legs, ready-built codes and per-fixture forecasts.
  *
  * `?refresh=1` bypasses the 60s upstream cache.

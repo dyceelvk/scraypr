@@ -57,7 +57,7 @@ function normalise(query: string) {
 }
 
 /**
- * A process-local cache. Scraypr does not run a Postgres cache for Kwov — the
+ * A process-local cache. Sportykit does not run a Postgres cache for Kwov — the
  * answer is one Map, which keeps search keyless and dependency-free.
  */
 const cache = new Map<string, { at: number; results: WebResult[] }>();

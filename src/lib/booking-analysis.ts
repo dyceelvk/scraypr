@@ -1,5 +1,5 @@
 /**
- * Scraypr Booking Slip — prediction analysis.
+ * Sportykit Booking Slip — prediction analysis.
  *
  * Every number produced here comes from a REAL fixture on the live board: the
  * bookmaker's own prices (SportyBet), de-vigged into probabilities, plus the

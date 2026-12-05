@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 /**
  * Server-side session handling.
  *
- * Scraypr previously had NO session at all: the app assumed a single row in
+ * Sportykit previously had NO session at all: the app assumed a single row in
  * `scraypr_users`, so signing up overwrote the existing account and the client
  * could never tell whether it was signed in. That is what caused the "why am I
  * seeing sign up again" loop.

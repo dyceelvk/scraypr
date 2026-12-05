@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { LeagueBadge, LeagueId } from "./ScrayprGraphics";
+import { LeagueBadge, LeagueId } from "./SportykitGraphics";
 import { R2Image, r2Src } from "./R2Image";
 
 /**

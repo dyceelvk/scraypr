@@ -1,7 +1,7 @@
 /**
  * Community links — the single place to change them.
  *
- *   CHANNEL  Where Scraypr drops match updates. Live today.
+ *   CHANNEL  Where Sportykit drops match updates. Live today.
  *   GROUP    The discussion group that will be linked to the channel. It has not
  *            been created yet, so it is `null`; every screen that shows it renders an
  *            honest "coming soon" state instead of a dead button.
@@ -25,7 +25,7 @@ function telegramUrl(raw: string | undefined | null): string | null {
   }
 }
 
-/** Scraypr Updates — the Telegram channel. */
+/** Sportykit Updates — the Telegram channel. */
 export const TELEGRAM_CHANNEL_URL: string =
   telegramUrl(process.env.NEXT_PUBLIC_TELEGRAM_CHANNEL_URL) ?? "https://t.me/scraypr";
 

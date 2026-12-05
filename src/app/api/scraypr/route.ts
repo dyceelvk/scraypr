@@ -276,7 +276,7 @@ export async function GET() {
   } catch (error) {
     console.error("Error in GET /api/scraypr:", error);
     return NextResponse.json(
-      { status: "error", message: "Failed to load Scraypr state" },
+      { status: "error", message: "Failed to load Sportykit state" },
       { status: 500 }
     );
   }
@@ -331,7 +331,7 @@ export async function POST(req: NextRequest) {
 
       // Usernames must stay unique too, so `Alex` and `Alex` don't collide.
       const baseUsername =
-        fullName.replace(/\s+/g, "") || cleanEmail.split("@")[0] || "ScrayprUser";
+        fullName.replace(/\s+/g, "") || cleanEmail.split("@")[0] || "SportykitUser";
       let username = baseUsername;
       for (let attempt = 1; attempt < 50; attempt++) {
         const [taken] = await db
@@ -514,7 +514,7 @@ export async function POST(req: NextRequest) {
         .insert(chatMessages)
         .values({
           conversationId,
-          senderName: senderName || "ScrayprUser",
+          senderName: senderName || "SportykitUser",
           senderType: "user",
           content: content?.trim() || "Shared a matchday photo 🏟️",
           imageUrl: imageUrl || null,

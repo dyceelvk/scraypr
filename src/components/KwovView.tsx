@@ -74,7 +74,7 @@ type ReadPage = { url: string; title: string; description: string; headings: str
 type HistoryRow = { id: string; title: string; url: string; read_at: string };
 
 /**
- * Kwov — the browser inside Scraypr. Real tabs, real history, a reader view,
+ * Kwov — the browser inside Sportykit. Real tabs, real history, a reader view,
  * and a search that the agent borrows when it needs to read the web.
  */
 const HISTORY_KEY = "scraypr:kwov-history";
@@ -270,7 +270,7 @@ export function KwovView({ onExit }: { onExit?: () => void }) {
     <div className="kwov kwov-full">
       {entering && <KwovEntry onDone={() => setEntering(false)} />}
       <div className="kwov-tabs" role="tablist" aria-label="Kwov tabs">
-        <button type="button" className="kwov-exit" onClick={() => onExit?.()} title="Back to Scraypr" aria-label="Back to Scraypr"><ArrowLeft size={14} /></button>
+        <button type="button" className="kwov-exit" onClick={() => onExit?.()} title="Back to Sportykit" aria-label="Back to Sportykit"><ArrowLeft size={14} /></button>
         <div className="kwov-tab-strip">
           {tabs.map((tab) => (
             <div key={tab.id} className={`kwov-tab ${tab.id === activeId ? "on" : ""}`}>
@@ -372,7 +372,7 @@ export function KwovView({ onExit }: { onExit?: () => void }) {
                   <KwovitTile size={26} />
                   <h1>Kwov</h1>
                 </div>
-                <p>The web, inside Scraypr — search, read, and open any page without leaving the app.</p>
+                <p>The web, inside Sportykit — search, read, and open any page without leaving the app.</p>
                 <form className="kwov-home-search" onSubmit={(event) => { event.preventDefault(); void go(address); }}>
                   <Search size={16} />
                   <input value={address} onChange={(event) => setAddress(event.target.value)} placeholder="Search the web or enter an address" aria-label="Search the web" />

@@ -88,7 +88,7 @@ export function KwovMark({ size = 32 }: { size?: number; tone?: "brand" | "mono"
 
 /**
  * Kwov's opening sequence — the splash from the kwovit app, played inside
- * Scraypr: the tile draws itself, the wordmark settles, the cursor blinks.
+ * Sportykit: the tile draws itself, the wordmark settles, the cursor blinks.
  * Short enough to feel like opening something; a tap skips it.
  */
 export function KwovEntry({ onDone }: { onDone: () => void }) {
@@ -137,7 +137,7 @@ export function KwovEntry({ onDone }: { onDone: () => void }) {
       <span className="kwov-entry-word">
         kwov<span className="kwovit-cursor" aria-hidden="true" />
       </span>
-      <span className="kwov-entry-line">the web, without leaving Scraypr</span>
+      <span className="kwov-entry-line">the web, without leaving Sportykit</span>
     </button>
   );
 }

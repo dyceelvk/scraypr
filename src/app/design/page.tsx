@@ -34,7 +34,7 @@ export default function DesignPage() {
       <div className="mx-auto max-w-5xl space-y-8">
         <header className="space-y-2">
           <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-slate-500">
-            <AiOrb size={14} /> Scraypr design system
+            <AiOrb size={14} /> Sportykit design system
           </div>
           <h1 className="font-display text-3xl font-bold tracking-tight">
             The option-B look, on live components

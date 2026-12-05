@@ -1,5 +1,5 @@
 /**
- * Scraypr Premium — plans, entitlements and the payment record.
+ * Sportykit Premium — plans, entitlements and the payment record.
  *
  * PAYMENTS ARE PROVIDER-AGNOSTIC. No single processor owns the money flow, and
  * one specific vendor was explicitly ruled out, so nothing here assumes one. A plan is
@@ -403,7 +403,7 @@ async function startKorapay(
       amount: plan.priceNgn,
       currency: "NGN",
       reference,
-      narration: `Scraypr ${plan.name} — 1 month`,
+      narration: `Sportykit ${plan.name} — 1 month`,
       // Everything the buyer might actually have in Nigeria.
       channels: ["card", "bank_transfer", "pay_with_bank"],
       default_channel: "card",
@@ -463,7 +463,7 @@ async function startCrypto(
       price_currency: "usd",
       pay_currency: payCurrency,
       order_id: reference,
-      order_description: `Scraypr ${plan.name} — 1 month`,
+      order_description: `Sportykit ${plan.name} — 1 month`,
       ipn_callback_url: `${origin}/api/webhooks/crypto`,
       success_url: `${callbackUrl}?reference=${reference}`,
       cancel_url: `${origin}/premium`,

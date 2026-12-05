@@ -69,7 +69,7 @@ export default async function PremiumCallbackPage({
           href="/"
           className="mt-5 inline-flex w-full items-center justify-center py-3 rounded-2xl bg-[linear-gradient(135deg,var(--sf-accent),var(--sf-accent))] text-white text-sm font-extrabold"
         >
-          Back to Scraypr
+          Back to Sportykit
         </Link>
       </div>
     </main>

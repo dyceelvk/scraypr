@@ -8,7 +8,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 /**
- * Scraypr tables live in the shared Supabase (RielOS) project under a
+ * Sportykit tables live in the shared Supabase (RielOS) project under a
  * `scraypr_` prefix so they never collide with the host application's tables.
  */
 export const users = pgTable("scraypr_users", {

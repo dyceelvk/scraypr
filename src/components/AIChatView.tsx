@@ -13,7 +13,7 @@ import {
   AlertTriangle,
   Ticket,
 } from "lucide-react";
-import { ScrayprLogo } from "./ScrayprGraphics";
+import { SportykitLogo } from "./SportykitGraphics";
 
 /* ------------------------------- Types ---------------------------------- */
 
@@ -108,7 +108,7 @@ export function AIChatView({
       id: "intro",
       role: "assistant",
       text:
-        "Omo, I'm Scraypr AI. I read the live SportyBet board myself — fixtures, prices, " +
+        "Omo, I'm Sportykit AI. I read the live SportyBet board myself — fixtures, prices, " +
         "every market — and I build the codes.\n\nAsk me anything: how many games dey today, " +
         "analyse a club, or tell me your budget and I'll hand you a real booking code.",
     },
@@ -366,10 +366,10 @@ export function AIChatView({
         >
           <ArrowLeft className="w-4 h-4" />
         </button>
-        <ScrayprLogo size={30} />
+        <SportykitLogo size={30} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <h2 className="text-[13px] font-extrabold text-white truncate">Scraypr AI</h2>
+            <h2 className="text-[13px] font-extrabold text-white truncate">Sportykit AI</h2>
             <p className="text-[9.5px] font-semibold text-cyan-300/90 truncate">
               {quota
                 ? `${quota.remaining} of ${quota.limit} requests left today`
@@ -401,7 +401,7 @@ export function AIChatView({
                     <span className="w-4 h-4 rounded-full bg-gradient-to-br from-cyan-400 to-purple-600 flex items-center justify-center text-[8px] font-extrabold text-white">
                       AI
                     </span>
-                    <span className="text-[10px] font-bold text-cyan-300">Scraypr AI</span>
+                    <span className="text-[10px] font-bold text-cyan-300">Sportykit AI</span>
                     {turn.reply?.meta.source === "llm" && (
                       <span className="text-[9px] text-slate-500">· live</span>
                     )}
@@ -705,7 +705,7 @@ export function AIChatView({
                 void send(input);
               }
             }}
-            placeholder="Ask Scraypr AI… e.g. 2 sure odds with 4k"
+            placeholder="Ask Sportykit AI… e.g. 2 sure odds with 4k"
             className="flex-1 resize-none max-h-24 bg-[var(--sf-raise)] border border-white/10 rounded-2xl px-3 py-2 text-[12.5px] text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400/50"
           />
           <button

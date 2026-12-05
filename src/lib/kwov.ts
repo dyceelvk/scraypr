@@ -1,5 +1,5 @@
 /**
- * Kwov is the browser built into Scraypr. Tabs, history and a start page live
+ * Kwov is the browser built into Sportykit. Tabs, history and a start page live
  * here; the agent uses the same search feed so its reading matches yours.
  */
 export type KwovTab = {

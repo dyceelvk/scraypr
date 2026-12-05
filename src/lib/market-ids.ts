@@ -1,5 +1,5 @@
 /**
- * Scraypr market id -> SportyBet identifiers.
+ * Sportykit market id -> SportyBet identifiers.
  * Verified live: 1X2 = market 1 (outcomes 1/2/3); Over/Under 2.5 = market 18
  * with specifier "total=2.5" (12 = Over, 13 = Under); GG/NG = market 29
  * (74 = Yes, 76 = No).

@@ -311,7 +311,7 @@ export function RewardsView({ onBack }: { onBack: () => void }) {
             </div>
             <p className="mt-1.5 text-[9.5px] text-slate-400">
               {account.betsToUnlock > 0
-                ? `${account.betsToUnlock} more bets from Scraypr codes to unlock. Coins stay static until then.`
+                ? `${account.betsToUnlock} more bets from Sportykit codes to unlock. Coins stay static until then.`
                 : "Unlocked. Your coins are now live."}
             </p>
           </div>
@@ -474,7 +474,7 @@ export function RewardsView({ onBack }: { onBack: () => void }) {
           </div>
 
           <p className="text-[9px] text-slate-500 leading-snug text-center px-2">
-            Coins and points are held on Scraypr&apos;s server. Nothing here is a promise of profit.
+            Coins and points are held on Sportykit&apos;s server. Nothing here is a promise of profit.
             Betting involves risk — 18+.
           </p>
         </>

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Scraypr AI — the primary screen.
+ * Sportykit AI — the primary screen.
  *
  * The user does not pick matches. The engine picks them, builds the codes, and
  * this screen hands over the result: one tap mints a genuine SportyBet booking
@@ -234,7 +234,7 @@ export function AIPicksView({
           <Brain className="w-10 h-10 text-cyan-400" />
           <span className="absolute inset-0 rounded-full bg-cyan-400/20 blur-xl animate-pulse" />
         </div>
-        <p className="text-sm font-bold text-white">Scraypr AI is analysing the board…</p>
+        <p className="text-sm font-bold text-white">Sportykit AI is analysing the board…</p>
         <p className="text-[11px] text-slate-400 text-center">
           Pulling live prices and scoring every market.
         </p>
@@ -288,7 +288,7 @@ export function AIPicksView({
               <Target className="w-4 h-4 text-cyan-300" />
             </div>
             <div>
-              <h1 className="text-sm font-extrabold text-white leading-tight">Scraypr AI Picks</h1>
+              <h1 className="text-sm font-extrabold text-white leading-tight">Sportykit AI Picks</h1>
               <p className="text-[10px] text-cyan-300/80">
                 {board.fixturesAnalysed} fixtures · {board.marketsRead?.toLocaleString()} markets read
               </p>
@@ -317,7 +317,7 @@ export function AIPicksView({
             <p className="text-[11px] text-slate-300 leading-relaxed">{briefing.analysis}</p>
             <p className="text-[9px] text-slate-500">
               {briefing.source === "llm"
-                ? `Written by AI (${briefing.provider}). Numbers from the Scraypr engine.`
+                ? `Written by AI (${briefing.provider}). Numbers from the Sportykit engine.`
                 : "Engine summary — AI commentary is not configured on this deployment."}
             </p>
           </div>

@@ -1,5 +1,5 @@
 /**
- * Scraypr AI — the prediction engine.
+ * Sportykit AI — the prediction engine.
  *
  * WHAT THIS DOES
  * Transforms live SportyBet prices into a full probability model for every

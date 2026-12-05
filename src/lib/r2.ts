@@ -2,7 +2,7 @@ import { S3Client, GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 /**
- * Cloudflare R2 storage for Scraypr media (stadium photography, predictor
+ * Cloudflare R2 storage for Sportykit media (stadium photography, predictor
  * chat attachments). R2 exposes an S3-compatible API.
  */
 const accountId = process.env.R2_ACCOUNT_ID;

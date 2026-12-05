@@ -58,7 +58,7 @@ function headers(): Record<string, string> {
     "Content-Type": "application/json",
     "Current-Country": REGION.toUpperCase(),
     "User-Agent":
-      "Mozilla/5.0 (compatible; ScrayprBot/1.0; +https://scraypr.vercel.app)",
+      "Mozilla/5.0 (compatible; SportykitBot/1.0; +https://scraypr.vercel.app)",
   };
 }
 
@@ -123,7 +123,7 @@ async function request<T>(
 /* --------------------------------- Types --------------------------------- */
 
 export interface LiveOffer {
-  /** Scraypr market key, e.g. "OU_2_5_UNDER". */
+  /** Sportykit market key, e.g. "OU_2_5_UNDER". */
   market: string;
   label: string;
   odds: number;
@@ -185,7 +185,7 @@ export { MARKET_MAP } from "./market-ids";
 
 /** Canonical description of one harvestable outcome family. */
 export interface MarketSpec {
-  key: string;          // Scraypr market key, e.g. "OU_2_5_OVER"
+  key: string;          // Sportykit market key, e.g. "OU_2_5_OVER"
   label: string;        // human label, e.g. "Over 2.5 Goals"
   marketId: string;
   specifier: string | null;
@@ -242,7 +242,7 @@ function marketSpecs(): MarketSpec[] {
 
 export const MARKET_SPECS = marketSpecs();
 
-/** All outcomes present on one event, keyed by Scraypr market key. */
+/** All outcomes present on one event, keyed by Sportykit market key. */
 export function harvestOffers(eventId: string, markets: RawMarket[] | undefined): LiveOffer[] {
   const byMarket = new Map<string, RawMarket>();
   for (const m of markets ?? []) {

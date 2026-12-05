@@ -9,7 +9,7 @@ import type { BookingSlipController } from "@/lib/use-booking-slip";
 import { track } from "@/lib/use-tracking";
 
 /**
- * "Predict for me" — the button that makes Scraypr do the reading.
+ * "Predict for me" — the button that makes Sportykit do the reading.
  *
  * Pressing it starts a real research pass on the server (see
  * /api/predict-for-me): the board is read, every market is priced, each
@@ -146,7 +146,7 @@ export function PredictForMe({
           showToast(
             placed.length
               ? `${placed.length} pick${placed.length === 1 ? "" : "s"} put on your board — ${donePicks[0].marketLabel} leads it.`
-              : "Scraypr's picks are ready, but they could not be booked just now."
+              : "Sportykit's picks are ready, but they could not be booked just now."
           );
         }
       };
@@ -200,7 +200,7 @@ export function PredictForMe({
         <span className="min-w-0 flex-1">
           <span className="block text-[12px] font-semibold leading-tight text-[var(--sf-ink)]">Predict for me</span>
           <span className="mt-0.5 block text-[10.5px] leading-tight text-[var(--sf-muted)]">
-            Scraypr reads the games that have not started and picks for you
+            Sportykit reads the games that have not started and picks for you
           </span>
         </span>
         <span className="shrink-0 rounded-full border border-[var(--sf-accent-line)] px-2 py-1 font-mono text-[9px] uppercase tracking-[0.1em] text-[var(--sf-accent)]">
@@ -224,7 +224,7 @@ export function PredictForMe({
             ) : (
               <Check className="w-3.5 h-3.5 text-emerald-300" />
             )}
-            {phase === "working" ? "Scraypr is working" : phase === "error" ? "Research stopped" : "Research finished"}
+            {phase === "working" ? "Sportykit is working" : phase === "error" ? "Research stopped" : "Research finished"}
           </span>
           <span className="text-[10px] font-semibold text-slate-400 tabular-nums">
             {elapsed}s{phase === "working" ? " · running" : ""}
@@ -380,7 +380,7 @@ function PitchScan({ working, done }: { working: boolean; done: boolean }) {
         .scry-dot { animation: scryDot 0.5s ease-out both; }
         .scry-pulse { animation: scryPulse 2s ease-in-out infinite; }
       `}</style>
-      <svg viewBox="0 0 220 120" className="w-full h-[92px]" role="img" aria-label="Scraypr reading the pitch">
+      <svg viewBox="0 0 220 120" className="w-full h-[92px]" role="img" aria-label="Sportykit reading the pitch">
         <defs>
           <linearGradient id="scrySweepGrad" x1="0" y1="0" x2="1" y2="0">
             <stop offset="0%" stopColor="#22D3EE" stopOpacity="0" />

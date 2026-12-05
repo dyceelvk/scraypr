@@ -1,4 +1,4 @@
-# Scraypr
+# Sportykit
 
 AI football analysis, slip codes and a points economy. Next.js 16 app + a thin
 Android shell that serves the same app from `/download`.

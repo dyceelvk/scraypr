@@ -4,7 +4,7 @@ import { VALID_MATCH_ID } from "@/lib/match-registry";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertCircle, Loader2 } from "lucide-react";
-import { ScrayprLogo, TeamCrest } from "./ScrayprGraphics";
+import { SportykitLogo, TeamCrest } from "./SportykitGraphics";
 import {
   formatAmount,
   formatOdds,
@@ -74,9 +74,9 @@ export function SharedSlipView({ token }: { token: string }) {
   return (
     <div className="min-h-screen w-full bg-[var(--sf-shell)] text-slate-100 flex flex-col items-center px-4 py-8">
       <div className="w-full max-w-[440px] space-y-4">
-        {/* Brand header — real Scraypr logo, unchanged */}
+        {/* Brand header — real Sportykit logo, unchanged */}
         <div className="flex flex-col items-center text-center gap-2 pb-1">
-          <ScrayprLogo size={56} />
+          <SportykitLogo size={56} />
           <h1 className="text-xl font-extrabold text-white tracking-tight">
             Shared Booking Slip
           </h1>
@@ -213,7 +213,7 @@ export function SharedSlipView({ token }: { token: string }) {
               <p className="text-[10px] leading-relaxed text-slate-400">
                 {slip.selections.every((s) => VALID_MATCH_ID.test(s.matchId))
                   ? `Estimated hit chance ${slip.combinedProbability}% — the bookmaker's prices with its margin removed, multiplied across the selections (assumes each is independent). Prices are those captured when this slip was saved and may have moved since. Not a guarantee. 18+ — please play responsibly.`
-                  : `Estimated hit chance ${slip.combinedProbability}% based on Scraypr's earlier benchmark model, assuming each selection is independent. This slip was saved before live bookmaker prices were used, so its prices are model reference odds, not a live sportsbook feed. 18+ — please play responsibly.`}
+                  : `Estimated hit chance ${slip.combinedProbability}% based on Sportykit's earlier benchmark model, assuming each selection is independent. This slip was saved before live bookmaker prices were used, so its prices are model reference odds, not a live sportsbook feed. 18+ — please play responsibly.`}
               </p>
             </div>
 
@@ -221,7 +221,7 @@ export function SharedSlipView({ token }: { token: string }) {
               href="/"
               className="block w-full py-3.5 rounded-2xl font-bold text-sm text-white text-center scraypr-btn-gradient transition-all"
             >
-              Build your own slip on Scraypr
+              Build your own slip on Sportykit
             </Link>
           </>
         )}

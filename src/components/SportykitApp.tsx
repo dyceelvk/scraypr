@@ -16,7 +16,7 @@ import {
   Target,
 } from "lucide-react";
 import { BottomNav, Sidebar, TopBar } from "./ob/AppShell";
-import { ScrayprLogo } from "./ScrayprGraphics";
+import { SportykitLogo } from "./SportykitGraphics";
 import { INITIAL_CHAT_CONVERSATIONS, INITIAL_CHAT_MESSAGES } from "@/lib/chat-seed";
 import { FixturesProvider, useFixtures } from "@/lib/use-fixtures";
 import type { Fixture } from "@/lib/football/types";
@@ -58,7 +58,7 @@ import { useBookingSlip } from "@/lib/use-booking-slip";
 
 /** Screen → address-bar path. Screens without a path keep their internal state. */
 const SCREEN_PATHS: Partial<Record<ScreenId, string>> = {
-  // Scraypr opens on the fixtures board: what is on, when, at what price.
+  // Sportykit opens on the fixtures board: what is on, when, at what price.
   fixtures: "/",
   aipicks: "/picks",
   booking: "/board",
@@ -68,7 +68,7 @@ const SCREEN_PATHS: Partial<Record<ScreenId, string>> = {
 };
 
 
-function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
+function SportykitAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
   // Default to "home" so the user lands directly on the rich Home Dashboard, with 1-click access to Splash/SignUp/Login & all 11 screens
   /**
    * Auth gate. `authState` starts as "checking" so we never flash the welcome /
@@ -93,7 +93,7 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
 
   /**
    * Every main screen gets a real path, so the browser's back button walks
-   * Scraypr's own history instead of throwing the user out of the app. These
+   * Sportykit's own history instead of throwing the user out of the app. These
    * paths are rewritten to "/" in next.config, and the screen state stays the
    * source of truth — we only mirror it into the address bar.
    */
@@ -141,8 +141,8 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
 
   // Backend-persisted state
   const [user, setUser] = useState<UserProfile>({
-    fullName: "Scraypr User",
-    username: "ScrayprUser",
+    fullName: "Sportykit User",
+    username: "SportykitUser",
     email: "user@scraypr.app",
     membershipTier: "Free Member",
     walletPoints: 2450,
@@ -165,7 +165,7 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
   );
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [showIosInstall, setShowIosInstall] = useState(false);
-  // Which face of the Chat tab is showing: the Scraypr AI agent (default) or the
+  // Which face of the Chat tab is showing: the Sportykit AI agent (default) or the
   // existing community chat rooms. Both live under the same bottom-nav tab — no
   // screen was removed.
   // Chat opens as a normal messenger: rooms, DMs and the operator's live picture.
@@ -364,7 +364,7 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
           setActiveScreen("splash");
         }
       } catch (err) {
-        console.error("Failed to fetch initial Scraypr state:", err);
+        console.error("Failed to fetch initial Sportykit state:", err);
         setAuthState("signed_out");
         setActiveScreen("splash");
       }
@@ -410,7 +410,7 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
     setPredictions([]);
     setSavedMatchIds([]);
     setActiveScreen("splash");
-    showToast("Signed out of Scraypr");
+    showToast("Signed out of Sportykit");
   }
 
   async function handleToggleSaveMatch(matchId: string) {
@@ -497,7 +497,7 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
         body: JSON.stringify({
           action: "send_message",
           ...payload,
-          senderName: user.username || "ScrayprUser",
+          senderName: user.username || "SportykitUser",
         }),
       });
       const data = await res.json();
@@ -532,11 +532,11 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
   async function handleUpdateUser(patch: Partial<UserProfile>) {
     setUser((prev) => ({ ...prev, ...patch }));
     if (patch.pushNotifications === true) {
-      // Real alerts: goals / kick-offs / full-time for matches you follow, while Scraypr is open.
+      // Real alerts: goals / kick-offs / full-time for matches you follow, while Sportykit is open.
       if (typeof Notification !== "undefined" && Notification.permission === "default") {
         void Notification.requestPermission();
       }
-      showToast("Alerts on. Goals for saved matches show while Scraypr is open — join our Telegram channel for updates any time.");
+      showToast("Alerts on. Goals for saved matches show while Sportykit is open — join our Telegram channel for updates any time.");
     }
     try {
       const res = await fetch("/api/scraypr", {
@@ -619,18 +619,18 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
 
         <main className="flex-1 min-h-0 w-full grid grid-cols-1 lg:grid-cols-8 gap-4 px-0 sm:px-4 py-0 sm:py-4 items-stretch overflow-y-auto lg:overflow-hidden">
 
-        {/* CENTER COLUMN: Primary Mobile-First Scraypr Application Frame */}
+        {/* CENTER COLUMN: Primary Mobile-First Sportykit Application Frame */}
         <section className="lg:col-span-5 w-full max-w-[440px] lg:max-w-none mx-auto lg:rounded-2xl lg:border lg:border-white/6 lg:shadow-none lg:h-auto lg:max-h-none relative h-full min-h-0 max-h-[100dvh] sm:max-h-[790px] sm:h-[790px] sm:rounded-[38px] bg-[var(--sf-shell)] sm:border-[3px] sm:border-[var(--sf-raise)] sm:shadow-[0_24px_80px_rgba(14,165,233,0.22)] overflow-hidden flex flex-col">
           {/* iOS "Add to Home Screen" guidance — iOS has no install prompt, so we
               show the documented gesture instead of pretending to download. */}
           {showIosInstall && (
             <div className="absolute inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end justify-center p-3">
               <div className="w-full max-w-sm rounded-3xl bg-[var(--sf-panel)] border border-cyan-400/30 p-4 space-y-2">
-                <h3 className="text-sm font-extrabold text-white">Install Scraypr on iPhone</h3>
+                <h3 className="text-sm font-extrabold text-white">Install Sportykit on iPhone</h3>
                 <ol className="text-[11px] text-slate-300 space-y-1 list-decimal list-inside">
                   <li>Tap the Share button in Safari (the square with an arrow).</li>
                   <li>Scroll down and tap &quot;Add to Home Screen&quot;.</li>
-                  <li>Tap &quot;Add&quot; — Scraypr opens full-screen from your home screen.</li>
+                  <li>Tap &quot;Add&quot; — Sportykit opens full-screen from your home screen.</li>
                 </ol>
                 <button
                   type="button"
@@ -684,7 +684,7 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
               than flashing the welcome screen at an already signed-in user. */}
           {authState === "checking" && (
             <div className="flex flex-col items-center justify-center min-h-[600px] gap-4 px-6">
-              <ScrayprLogo size={64} />
+              <SportykitLogo size={64} />
               <div className="flex items-center gap-2 text-xs font-semibold text-cyan-300">
                 <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
                 Restoring your session…
@@ -702,7 +702,7 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
             <SignUpScreen
               onNavigate={(s) => setActiveScreen(s)}
               onAuthSuccess={(u) => {
-                showToast(`Welcome to Scraypr, ${u.username}!`);
+                showToast(`Welcome to Sportykit, ${u.username}!`);
                 void enterApp(u);
               }}
             />
@@ -788,7 +788,7 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
             <AdminView onBack={() => setActiveScreen("account")} />
           )}
 
-          {/* SCREEN M: KWOV — the company browser, running inside Scraypr.
+          {/* SCREEN M: KWOV — the company browser, running inside Sportykit.
               Explore (news, videos, pictures, clubs) stays reachable from Account. */}
           {authState === "signed_in" && activeScreen === "explore" && (
             <div className="flex min-h-0 flex-1 flex-col">
@@ -802,7 +802,7 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
             <div className="flex min-h-0 flex-1 flex-col">
               <DirectChatView
                 myCode={userProfileCode}
-                myName={user.username || user.fullName || "Scraypr User"}
+                myName={user.username || user.fullName || "Sportykit User"}
                 myAvatar={user.avatarUrl ?? null}
                 onBack={() => setActiveScreen("chat")}
                 onHome={() => setActiveScreen("fixtures")}
@@ -813,7 +813,7 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
           {/* SCREEN I: CHAT — a standard messenger. No pill strip across the top
               and no bottom tab bar underneath: the conversation owns the screen,
               the composer sits on the bottom edge, and the back key in the header
-              returns to Scraypr. The AI room lives in the header as one action. */}
+              returns to Sportykit. The AI room lives in the header as one action. */}
           {authState === "signed_in" && activeScreen === "chat" && (
             <div className="flex min-h-0 flex-1 flex-col">
               <div className="flex min-h-0 flex-1 flex-col">
@@ -827,7 +827,7 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
                     <ChatView
                       conversations={conversations}
                       messages={messages}
-                      currentUsername={user.username || "ScrayprUser"}
+                      currentUsername={user.username || "SportykitUser"}
                       onSendMessage={handleSendMessage}
                       myCode={userProfileCode}
                       onOpenDirect={() => setActiveScreen("messages")}
@@ -1032,7 +1032,7 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
               Real booking codes
             </div>
             <p className="leading-relaxed text-slate-400">
-              Build a slip from live SportyBet odds and Scraypr returns a genuine
+              Build a slip from live SportyBet odds and Sportykit returns a genuine
               booking code you can load in the SportyBet app.
             </p>
             <button
@@ -1052,10 +1052,10 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
 }
 
 /** The app, with one live-fixtures loop shared by every screen. */
-export function ScrayprApp({ initialScreen }: { initialScreen?: ScreenId } = {}) {
+export function SportykitApp({ initialScreen }: { initialScreen?: ScreenId } = {}) {
   return (
     <FixturesProvider>
-      <ScrayprAppInner initialScreen={initialScreen} />
+      <SportykitAppInner initialScreen={initialScreen} />
     </FixturesProvider>
   );
 }

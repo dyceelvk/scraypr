@@ -153,7 +153,7 @@ export function AdminDashboard({ viewer }: { viewer: string }) {
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
           <div className="min-w-0">
             <h1 className="flex items-center gap-2 text-[16px] font-extrabold text-white">
-              <ShieldCheck className="h-4 w-4 text-cyan-300" /> Scraypr admin
+              <ShieldCheck className="h-4 w-4 text-cyan-300" /> Sportykit admin
             </h1>
             <p className="truncate text-[11px] text-slate-400">
               {viewer} · {o ? `updated ${ago(o.generatedAt, now)}` : "loading…"}

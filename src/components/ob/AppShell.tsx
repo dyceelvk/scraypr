@@ -9,7 +9,7 @@
  * 5-destination bottom bar on mobile. Everything inside is the real app:
  * live fixtures, real SportyBet codes, real points, real chat.
  *
- * Rules kept from the original brand direction: the existing Scraypr logo is
+ * Rules kept from the original brand direction: the existing Sportykit logo is
  * used untouched, and no star or sparkle glyph appears anywhere.
  */
 
@@ -28,7 +28,7 @@ import {
   X,
 } from "lucide-react";
 import { AiOrb, PointsIcon } from "./icons";
-import { ScrayprLogo } from "../ScrayprGraphics";
+import { SportykitLogo } from "../SportykitGraphics";
 import { cn } from "@/lib/cn";
 import type { ScreenId } from "../AuthScreens";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -107,7 +107,7 @@ export function Sidebar(props: ShellProps) {
 
   return (
     <aside
-      aria-label="Scraypr navigation"
+      aria-label="Sportykit navigation"
       className="hidden lg:flex lg:w-[258px] lg:shrink-0 lg:flex-col lg:min-h-0 lg:overflow-y-auto no-scrollbar border-r border-white/6 bg-ink-950/60"
     >
       <div className="flex h-14 items-center gap-2 px-4">
@@ -115,10 +115,10 @@ export function Sidebar(props: ShellProps) {
           type="button"
           onClick={() => props.onNavigate("explore")}
           className="flex items-center gap-2.5 cursor-pointer"
-          aria-label="Scraypr — go to Explore"
+          aria-label="Sportykit — go to Explore"
         >
-          <ScrayprLogo size={26} />
-          <span className="font-display text-[15.5px] font-bold tracking-tight text-white">Scraypr</span>
+          <SportykitLogo size={26} />
+          <span className="font-display text-[15.5px] font-bold tracking-tight text-white">Sportykit</span>
         </button>
       </div>
 
@@ -184,7 +184,7 @@ export function Sidebar(props: ShellProps) {
           </div>
         )}
 
-        {/* Scraypr is free while it is being built. No plan, no upgrade path —
+        {/* Sportykit is free while it is being built. No plan, no upgrade path —
             the whole product is unlocked for everybody who signs in. */}
         <div className="rounded-xl bg-brand-soft p-3 ring-1 ring-[var(--sf-line)]">
           <div className="flex items-center gap-1.5 text-[12.5px] font-bold text-white">
@@ -215,7 +215,7 @@ export function Sidebar(props: ShellProps) {
 /* ─────────────────────────────── Top bar ─────────────────────────────── */
 
 export function TopBar(props: ShellProps) {
-  const meta = SCREEN_META[props.screen] ?? { title: "Scraypr", subtitle: "Predict • Win • Enjoy" };
+  const meta = SCREEN_META[props.screen] ?? { title: "Sportykit", subtitle: "Predict • Win • Enjoy" };
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -245,10 +245,10 @@ export function TopBar(props: ShellProps) {
         <button
           type="button"
           onClick={() => props.onNavigate("explore")}
-          aria-label="Scraypr home"
+          aria-label="Sportykit home"
           className="cursor-pointer"
         >
-          <ScrayprLogo size={28} />
+          <SportykitLogo size={28} />
         </button>
       </div>
 

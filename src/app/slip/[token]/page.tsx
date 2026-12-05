@@ -6,14 +6,14 @@ export const dynamic = "force-dynamic";
 /**
  * Public, read-only rendering of a shared booking slip.
  *
- * Uses the same Scraypr card language as the in-app slip so a forwarded link
+ * Uses the same Sportykit card language as the in-app slip so a forwarded link
  * looks like the app rather than a generic web page. Branding comes from the
- * real `ScrayprLogo` component — nothing is re-drawn here.
+ * real `SportykitLogo` component — nothing is re-drawn here.
  */
 export const metadata: Metadata = {
-  title: "Shared Booking Slip — Scraypr",
+  title: "Shared Booking Slip — Sportykit",
   description:
-    "A booking slip shared from Scraypr. Predict • Win • Enjoy.",
+    "A booking slip shared from Sportykit. Predict • Win • Enjoy.",
 };
 
 export default async function SharedSlipPage({

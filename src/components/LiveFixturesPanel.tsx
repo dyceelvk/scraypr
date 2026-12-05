@@ -14,7 +14,7 @@ import {
   formatOdds,
 } from "@/lib/booking-slip";
 import { LiveLegMeta } from "@/lib/use-booking-slip";
-import { TeamCrest } from "./ScrayprGraphics";
+import { TeamCrest } from "./SportykitGraphics";
 
 interface LiveOffer {
   market: string;
@@ -38,7 +38,7 @@ interface LiveMatch {
   live: boolean;
 }
 
-/** The markets Scraypr shows on a match, in display order. */
+/** The markets Sportykit shows on a match, in display order. */
 const MARKET_ORDER: SelectionMarketId[] = [
   "HOME_WIN",
   "DRAW",

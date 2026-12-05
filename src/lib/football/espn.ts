@@ -4,7 +4,7 @@
  * SOURCE: site.api.espn.com — the JSON ESPN's own site and apps read. It is not
  * an official developer API (ESPN publishes none for this), so it is treated as
  * a best-effort upstream: short timeouts, one retry, tiered cache lifetimes and
- * graceful degradation. If Scraypr outgrows it, this file is the only place that
+ * graceful degradation. If Sportykit outgrows it, this file is the only place that
  * has to be swapped for a licensed provider (football-data.org, API-Football…) —
  * everything downstream speaks the neutral `Fixture` shape.
  *
@@ -19,7 +19,7 @@ import type { Fixture } from "./types";
 const SITE = "https://site.api.espn.com/apis/site/v2/sports/soccer";
 const SITE_V2 = "https://site.api.espn.com/apis/v2/sports/soccer";
 // ESPN's edge answers 403 to any User-Agent that identifies itself as a bot or
-// crawler (verified: "…Bot/1.0", "Scraypr/1.0 (+url)" → 403; browser strings → 200),
+// crawler (verified: "…Bot/1.0", "Sportykit/1.0 (+url)" → 403; browser strings → 200),
 // so this feed is fetched with an ordinary browser string.
 const UA =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";

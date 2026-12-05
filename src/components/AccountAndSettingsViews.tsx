@@ -30,7 +30,7 @@ import {
   Radio,
   Send,
 } from "lucide-react";
-import { ScrayprLogo } from "./ScrayprGraphics";
+import { SportykitLogo } from "./SportykitGraphics";
 import { TeamLogo } from "./TeamLogo";
 import { StatusChip } from "./StatusChip";
 import { useFixtures } from "@/lib/use-fixtures";
@@ -346,7 +346,7 @@ export function AccountView({
           <div className="space-y-4">
             <div className="scraypr-glass-card rounded-3xl p-6 text-center border border-amber-300/35 bg-[linear-gradient(160deg,var(--sf-panel),var(--sf-panel))]">
               <span className="text-xs font-semibold uppercase tracking-wider text-amber-200">
-                Scraypr Points Balance
+                Sportykit Points Balance
               </span>
               <div className="mt-2 text-[42px] leading-none font-extrabold text-white">
                 {livePoints.toLocaleString()}
@@ -595,7 +595,7 @@ export function AccountView({
                     How are Home Win / Draw / Away percentages calculated?
                   </p>
                   <p className="mt-1 text-slate-300">
-                    Scraypr reads live bookmaker prices, removes the bookmaker&apos;s margin, and cross-checks the 1X2, double-chance, draw-no-bet, handicap and goals markets against each other. Where they agree, confidence is higher. These are estimates, not guarantees.
+                    Sportykit reads live bookmaker prices, removes the bookmaker&apos;s margin, and cross-checks the 1X2, double-chance, draw-no-bet, handicap and goals markets against each other. Where they agree, confidence is higher. These are estimates, not guarantees.
                   </p>
                 </div>
                 <div className="p-3 rounded-2xl bg-[var(--sf-panel)]">
@@ -726,7 +726,7 @@ export function AccountView({
             icon: Settings,
             action: onOpenSettings,
           },
-          // Premium is hidden while Scraypr is free: the row stays, but it no
+          // Premium is hidden while Sportykit is free: the row stays, but it no
           // longer leads anywhere and claims nothing.
           {
             id: "free",
@@ -970,14 +970,14 @@ export function SettingsView({
           <div className="flex items-center gap-3.5">
             <Info className="w-5 h-5 text-cyan-300" />
             <span className="text-sm font-semibold text-white">
-              About Scraypr
+              About Sportykit
             </span>
           </div>
           <ChevronRight className="w-4 h-4 text-slate-400" />
         </button>
       </div>
 
-      {/* Modal for Language / Privacy / Terms / About Scraypr */}
+      {/* Modal for Language / Privacy / Terms / About Sportykit */}
       {activeModal && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="w-full max-w-md rounded-3xl scraypr-glass-card p-6 border border-cyan-400/30 space-y-4">
@@ -1014,10 +1014,10 @@ export function SettingsView({
             {activeModal === "privacy" && (
               <>
                 <h3 className="text-base font-bold text-white">
-                  Scraypr Privacy Policy
+                  Sportykit Privacy Policy
                 </h3>
                 <p className="text-xs text-slate-300 leading-relaxed">
-                  Scraypr stores your account (name, email, hashed password), your saved matches, slips and
+                  Sportykit stores your account (name, email, hashed password), your saved matches, slips and
                   predictions, and — to run the service and keep it safe — the country, region and city derived
                   from your IP address, which is deleted after the retention window. We do not sell your data or
                   share it with advertisers.
@@ -1036,10 +1036,10 @@ export function SettingsView({
             {activeModal === "terms" && (
               <>
                 <h3 className="text-base font-bold text-white">
-                  Scraypr Terms of Service
+                  Sportykit Terms of Service
                 </h3>
                 <p className="text-xs text-slate-300 leading-relaxed">
-                  Scraypr (Predict • Win • Enjoy) is analytical football software, not a bookmaker. Every percentage is a
+                  Sportykit (Predict • Win • Enjoy) is analytical football software, not a bookmaker. Every percentage is a
                   model estimate. Booking codes are real and come from SportyBet, but the decision to bet is yours alone.
                   The full terms also explain what we measure about booking codes — for improvement and give-aways, never
                   to use against you.
@@ -1058,7 +1058,7 @@ export function SettingsView({
             {activeModal === "about" && (
               <>
                 <div className="flex items-center gap-3">
-                  <ScrayprLogo size={42} />
+                  <SportykitLogo size={42} />
                   <div>
                     <h3 className="text-base font-extrabold text-white">
                       SCRAYPR v2.4
@@ -1076,7 +1076,7 @@ export function SettingsView({
                     Brand & Graphic Asset Audit Notice:
                   </p>
                   <p>
-                    • <strong>Logo & Favicon:</strong> Reconstructed as exact aspect-ratio SVG vectors (<code>/scraypr-logo.svg</code> & <code>src/app/icon.svg</code>) directly from the Scraypr reference design, as the initial starter template contained no pre-bundled raster files.
+                    • <strong>Logo & Favicon:</strong> Reconstructed as exact aspect-ratio SVG vectors (<code>/sportykit-logo.svg</code> & <code>src/app/icon.svg</code>) directly from the Sportykit reference design, as the initial starter template contained no pre-bundled raster files.
                   </p>
                   <p>
                     • <strong>Club & League Badges:</strong> Rendered via custom multi-layer vector shields modeled on the reference screenshot; official licensed raster PNG crests can be dropped in if supplied.

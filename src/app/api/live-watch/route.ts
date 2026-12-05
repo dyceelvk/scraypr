@@ -166,7 +166,7 @@ export async function GET(req: NextRequest) {
         ]
       : officialFor(match.homeTeam, match.awayTeam),
     note: operator.length
-      ? "Playing the stream server configured by Scraypr."
+      ? "Playing the stream server configured by Sportykit."
       : NOT_STREAM,
   });
 }

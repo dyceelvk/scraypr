@@ -4,7 +4,7 @@ import type { Fixture, FixtureDetail } from "@/lib/football/types";
  * The research pass behind "Predict for me".
  *
  * This is the part that takes time, and it is meant to. For every shortlisted
- * fixture Scraypr reads the things a person would read before deciding:
+ * fixture Sportykit reads the things a person would read before deciding:
  *
  *   • the price and what the market itself implies (de-vigged),
  *   • both teams' last six results, goals scored and conceded,

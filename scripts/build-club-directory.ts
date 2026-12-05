@@ -1,5 +1,5 @@
 /**
- * Builds the Scraypr club directory from TheSportsDB (thesportsdb.com).
+ * Builds the Sportykit club directory from TheSportsDB (thesportsdb.com).
  *
  * The public test key only returns 10 rows per call, so the crawl is split:
  *   • one request per country  (search_all_teams.php?s=Soccer&c=<country>)

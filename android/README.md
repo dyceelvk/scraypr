@@ -1,6 +1,6 @@
-# Scraypr Android shell
+# Sportykit Android shell
 
-A thin WebView shell around the live web app. It exists so Scraypr can be
+A thin WebView shell around the live web app. It exists so Sportykit can be
 installed from `/download` instead of only added to the home screen.
 
 **It deliberately does not fork the product.** All UI, routing and logic lives in
@@ -9,7 +9,7 @@ installed from `/download` instead of only added to the home screen.
 | Added by the shell | Why |
 | --- | --- |
 | Real launcher icon, no address bar | Looks and feels installed |
-| External browser for non-Scraypr links | Payment pages and booking codes never trap the user |
+| External browser for non-Sportykit links | Payment pages and booking codes never trap the user |
 | Native download path | CSV and slip exports land in Downloads |
 | Offline screen in the app's own palette | No Chrome error page |
 | Back → WebView history, then "press again to exit" | Android muscle memory |

@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * "Download Scraypr" — honest install flow.
+ * "Download Sportykit" — honest install flow.
  *
  * WHAT THIS DELIBERATELY IS NOT
- * There is no APK sitting on a server. Scraypr is a web app, and shipping a
+ * There is no APK sitting on a server. Sportykit is a web app, and shipping a
  * hand-rolled APK that isn't signed and reviewed by Google is exactly how
  * betting apps get flagged, pulled, and blocked by Play Protect. So we do what
  * actually works on each platform:
@@ -62,11 +62,11 @@ export function isIOS(): boolean {
 /** Trigger the real install flow for the current platform. */
 export async function downloadApp(): Promise<InstallOutcome> {
   if (typeof window === "undefined") {
-    return { kind: "unsupported", message: "Open Scraypr in a browser to install it." };
+    return { kind: "unsupported", message: "Open Sportykit in a browser to install it." };
   }
 
   if (isStandalone()) {
-    return { kind: "already", message: "Scraypr is already installed — you're using the app." };
+    return { kind: "already", message: "Sportykit is already installed — you're using the app." };
   }
 
   armInstallPrompt();
@@ -79,7 +79,7 @@ export async function downloadApp(): Promise<InstallOutcome> {
       const choice = await deferredPrompt.userChoice;
       deferredPrompt = null;
       return choice.outcome === "accepted"
-        ? { kind: "prompted", message: "Installing Scraypr… it'll appear on your home screen." }
+        ? { kind: "prompted", message: "Installing Sportykit… it'll appear on your home screen." }
         : { kind: "manual", message: "No problem — you can install it any time from the menu." };
     } catch {
       deferredPrompt = null;
@@ -90,7 +90,7 @@ export async function downloadApp(): Promise<InstallOutcome> {
     return {
       kind: "ios",
       message:
-        'Tap the Share button in Safari, then "Add to Home Screen". Scraypr then opens full-screen like a native app.',
+        'Tap the Share button in Safari, then "Add to Home Screen". Sportykit then opens full-screen like a native app.',
     };
   }
 
@@ -99,7 +99,7 @@ export async function downloadApp(): Promise<InstallOutcome> {
   if (isAndroid()) {
     return {
       kind: "apk",
-      message: "Downloading the Scraypr APK…",
+      message: "Downloading the Sportykit APK…",
       url: "/download",
     };
   }
@@ -107,7 +107,7 @@ export async function downloadApp(): Promise<InstallOutcome> {
   return {
     kind: "manual",
     message:
-      'Open your browser menu (⋮ or ⋯) and choose "Install app" / "Add to Home screen" to install Scraypr.',
+      'Open your browser menu (⋮ or ⋯) and choose "Install app" / "Add to Home screen" to install Sportykit.',
   };
 }
 

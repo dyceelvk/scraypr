@@ -24,7 +24,7 @@ import {
   Gauge,
   Lightbulb,
 } from "lucide-react";
-import { ScrayprLogo } from "./ScrayprGraphics";
+import { SportykitLogo } from "./SportykitGraphics";
 import { TeamLogo } from "./TeamLogo";
 import { useFixtures } from "@/lib/use-fixtures";
 import type { Fixture } from "@/lib/football/types";
@@ -325,7 +325,7 @@ export function BookingSlipView({
   async function performShare(url: string, text: string) {
     if (typeof navigator !== "undefined" && navigator.share) {
       try {
-        await navigator.share({ title: "Scraypr Booking Slip", text, url });
+        await navigator.share({ title: "Sportykit Booking Slip", text, url });
         return;
       } catch {
         // User dismissed the native sheet — fall through to clipboard.
@@ -345,7 +345,7 @@ export function BookingSlipView({
         `${i + 1}. ${sel.homeTeam} vs ${sel.awayTeam} — ${sel.marketLabel} @ ${formatOdds(sel.odds)}`
     );
     return [
-      `${s.title} • Scraypr Booking Slip`,
+      `${s.title} • Sportykit Booking Slip`,
       `Ref ${s.reference}`,
       ...lines,
       `Selections: ${s.selectionCount} • Combined odds: ${formatOdds(s.totalOdds)}`,
@@ -430,7 +430,7 @@ export function BookingSlipView({
       {/* ============================== BUILD TAB ============================== */}
       {tab === "builder" && (
         <div className="space-y-4">
-          {/* Scraypr's own research pass — one press and it reads the unplayed
+          {/* Sportykit's own research pass — one press and it reads the unplayed
               fixtures, then puts its picks on the board itself. */}
           <PredictForMe slip={slip} showToast={showToast} />
 
@@ -477,7 +477,7 @@ export function BookingSlipView({
               <p className="text-sm font-bold text-white">Your slip is empty</p>
               <p className="text-xs text-slate-300 leading-relaxed">
                 Tap any market below to add a pick. One pick per match, or let
-                Scraypr pick for you above.
+                Sportykit pick for you above.
               </p>
               <button
                 type="button"
@@ -783,9 +783,9 @@ export function BookingSlipView({
                   Generate a real SportyBet booking code
                 </h2>
                 <p className="mt-1 text-[11px] leading-relaxed text-[var(--sf-muted)]">
-                  Scraypr sends your live selections to SportyBet and returns the
+                  Sportykit sends your live selections to SportyBet and returns the
                   code SportyBet issues. The code loads in the SportyBet app so you
-                  can review it and place the bet yourself — Scraypr never stakes
+                  can review it and place the bet yourself — Sportykit never stakes
                   anything.
                 </p>
               </div>
@@ -963,7 +963,7 @@ export function BookingSlipView({
 
             <p className="text-[9px] leading-relaxed text-slate-500">
               Codes are created by SportyBet&apos;s own booking service from the
-              selections above. Scraypr cannot place, confirm or stake a bet — you
+              selections above. Sportykit cannot place, confirm or stake a bet — you
               finish in the SportyBet app. 18+ · Bet responsibly.
             </p>
           </div>
@@ -1156,7 +1156,7 @@ function SlipSummaryCard({
 
       {empty ? (
         <p className="text-[11px] text-slate-400 leading-relaxed">
-          No picks yet. Tap a market above to add your first pick — or let Scraypr pick for you.
+          No picks yet. Tap a market above to add your first pick — or let Sportykit pick for you.
         </p>
       ) : (
         <div className="space-y-2">

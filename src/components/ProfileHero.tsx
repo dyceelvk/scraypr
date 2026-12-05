@@ -2,7 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import { Camera, Check, Copy, Loader2, ShieldCheck } from "lucide-react";
-import { ScrayprLogo } from "./ScrayprGraphics";
+import { SportykitLogo } from "./SportykitGraphics";
 
 /**
  * Profile hero with the permanent user code and an avatar uploader.
@@ -102,7 +102,7 @@ export function ProfileHero({
               // eslint-disable-next-line @next/next/no-img-element
               <img src={url} alt="Your profile picture" className="w-full h-full object-cover" />
             ) : (
-              <ScrayprLogo size={48} />
+              <SportykitLogo size={48} />
             )}
           </div>
         </div>
@@ -129,7 +129,7 @@ export function ProfileHero({
         />
       </div>
 
-      <h2 className="mt-3 text-[15px] font-semibold text-[var(--sf-ink)]">{username || "ScrayprUser"}</h2>
+      <h2 className="mt-3 text-[15px] font-semibold text-[var(--sf-ink)]">{username || "SportykitUser"}</h2>
       {fullName && <p className="text-[11px] text-[var(--sf-muted)]">{fullName}</p>}
       <p className="text-[11px] text-[var(--sf-quiet)]">{email}</p>
 

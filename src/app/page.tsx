@@ -1,6 +1,6 @@
 import { db } from "@/db";
 import { sql } from "drizzle-orm";
-import { ScrayprApp } from "@/components/ScrayprApp";
+import { SportykitApp } from "@/components/SportykitApp";
 
 export const dynamic = "force-dynamic";
 
@@ -16,5 +16,5 @@ export default async function HomePage() {
     console.error("Database warmup notice:", err);
   }
 
-  return <ScrayprApp />;
+  return <SportykitApp />;
 }

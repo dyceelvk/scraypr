@@ -18,14 +18,14 @@ import {
 import { WatchTogether } from "./WatchTogether";
 
 /**
- * One-to-one chat between two Scraypr users, reachable only by the permanent
+ * One-to-one chat between two Sportykit users, reachable only by the permanent
  * user code.
  *
  * Layout contract (this is the bit that kept breaking):
  *   • the whole screen is `h-full min-h-0 flex flex-col overflow-hidden`
  *   • the message list is the only scroller — `flex-1 min-h-0 overflow-y-auto`
  *   • the composer is a `shrink-0` sibling, so it is welded to the bottom
- *   • the app's bottom tabs are hidden while this is open (ScrayprApp owns that)
+ *   • the app's bottom tabs are hidden while this is open (SportykitApp owns that)
  *
  * Nothing here uses `position: sticky`, which silently dies inside an
  * `overflow-hidden` parent.

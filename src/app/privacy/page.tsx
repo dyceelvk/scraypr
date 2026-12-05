@@ -8,8 +8,8 @@ import { retentionDays } from "@/lib/analytics";
  * ask for deletion. Keep the two in step: if you collect something new, add it here.
  */
 export const metadata: Metadata = {
-  title: "Privacy · Scraypr",
-  description: "What Scraypr collects, why, how long it is kept, and how to ask for deletion.",
+  title: "Privacy · Sportykit",
+  description: "What Sportykit collects, why, how long it is kept, and how to ask for deletion.",
 };
 
 const UPDATED = "4 December 2026";
@@ -19,14 +19,14 @@ export default function PrivacyPage() {
   return (
     <main className="mx-auto max-w-2xl px-5 py-8 text-slate-200">
       <Link href="/" className="text-[12px] font-semibold text-cyan-300">
-        ← Back to Scraypr
+        ← Back to Sportykit
       </Link>
       <h1 className="mt-4 text-2xl font-extrabold text-white">Privacy</h1>
       <p className="mt-1 text-[12px] text-slate-400">Last updated {UPDATED}</p>
 
       <section className="mt-6 space-y-3 text-[13.5px] leading-relaxed">
         <p>
-          Scraypr is a football analysis app for adults (18+). This page says exactly what we collect, why we
+          Sportykit is a football analysis app for adults (18+). This page says exactly what we collect, why we
           collect it, how long we keep it and how to have it deleted. It is written to be read, not to hide
           things in.
         </p>
@@ -59,7 +59,7 @@ export default function PrivacyPage() {
         <h2 className="pt-2 text-[15px] font-extrabold text-white">Why we collect it</h2>
         <ul className="list-disc space-y-2 pl-5">
           <li>To run the app: signing you in, keeping your slips, predictions and points.</li>
-          <li>To see how many people are using Scraypr and from which countries, so we know what to build next.</li>
+          <li>To see how many people are using Sportykit and from which countries, so we know what to build next.</li>
           <li>To keep the service safe — spotting abuse, fraud and automated attacks.</li>
         </ul>
 
@@ -72,7 +72,7 @@ export default function PrivacyPage() {
 
         <h2 className="pt-2 text-[15px] font-extrabold text-white">Who sees it</h2>
         <p>
-          Only Scraypr operators, inside the admin board. We do not sell your data and we do not share it with
+          Only Sportykit operators, inside the admin board. We do not sell your data and we do not share it with
           advertisers. Our infrastructure providers store it on our behalf: Vercel (hosting), Supabase (database),
           Cloudflare (media) and SportyBet (only the fixtures/prices you ask for — no information about you is sent).
         </p>
@@ -85,13 +85,13 @@ export default function PrivacyPage() {
           </li>
           <li>
             You can ask us to delete your account and everything attached to it, or to show you what we hold, by
-            messaging the Scraypr updates channel on Telegram.
+            messaging the Sportykit updates channel on Telegram.
           </li>
           <li>Clearing your browser storage removes the visitor id we use for signed-out visits.</li>
         </ul>
 
         <h2 className="pt-2 text-[15px] font-extrabold text-white">Children</h2>
-        <p>Scraypr is for adults. It deals with betting markets and is not for anyone under 18.</p>
+        <p>Sportykit is for adults. It deals with betting markets and is not for anyone under 18.</p>
 
         <h2 className="pt-2 text-[15px] font-extrabold text-white">Your rights</h2>
         <p>
@@ -102,11 +102,11 @@ export default function PrivacyPage() {
       </section>
 
       <p className="mt-8 text-[11px] text-slate-500">
-        Scraypr shows estimated probabilities from bookmaker prices. No outcome is guaranteed. 18+ — please play
+        Sportykit shows estimated probabilities from bookmaker prices. No outcome is guaranteed. 18+ — please play
         responsibly.
       </p>
       <p className="mt-6 border-t border-white/10 pt-4 text-[12px] text-slate-400">
-        How Scraypr may be used, what it measures about booking codes, give-aways and responsible gambling are covered in
+        How Sportykit may be used, what it measures about booking codes, give-aways and responsible gambling are covered in
         the{" "}
         <Link href="/terms" className="font-semibold text-cyan-300 underline">
           Terms &amp; Policy

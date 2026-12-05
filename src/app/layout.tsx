@@ -7,16 +7,16 @@ import "./globals.css";
 import "./kwov.css";
 
 export const metadata: Metadata = {
-  title: "Scraypr — Predict • Win • Enjoy",
+  title: "Sportykit — Predict • Win • Enjoy",
   description:
-    "Scraypr is your ultimate sports prediction companion. Explore match probabilities, AI insights, fixtures, leagues, and live predictor chat.",
+    "Sportykit is your ultimate sports prediction companion. Explore match probabilities, AI insights, fixtures, leagues, and live predictor chat.",
   manifest: "/manifest.webmanifest",
-  applicationName: "Scraypr",
-  appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "Scraypr" },
+  applicationName: "Sportykit",
+  appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "Sportykit" },
   icons: {
-    icon: "/scraypr-logo.svg",
-    shortcut: "/scraypr-logo.svg",
-    apple: "/scraypr-logo.svg",
+    icon: "/sportykit-logo.svg",
+    shortcut: "/sportykit-logo.svg",
+    apple: "/sportykit-logo.svg",
   },
 };
 

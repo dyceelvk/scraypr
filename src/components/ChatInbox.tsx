@@ -12,7 +12,7 @@ import { TelegramCard } from "./TelegramCard";
  * order is fixed and predictable:
  *
  *   1. search, with the way out on the right of it,
- *   2. Scraypr AI, pinned above everything and always in the same place,
+ *   2. Sportykit AI, pinned above everything and always in the same place,
  *   3. communities, running left to right from the most recent,
  *   4. people you have actually talked to, newest first.
  *
@@ -83,14 +83,14 @@ export function ChatInbox({
           <button
             type="button"
             onClick={onExit}
-            aria-label="Leave chat and go back to Scraypr"
+            aria-label="Leave chat and go back to Sportykit"
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/12 bg-[var(--sf-panel)] text-slate-300 hover:text-white cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Scraypr AI — fixed, never buried under the lists. */}
+        {/* Sportykit AI — fixed, never buried under the lists. */}
         <button
           type="button"
           onClick={onOpenAI}
@@ -101,7 +101,7 @@ export function ChatInbox({
           </span>
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-1.5 text-[12.5px] font-extrabold text-white">
-              Scraypr AI
+              Sportykit AI
               <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[8.5px] font-bold text-emerald-300">
                 always on
               </span>

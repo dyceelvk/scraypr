@@ -1,5 +1,5 @@
 /**
- * Scraypr — bookmaker integration boundary.
+ * Sportykit — bookmaker integration boundary.
  *
  * LEGACY STUB — kept only because /api/booking-slips still returns it and an older
  * client may read it; no screen displays it any more.
@@ -40,7 +40,7 @@ export interface BookmakerAdapter {
 }
 
 /**
- * The operators Scraypr users most commonly ask for. Each is listed with an
+ * The operators Sportykit users most commonly ask for. Each is listed with an
  * honest `not_connected` status because the project has no credentials for them
  * — listing them is not a claim that they work.
  */
@@ -51,7 +51,7 @@ export const BOOKMAKER_ADAPTERS: BookmakerAdapter[] = [
     supportedMarkets: ["1X2", "Over/Under", "BTTS"],
     status: "not_connected",
     statusDetail:
-      "No Bet9ja partner API is configured for this Scraypr deployment, so booking codes cannot be issued.",
+      "No Bet9ja partner API is configured for this Sportykit deployment, so booking codes cannot be issued.",
   },
   {
     id: "sportybet",
@@ -59,7 +59,7 @@ export const BOOKMAKER_ADAPTERS: BookmakerAdapter[] = [
     supportedMarkets: ["1X2", "Over/Under", "BTTS"],
     status: "not_connected",
     statusDetail:
-      "No SportyBet partner API is configured for this Scraypr deployment, so booking codes cannot be issued.",
+      "No SportyBet partner API is configured for this Sportykit deployment, so booking codes cannot be issued.",
   },
   {
     id: "betway",
@@ -67,7 +67,7 @@ export const BOOKMAKER_ADAPTERS: BookmakerAdapter[] = [
     supportedMarkets: ["1X2", "Over/Under", "BTTS"],
     status: "not_connected",
     statusDetail:
-      "No Betway partner API is configured for this Scraypr deployment, so booking codes cannot be issued.",
+      "No Betway partner API is configured for this Sportykit deployment, so booking codes cannot be issued.",
   },
 ];
 
@@ -95,7 +95,7 @@ export function integrationStatus() {
       canGenerateCode: typeof b.generateBookingCode === "function",
     })),
     explanation:
-      "Scraypr does not currently hold a bookmaker partner integration, so genuine booking codes cannot be generated. Slips can still be built, analysed, saved and shared.",
+      "Sportykit does not currently hold a bookmaker partner integration, so genuine booking codes cannot be generated. Slips can still be built, analysed, saved and shared.",
   };
 }
 

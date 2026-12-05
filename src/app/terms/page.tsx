@@ -6,7 +6,7 @@ import { retentionDays } from "@/lib/analytics";
  * Terms of Service — the long, complete version.
  *
  * This is deliberately *not* the privacy page. Privacy says what we store and
- * how to delete it (/privacy, short and factual). These terms say how Scraypr
+ * how to delete it (/privacy, short and factual). These terms say how Sportykit
  * may be used, what it is and is not, what our measurement of your betting-help
  * activity means, and what we owe each other.
  *
@@ -14,9 +14,9 @@ import { retentionDays } from "@/lib/analytics";
  * retention figure is read from the same constant the analytics code uses.
  */
 export const metadata: Metadata = {
-  title: "Terms & Policy · Scraypr",
+  title: "Terms & Policy · Sportykit",
   description:
-    "The full terms of service for Scraypr: what the app is, how booking codes and live watch links work, what we measure, our give-aways, and responsible gambling.",
+    "The full terms of service for Sportykit: what the app is, how booking codes and live watch links work, what we measure, our give-aways, and responsible gambling.",
 };
 
 const UPDATED = "4 December 2026";
@@ -34,8 +34,8 @@ export default function TermsPage() {
       body: (
         <>
           <p>
-            These Terms of Service (&ldquo;Terms&rdquo;) are a binding agreement between you and Scraypr
-            (&ldquo;Scraypr&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;) covering your use of the Scraypr web application,
+            These Terms of Service (&ldquo;Terms&rdquo;) are a binding agreement between you and Sportykit
+            (&ldquo;Sportykit&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;) covering your use of the Sportykit web application,
             its mobile view, its APIs and every feature inside it (together, the &ldquo;Service&rdquo;). By creating an
             account, signing in, or simply continuing to use the Service, you accept these Terms in full. If you do not
             accept them, do not use the Service.
@@ -57,12 +57,12 @@ export default function TermsPage() {
     },
     {
       id: "eligibility",
-      title: "2. Who may use Scraypr",
+      title: "2. Who may use Sportykit",
       body: (
         <>
           <p>
             You must be <b className="text-white">18 years or older</b> and legally able to enter into a contract where
-            you live. Scraypr is football analysis software with betting-related output; it is not for minors and it is
+            you live. Sportykit is football analysis software with betting-related output; it is not for minors and it is
             not for anyone in a jurisdiction where sports betting or betting-related information services are unlawful.
           </p>
           <p>
@@ -75,16 +75,16 @@ export default function TermsPage() {
     },
     {
       id: "what-we-are",
-      title: "3. What Scraypr is — and what it is not",
+      title: "3. What Sportykit is — and what it is not",
       body: (
         <>
           <p>
-            Scraypr reads football fixtures and live odds, runs its own models over them, and shows you what those
+            Sportykit reads football fixtures and live odds, runs its own models over them, and shows you what those
             models think: win/draw/away percentages, an estimated scoreline, a confidence figure, value and risk
             readings, and — when you build a slip — a genuine SportyBet booking code so you can carry that slip into
             the SportyBet app yourself.
           </p>
-          <p className="font-semibold text-white">Scraypr is not:</p>
+          <p className="font-semibold text-white">Sportykit is not:</p>
           <ul className="list-disc space-y-1.5 pl-5">
             <li>a bookmaker, betting exchange, tipster-for-hire, or financial adviser;</li>
             <li>a guarantee, a fix, or inside information — no such thing exists in football;</li>
@@ -107,7 +107,7 @@ export default function TermsPage() {
       body: (
         <>
           <p>
-            Scraypr is built to run entirely in <b className="text-white">one browser, in one workflow</b>. Everything
+            Sportykit is built to run entirely in <b className="text-white">one browser, in one workflow</b>. Everything
             you see is produced by TypeScript and JavaScript running in the Next.js app (on our servers and in your
             browser), with Python-style modelling ports where the maths needs it, plus the data your own browser already
             receives. There is no desktop agent to install, no extension to grant permissions to, no rooted phone, no
@@ -122,7 +122,7 @@ export default function TermsPage() {
             <li>you take that code to SportyBet, in your own app, signed in as yourself, and place or decline the bet.</li>
           </ol>
           <p>
-            Step five is entirely yours. Scraypr never places a bet, never logs into your account, never stores your
+            Step five is entirely yours. Sportykit never places a bet, never logs into your account, never stores your
             SportyBet credentials, and never needs your permission to act on your behalf — because it never acts on your
             behalf.
           </p>
@@ -136,7 +136,7 @@ export default function TermsPage() {
         <>
           <p>
             A booking code is generated by SportyBet from live market data at the moment you ask for it. Codes expire,
-            prices move, and markets close. A code that was priced at 2.46 in Scraypr may be 2.31 when you open it, or
+            prices move, and markets close. A code that was priced at 2.46 in Sportykit may be 2.31 when you open it, or
             unavailable because a leg has kicked off.
           </p>
           <p>
@@ -159,10 +159,10 @@ export default function TermsPage() {
       body: (
         <>
           <p>
-            Scraypr&apos;s live watch feature answers the question &ldquo;where can I legally watch this match right
+            Sportykit&apos;s live watch feature answers the question &ldquo;where can I legally watch this match right
             now?&rdquo;. When a source we are allowed to read — SportyBet&apos;s own public event data, official
             broadcaster pages, or a stream server that a rights holder has explicitly configured for us — exposes a
-            watch link for a live match, Scraypr surfaces that link inside the app so you do not have to hunt for it.
+            watch link for a live match, Sportykit surfaces that link inside the app so you do not have to hunt for it.
           </p>
           <p>What we do with that link, precisely:</p>
           <ul className="list-disc space-y-1.5 pl-5">
@@ -190,7 +190,7 @@ export default function TermsPage() {
       body: (
         <>
           <p>
-            We are open about this because it is the honest way to run a product like this: Scraypr measures{" "}
+            We are open about this because it is the honest way to run a product like this: Sportykit measures{" "}
             <b className="text-white">how the app is used</b>, including how often it helps somebody get as far as a
             real, ready-to-place slip. This tells us whether the engine is actually useful or just pretty.
           </p>
@@ -205,7 +205,7 @@ export default function TermsPage() {
           <p className="font-semibold text-white">What we do not record, and cannot see:</p>
           <ul className="list-disc space-y-1.5 pl-5">
             <li>your SportyBet password, balance, wallet, deposit history or open bets;</li>
-            <li>whether you actually staked money on a code — Scraypr is never told;</li>
+            <li>whether you actually staked money on a code — Sportykit is never told;</li>
             <li>whether a bet won or lost, except where the result follows from the public fixtures feed;</li>
             <li>anything at all from inside the SportyBet app on your device.</li>
           </ul>
@@ -255,7 +255,7 @@ export default function TermsPage() {
       body: (
         <>
           <p>
-            From time to time Scraypr may give things away: point boosts, premium days, code-of-the-day credits, data
+            From time to time Sportykit may give things away: point boosts, premium days, code-of-the-day credits, data
             vouchers, airtime, or other rewards funded by us or by a partner. The purpose is simple — to make helping
             people place better-considered slips worth their while.
           </p>
@@ -268,7 +268,7 @@ export default function TermsPage() {
               activity is counted from the events described in section 7 — never from betting;
             </li>
             <li>
-              you never have to stake money, or win a bet, to receive a reward. Nothing in Scraypr is a prize competition
+              you never have to stake money, or win a bet, to receive a reward. Nothing in Sportykit is a prize competition
               that requires a losing bet;
             </li>
             <li>
@@ -327,7 +327,7 @@ export default function TermsPage() {
       body: (
         <>
           <p>
-            Scraypr includes chat, prediction lounges and, where available, watch-together rooms. What you post is
+            Sportykit includes chat, prediction lounges and, where available, watch-together rooms. What you post is
             yours; you grant us a licence to store and display it inside the Service so that it can function. Do not
             post personal information about anyone else, and do not post &ldquo;guaranteed&rdquo; claims or sell picks
             to other users.
@@ -335,7 +335,7 @@ export default function TermsPage() {
           <p>
             We moderate reactively and by report. We may remove content and mute or remove accounts. Watch-together
             rooms carry no rights to any feed: participants bring their own legal stream, and nothing is re-broadcast
-            through Scraypr.
+            through Sportykit.
           </p>
         </>
       ),
@@ -352,7 +352,7 @@ export default function TermsPage() {
           <p>
             Subscriptions renew until cancelled, and you can cancel at any time; access continues to the end of the paid
             period. If a paid feature is materially broken and we cannot fix it, ask us within 14 days and we will refund
-            that period. We do not refund on the basis of a bet outcome — Scraypr does not sell outcomes.
+            that period. We do not refund on the basis of a bet outcome — Sportykit does not sell outcomes.
           </p>
         </>
       ),
@@ -363,12 +363,12 @@ export default function TermsPage() {
       body: (
         <>
           <p>
-            Scraypr depends on services we do not control: SportyBet&apos;s public fixtures, odds and booking-code API;
+            Sportykit depends on services we do not control: SportyBet&apos;s public fixtures, odds and booking-code API;
             football data and news feeds; broadcaster pages linked from live watch; and our hosting and database
-            providers. When one of them is slow, wrong or unavailable, parts of Scraypr will be too.
+            providers. When one of them is slow, wrong or unavailable, parts of Sportykit will be too.
           </p>
           <p>
-            Scraypr is not affiliated with, endorsed by, or sponsored by SportyBet or any broadcaster. Their names and
+            Sportykit is not affiliated with, endorsed by, or sponsored by SportyBet or any broadcaster. Their names and
             marks belong to them and are used only to describe what a link or a number refers to. Their terms apply to
             your use of their services.
           </p>
@@ -381,7 +381,7 @@ export default function TermsPage() {
       body: (
         <>
           <p>
-            We aim to keep Scraypr available and accurate, but we do not promise uninterrupted service. Features may be
+            We aim to keep Sportykit available and accurate, but we do not promise uninterrupted service. Features may be
             added, changed or withdrawn — including the live watch links and the reward programmes, which depend on
             third parties. Where we withdraw something you paid for, section 13 applies.
           </p>
@@ -410,7 +410,7 @@ export default function TermsPage() {
             else that cannot lawfully be limited.
           </p>
           <p>
-            <b className="text-white">You decide whether to bet.</b> Scraypr provides analysis; the decision, the stake
+            <b className="text-white">You decide whether to bet.</b> Sportykit provides analysis; the decision, the stake
             and the consequence are yours. Never bet money you cannot afford to lose, and never bet to recover a loss.
           </p>
         </>
@@ -423,7 +423,7 @@ export default function TermsPage() {
         <>
           <p>
             Betting is a form of entertainment with a built-in house edge; over time, most people who bet regularly lose
-            money. Scraypr exists to make the analysis better and the slips more considered, not to make betting more
+            money. Sportykit exists to make the analysis better and the slips more considered, not to make betting more
             frequent.
           </p>
           <p>If betting stops being fun, or you notice any of these, take a break now:</p>
@@ -436,7 +436,7 @@ export default function TermsPage() {
           <p>
             Use the deposit and time limits offered by your operator, and the self-exclusion tools they provide. Support
             is available from the National Lottery Regulatory Commission and the Nigeria Responsible Gambling helplines,
-            and — in the UK — from GamCare (0808 8020 133) and BeGambleAware. If you would like us to close your Scraypr
+            and — in the UK — from GamCare (0808 8020 133) and BeGambleAware. If you would like us to close your Sportykit
             account so the analysis is not in front of you, ask and we will.
           </p>
         </>
@@ -448,12 +448,12 @@ export default function TermsPage() {
       body: (
         <>
           <p>
-            The Scraypr name, mark, interface, models and code are ours or licensed to us. You get a personal,
+            The Sportykit name, mark, interface, models and code are ours or licensed to us. You get a personal,
             non-transferable, revocable licence to use the Service for your own non-commercial purposes. Your own
             content — predictions, messages, slips — stays yours.
           </p>
           <p>
-            Model outputs (percentages, verdicts, scorelines) may be shared by you with attribution to Scraypr, but they
+            Model outputs (percentages, verdicts, scorelines) may be shared by you with attribution to Sportykit, but they
             must not be presented as certainties or resold as a tipping product.
           </p>
         </>
@@ -465,7 +465,7 @@ export default function TermsPage() {
       body: (
         <>
           <p>
-            You may stop using Scraypr and ask us to delete your account at any time; the Privacy page explains exactly
+            You may stop using Sportykit and ask us to delete your account at any time; the Privacy page explains exactly
             what is deleted and what is kept in aggregate. We may terminate this agreement if you materially breach these
             Terms, if we are required to by law, or if we discontinue the Service, in which case we will give reasonable
             notice and refund any unused paid period.
@@ -501,7 +501,7 @@ export default function TermsPage() {
             real questions from real people.
           </p>
           <p className="pt-2 text-[11px] text-slate-500">
-            Version {VERSION} · effective {UPDATED} · Scraypr — Predict · Win · Enjoy. 18+ only. Betting involves risk.
+            Version {VERSION} · effective {UPDATED} · Sportykit — Predict · Win · Enjoy. 18+ only. Betting involves risk.
           </p>
         </>
       ),
@@ -511,7 +511,7 @@ export default function TermsPage() {
   return (
     <main className="mx-auto max-w-2xl px-5 py-8 text-slate-200">
       <Link href="/" className="text-[12px] font-semibold text-cyan-300">
-        ← Back to Scraypr
+        ← Back to Sportykit
       </Link>
 
       <h1 className="mt-3 text-2xl font-extrabold text-white">Terms &amp; Policy</h1>
@@ -521,7 +521,7 @@ export default function TermsPage() {
 
       <div className="mt-4 rounded-2xl border border-cyan-400/25 bg-cyan-500/[0.07] p-3.5 text-[12.5px] leading-relaxed text-slate-300">
         <p>
-          The short version: Scraypr is analysis software, not a bookmaker. Every number is an estimate. Booking codes
+          The short version: Sportykit is analysis software, not a bookmaker. Every number is an estimate. Booking codes
           are real and come from SportyBet, but whether to place the bet is yours alone. We count how the app is used —
           including codes generated and opened — to improve it and to fund give-aways, never to use against you. Privacy
           details live on{" "}

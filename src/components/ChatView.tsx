@@ -16,7 +16,7 @@ import {
   UserRound,
   Home,
 } from "lucide-react";
-import { ScrayprLogo } from "./ScrayprGraphics";
+import { SportykitLogo } from "./SportykitGraphics";
 import { TelegramCard } from "./TelegramCard";
 import { WatchTogether } from "./WatchTogether";
 import { ChatInbox } from "./ChatInbox";
@@ -79,7 +79,7 @@ export function ChatView({
   /** Opens the 1:1 chat screen (bottom tabs step aside there). */
   onOpenDirect?: () => void;
   onHome?: () => void;
-  /** Opens the Scraypr AI room. Kept in the header so chat stays a standard messenger. */
+  /** Opens the Sportykit AI room. Kept in the header so chat stays a standard messenger. */
   onOpenAI?: () => void;
 }) {
   // Default to active conversation view matching the reference screenshot, with instant toggle to Chat List
@@ -185,7 +185,7 @@ export function ChatView({
             title={
               viewMode === "conversation"
                 ? "Back to the chat list"
-                : "Back to Scraypr home"
+                : "Back to Sportykit home"
             }
           >
             <ArrowLeft className="w-4 h-4" />
@@ -205,7 +205,7 @@ export function ChatView({
             </div>
             <p className="hidden min-[380px]:block max-w-[190px] truncate text-[10.5px] text-slate-400">
               {viewMode === "conversation"
-                ? activeConversation?.name || "Scraypr Matchday Chat"
+                ? activeConversation?.name || "Sportykit Matchday Chat"
                 : `${conversations.length} Predictor Channels & Direct Chats`}
             </p>
           </div>
@@ -219,7 +219,7 @@ export function ChatView({
               type="button"
               onClick={onOpenAI}
               className="px-2 py-1.5 rounded-xl scraypr-glass-pill text-[11px] font-semibold text-cyan-200 hover:text-white flex items-center gap-1.5 cursor-pointer"
-              aria-label="Ask Scraypr AI"
+              aria-label="Ask Sportykit AI"
             >
               <Bot className="w-3.5 h-3.5" />
               <span className="hidden min-[392px]:inline">AI</span>
@@ -312,7 +312,7 @@ export function ChatView({
                   <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-1 ring-[var(--sf-panel)]" />
                 )}
               </span>
-              <span>{conv.name.replace("Scraypr ", "")}</span>
+              <span>{conv.name.replace("Sportykit ", "")}</span>
               {conv.unreadCount > 0 && (
                 <span className="rounded-full bg-[var(--sf-accent)] px-1.5 py-0.5 font-mono text-[9px] font-semibold text-[var(--sf-on-accent)]">
                   {conv.unreadCount}
@@ -325,7 +325,7 @@ export function ChatView({
 
       )}
 
-      {/* MODE 1: THE INBOX — search, Scraypr AI, communities, people. */}
+      {/* MODE 1: THE INBOX — search, Sportykit AI, communities, people. */}
       {viewMode === "list" && (
         <div className="flex min-h-0 flex-1 flex-col">
           <ChatInbox
@@ -379,10 +379,10 @@ export function ChatView({
                       isUser ? "flex-row-reverse" : "flex-row"
                     }`}
                   >
-                    {/* Peer Avatar with Scraypr "S" emblem matching reference screenshot */}
+                    {/* Peer Avatar with Sportykit "S" emblem matching reference screenshot */}
                     {!isUser && (
                       <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--sf-line)] bg-[var(--sf-field)]">
-                        <ScrayprLogo size={16} />
+                        <SportykitLogo size={16} />
                       </div>
                     )}
 

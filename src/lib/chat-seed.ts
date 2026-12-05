@@ -10,7 +10,7 @@
 export const INITIAL_CHAT_CONVERSATIONS = [
   {
     id: "conv-main-lounge",
-    name: "Scraypr Matchday Chat",
+    name: "Sportykit Matchday Chat",
     handle: "@scraypr_live",
     avatarColor: "from-cyan-400 via-blue-500 to-purple-600",
     avatarInitials: "S",
@@ -53,7 +53,7 @@ export const INITIAL_CHAT_CONVERSATIONS = [
 export const INITIAL_CHAT_MESSAGES = [
   {
     conversationId: "conv-main-lounge",
-    senderName: "ScrayprUser",
+    senderName: "SportykitUser",
     senderType: "user",
     content: "Welcome to the matchday chat — pick a match and join in.",
     imageUrl: null,
@@ -61,7 +61,7 @@ export const INITIAL_CHAT_MESSAGES = [
   },
   {
     conversationId: "conv-main-lounge",
-    senderName: "Alex_Scraypr",
+    senderName: "Alex_Sportykit",
     senderType: "peer",
     content: "Nice pick bro 🔥",
     imageUrl: null,
@@ -69,7 +69,7 @@ export const INITIAL_CHAT_MESSAGES = [
   },
   {
     conversationId: "conv-main-lounge",
-    senderName: "ScrayprUser",
+    senderName: "SportykitUser",
     senderType: "user",
     content: "What's your prediction for the next match?",
     imageUrl: null,
@@ -77,7 +77,7 @@ export const INITIAL_CHAT_MESSAGES = [
   },
   {
     conversationId: "conv-main-lounge",
-    senderName: "Alex_Scraypr",
+    senderName: "Alex_Sportykit",
     senderType: "peer",
     content: "Anyone watching tonight? 😉",
     imageUrl: "/media/scraypr/stadium-hero.jpg",
@@ -93,7 +93,7 @@ export const INITIAL_CHAT_MESSAGES = [
   },
   {
     conversationId: "conv-alex-mercer",
-    senderName: "ScrayprUser",
+    senderName: "SportykitUser",
     senderType: "user",
     content: "Not yet — picks lock at kick-off, so I'm choosing now.",
     imageUrl: null,

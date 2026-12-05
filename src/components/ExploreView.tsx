@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 
 /**
- * Explore — the discovery half of Scraypr.
+ * Explore — the discovery half of Sportykit.
  *
  * Five panes, all fed by real sources:
  *   • News     → /api/news   (public RSS from BBC / Sky / ESPN / Guardian / BBC Africa)
@@ -904,7 +904,7 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
 
 
 /**
- * Club research — Scraypr's own desk.
+ * Club research — Sportykit's own desk.
  *
  * Instead of printing a disclaimer about licensed feeds, it walks the open news
  * index for this club and shows what was actually written in the last month:
@@ -1029,7 +1029,7 @@ function ClubResearch({ club }: { club: Club }) {
 
       {!loading && stories.length > 0 && (
         <p className="text-[8.5px] text-slate-600 leading-snug">
-          Gathered by Scraypr from public news indexes. Every headline links back to the outlet.
+          Gathered by Sportykit from public news indexes. Every headline links back to the outlet.
         </p>
       )}
     </div>

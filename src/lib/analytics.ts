@@ -241,7 +241,7 @@ export interface OverviewData {
   }[];
   codesToday: number;
   /**
-   * "Bets helped" — how often Scraypr got somebody as far as a real, ready-to-
+   * "Bets helped" — how often Sportykit got somebody as far as a real, ready-to-
    * place code, and how many people that was. This is the only betting number we
    * can honestly report: we never see a stake or a bet placed in SportyBet.
    */

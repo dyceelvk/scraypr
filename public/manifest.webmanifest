@@ -1,6 +1,6 @@
 {
-  "name": "Scraypr \u2014 AI Betting Predictions",
-  "short_name": "Scraypr",
+  "name": "Sportykit \u2014 AI Betting Predictions",
+  "short_name": "Sportykit",
   "description": "AI predicts the games, builds the code, and hands you the SportyBet booking code.",
   "start_url": "/",
   "display": "standalone",
@@ -9,7 +9,7 @@
   "orientation": "portrait",
   "icons": [
     {
-      "src": "/scraypr-logo.svg",
+      "src": "/sportykit-logo.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"

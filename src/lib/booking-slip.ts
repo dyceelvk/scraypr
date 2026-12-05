@@ -1,5 +1,5 @@
 /**
- * Scraypr Booking Slip — shared odds & probability helpers.
+ * Sportykit Booking Slip — shared odds & probability helpers.
  *
  * This module is deliberately dependency-free and isomorphic so the exact same
  * arithmetic runs on the client (instant feedback while building a slip) and on
@@ -78,7 +78,7 @@ export interface PricedSelection {
   odds: number;
   /** Model probability for this outcome, 0-100. */
   modelPercent: number;
-  /** `modelPercent` normalised across the outcomes Scraypr prices. */
+  /** `modelPercent` normalised across the outcomes Sportykit prices. */
   normalizedPercent: number;
   /** Model implied fair price = 100 / probability. */
   fairOdds: number;
@@ -107,10 +107,10 @@ function clampPercent(value: number | null | undefined): number {
 }
 
 /**
- * Offers for every market Scraypr can price for a match.
+ * Offers for every market Sportykit can price for a match.
  *
  * Every price here is a real bookmaker price from the live feed. A market the
- * bookmaker is not offering is simply `available: false` — Scraypr never derives
+ * bookmaker is not offering is simply `available: false` — Sportykit never derives
  * or invents a price to fill the gap. `isDerived` is kept (always false) so older
  * saved slips and shared links that carry the flag still read correctly.
  */
@@ -194,7 +194,7 @@ export function priceSelection(
 
 /**
  * Remove the model's overround so the probabilities across all priced outcomes
- * sum to 100. Scraypr's stored probabilities are rounded display values that can
+ * sum to 100. Sportykit's stored probabilities are rounded display values that can
  * total slightly above/below 100; normalising keeps "combined probability" honest.
  */
 export function normaliseProbabilities(

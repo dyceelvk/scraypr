@@ -59,7 +59,7 @@ export async function POST(request: Request) {
     const other = await findUserByCode(body.userCode ?? "");
     if (!other) {
       return NextResponse.json(
-        { status: "error", message: "No Scraypr user has that code." },
+        { status: "error", message: "No Sportykit user has that code." },
         { status: 404 }
       );
     }

@@ -1,5 +1,5 @@
 /**
- * Scraypr AI — the language-model layer.
+ * Sportykit AI — the language-model layer.
  *
  * WHAT THE AI DOES HERE
  * The deterministic quant engine (prediction-engine.ts) owns every number: the
@@ -99,7 +99,7 @@ function providers(): ProviderConfig[] {
       baseUrl: "https://openrouter.ai/api/v1/chat/completions",
       model: process.env.OPENROUTER_MODEL ?? "google/gemma-4-31b-it:free",
       key: process.env.OPENROUTER_API_KEY,
-      headers: { "HTTP-Referer": "https://scraypr.vercel.app", "X-Title": "Scraypr" },
+      headers: { "HTTP-Referer": "https://scraypr.vercel.app", "X-Title": "Sportykit" },
     });
   }
 
@@ -159,7 +159,7 @@ function buildPrompt(board: PredictionBoard) {
   };
 
   const system = [
-    "You are Scraypr AI, a football betting analyst writing for a Nigerian bettor.",
+    "You are Sportykit AI, a football betting analyst writing for a Nigerian bettor.",
     "You are given a quant engine's finished output. NEVER invent numbers: use only",
     "the odds, probabilities and hit chances supplied. Never claim a bet is certain —",
     "football has no certainties, and saying so is a hard rule.",

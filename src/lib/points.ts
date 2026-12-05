@@ -1,5 +1,5 @@
 /**
- * Scraypr points — the one number the player sees on every screen.
+ * Sportykit points — the one number the player sees on every screen.
  *
  * POINTS vs COINS
  *   • **Points** are the loyalty currency. They are earned from things a player
@@ -141,7 +141,7 @@ async function ensureTotals(userId: number): Promise<{ points: number; lifetime:
   `);
   await db.execute(sql`
     INSERT INTO scraypr_point_ledger (user_id, action, points, note)
-    VALUES (${userId}, 'welcome', ${WELCOME_POINTS}, 'Welcome bonus — thanks for joining Scraypr.')
+    VALUES (${userId}, 'welcome', ${WELCOME_POINTS}, 'Welcome bonus — thanks for joining Sportykit.')
   `);
   const row = await db.execute<{ points: number; lifetime: number }>(sql`
     SELECT points, lifetime FROM scraypr_point_totals WHERE user_id = ${userId} LIMIT 1

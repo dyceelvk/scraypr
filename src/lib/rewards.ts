@@ -1,5 +1,5 @@
 /**
- * Scraypr rewards — coins, points, payout accounts, and the anti-fraud ledger.
+ * Sportykit rewards — coins, points, payout accounts, and the anti-fraud ledger.
  *
  * THE ECONOMY (server-authoritative, never client-trusted)
  *   • Every new account starts with 1,000 coins. At the launch rate of ₦1 = 10
@@ -9,7 +9,7 @@
  *   • A winning code claim pays 150 points. Points are the loyalty currency and
  *     are the thing that qualifies a payout.
  *   • Points become withdrawable at 2,000 points = ₦2,000. Payouts are executed
- *     by Scraypr staff (bank transfer), never by an automated wallet.
+ *     by Sportykit staff (bank transfer), never by an automated wallet.
  *
  * ANTI-CHEAT
  * Every code we hand a user is registered in `scraypr_code_issues` with a server
@@ -477,7 +477,7 @@ export async function claimWin(
       verdict: "not_ours",
       pointsAwarded: 0,
       message:
-        "That code wasn't issued by Scraypr, so it can't earn points. Generate the code in the app (AI Picks or the chat) and claim that one.",
+        "That code wasn't issued by Sportykit, so it can't earn points. Generate the code in the app (AI Picks or the chat) and claim that one.",
     };
   }
 
@@ -596,6 +596,6 @@ export async function recordBetPlayed(userId: number, code: string) {
   `);
   await db.execute(sql`
     INSERT INTO scraypr_reward_events (user_id, kind, note, reference)
-    VALUES (${userId}, 'bet_played', 'Bet played from a Scraypr code', ${code})
+    VALUES (${userId}, 'bet_played', 'Bet played from a Sportykit code', ${code})
   `);
 }

@@ -3,7 +3,7 @@
  *
  * `espn-leagues.json` maps every ESPN soccer league id to its official name
  * (220 competitions, generated from ESPN's own league index). On top of that,
- * the competitions Scraypr users care about most get a stable id and a sort
+ * the competitions Sportykit users care about most get a stable id and a sort
  * priority, so the Fixtures screen leads with the Premier League and the
  * Champions League instead of an alphabetical wall of 60 competitions.
  */
@@ -94,7 +94,7 @@ export function leagueForEspnId(espnId: string | null, seasonSlug?: string | nul
   };
 }
 
-/** The league ESPN uses for a given Scraypr league id (for standings lookups). */
+/** The league ESPN uses for a given Sportykit league id (for standings lookups). */
 export function leagueById(id: string): FixtureLeague | null {
   const hit = Object.entries(FEATURED).find(([, f]) => f.id === id);
   if (hit) return leagueForEspnId(hit[0]);

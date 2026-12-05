@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { ScrayprApp } from "@/components/ScrayprApp";
+import { SportykitApp } from "@/components/SportykitApp";
 
 /** /picks — the AI picks board, on its own address. */
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "AI Picks · Scraypr" };
+export const metadata: Metadata = { title: "AI Picks · Sportykit" };
 
 export default function Page() {
-  return <ScrayprApp initialScreen="aipicks" />;
+  return <SportykitApp initialScreen="aipicks" />;
 }

@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { pointsFor } from "@/lib/points";
 
 /**
- * Social layer for Scraypr: the permanent user code, avatars, direct messages
+ * Social layer for Sportykit: the permanent user code, avatars, direct messages
  * between users, and voice notes.
  *
  * Two tables only, both created on demand so a fresh database boots clean:

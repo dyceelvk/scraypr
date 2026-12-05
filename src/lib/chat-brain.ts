@@ -1,5 +1,5 @@
 /**
- * Scraypr AI — the live chat brain.
+ * Sportykit AI — the live chat brain.
  *
  * WHAT THIS IS
  * A conversational front door to the same quant engine the Picks screen uses.
@@ -488,7 +488,7 @@ interface ChatLlmContext {
 
 function buildChatPrompt(ctx: ChatLlmContext): { system: string; user: string } {
   const system = [
-    "You are Scraypr AI, a football betting analyst chatting with a Nigerian user in a live chat.",
+    "You are Sportykit AI, a football betting analyst chatting with a Nigerian user in a live chat.",
     "You are given the engine's calculated output as JSON. You may ONLY use the numbers in it.",
     "Never invent an odd, a probability, a scoreline, a player, an injury or a statistic.",
     "Never describe a bet as sure, guaranteed, certain, a lock or risk-free — football has no certainties.",

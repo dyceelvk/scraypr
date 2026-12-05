@@ -1,5 +1,5 @@
 /**
- * Scraypr — public booking-code verifier.
+ * Sportykit — public booking-code verifier.
  *
  * WHAT THIS IS FOR
  * Two jobs:

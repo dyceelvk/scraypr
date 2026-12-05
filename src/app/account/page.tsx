@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
-import { ScrayprApp } from "@/components/ScrayprApp";
+import { SportykitApp } from "@/components/SportykitApp";
 
 /**
  * /account — the same app, opened on the account screen. Real routes (not a
  * rewrite) so the address bar, a refresh and the back button all keep the
- * person inside Scraypr.
+ * person inside Sportykit.
  */
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Account · Scraypr",
+  title: "Account · Sportykit",
 };
 
 export default function Page() {
-  return <ScrayprApp initialScreen="account" />;
+  return <SportykitApp initialScreen="account" />;
 }

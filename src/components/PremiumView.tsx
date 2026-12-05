@@ -148,7 +148,7 @@ export function PremiumView({
       showToast(data.message ?? (data.status === "ok" ? "Plan unlocked." : "Could not unlock."));
       if (data.status === "ok") await load();
     } catch {
-      showToast("Could not reach Scraypr.");
+      showToast("Could not reach Sportykit.");
     } finally {
       setBusy(null);
     }
@@ -189,7 +189,7 @@ export function PremiumView({
         >
           <ArrowLeft className="w-4 h-4" />
         </button>
-        <h1 className="text-[22px] font-extrabold text-white">Scraypr Premium</h1>
+        <h1 className="text-[22px] font-extrabold text-white">Sportykit Premium</h1>
       </div>
 
       {active && (

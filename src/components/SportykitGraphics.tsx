@@ -2,19 +2,19 @@
 
 import React from "react";
 
-interface ScrayprLogoProps {
+interface SportykitLogoProps {
   size?: number;
   showWordmark?: boolean;
   wordmarkSize?: "sm" | "md" | "lg" | "xl";
   className?: string;
 }
 
-export function ScrayprLogo({
+export function SportykitLogo({
   size = 44,
   showWordmark = false,
   wordmarkSize = "md",
   className = "",
-}: ScrayprLogoProps) {
+}: SportykitLogoProps) {
   const textSizeClasses = {
     sm: "text-lg tracking-tight",
     md: "text-xl tracking-tight",
@@ -26,7 +26,7 @@ export function ScrayprLogo({
     <div className={`inline-flex items-center gap-2.5 select-none ${className}`}>
       <img
         src="/scraypr-logo.svg"
-        alt="Scraypr Official Logo"
+        alt="Sportykit Official Logo"
         width={size}
         height={size}
         style={{ width: size, height: size, aspectRatio: "1 / 1" }}
@@ -34,7 +34,7 @@ export function ScrayprLogo({
       />
       {showWordmark && (
         <span className={`font-extrabold text-white ${textSizeClasses}`}>
-          Scraypr
+          Sportykit
         </span>
       )}
     </div>

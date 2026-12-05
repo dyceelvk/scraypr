@@ -14,7 +14,7 @@ import {
   Send,
 } from "lucide-react";
 import { EXTERNAL_LINK_PROPS, TELEGRAM_CHANNEL_URL } from "@/lib/community";
-import { ScrayprLogo } from "./ScrayprGraphics";
+import { SportykitLogo } from "./SportykitGraphics";
 
 export type ScreenId =
   | "splash"
@@ -49,12 +49,12 @@ export function SplashScreen({
 
       {/* Top Brand Header */}
       <div className="relative z-10 flex flex-col items-center text-center pt-4">
-        <ScrayprLogo size={76} />
+        <SportykitLogo size={76} />
         <h1 className="mt-3 text-4xl font-extrabold tracking-tight text-white">
-          Scraypr
+          Sportykit
         </h1>
         <h2 className="mt-3 text-xl font-bold text-slate-100">
-          Welcome to Scraypr
+          Welcome to Sportykit
         </h2>
         <p className="mt-1.5 text-sm font-medium text-cyan-300/90 tracking-wide">
           Predict • Win • Enjoy
@@ -66,7 +66,7 @@ export function SplashScreen({
         <div className="relative h-60 w-full">
           <img
             src="/media/scraypr/stadium-hero.jpg"
-            alt="Scraypr Stadium and Football"
+            alt="Sportykit Stadium and Football"
             className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-[var(--sf-shell)] via-transparent to-[var(--sf-shell)]/40" />
@@ -195,14 +195,14 @@ export function SignUpScreen({
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <ScrayprLogo size={32} showWordmark wordmarkSize="sm" />
+          <SportykitLogo size={32} showWordmark wordmarkSize="sm" />
         </div>
 
         <h1 className="text-3xl font-extrabold text-white tracking-tight">
           Create Account
         </h1>
         <p className="mt-1.5 text-sm text-slate-300/90">
-          Join Scraypr and start predicting
+          Join Sportykit and start predicting
         </p>
 
         {error && (
@@ -352,9 +352,9 @@ export function LoginScreen({
     <div className="relative flex flex-col justify-between min-h-[720px] h-full px-6 py-7 bg-gradient-to-b from-[var(--sf-shell)] via-[var(--sf-panel)] to-[var(--sf-shell)]">
       <div>
         <div className="flex flex-col items-center text-center pt-2">
-          <ScrayprLogo size={68} />
+          <SportykitLogo size={68} />
           <h1 className="mt-2.5 text-3xl font-extrabold text-white tracking-tight">
-            Scraypr
+            Sportykit
           </h1>
           <h2 className="mt-3 text-xl font-bold text-white">Welcome Back!</h2>
           <p className="mt-1 text-sm text-slate-300/90">Login to continue</p>
@@ -444,7 +444,7 @@ export function LoginScreen({
           <div className="w-full max-w-sm rounded-3xl scraypr-glass-card p-6 border border-cyan-400/30">
             <h3 className="text-lg font-bold text-white">Reset Your Password</h3>
             <p className="mt-1 text-xs text-slate-300">
-              Enter your registered Scraypr email address to receive a password recovery link.
+              Enter your registered Sportykit email address to receive a password recovery link.
             </p>
             {resetSent ? (
               <div className="mt-4 p-3.5 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 flex items-center gap-2.5 text-xs text-emerald-200">

@@ -1,4 +1,4 @@
-# Scraypr — what shipped, in order
+# Sportykit — what shipped, in order
 
 Living log for anyone (human or agent) picking this repo up. Newest first.
 
@@ -28,7 +28,7 @@ Explore is the browse-everything surface: **News / Videos / Pictures / Clubs / C
 - **Get the booking code** goes straight from the prediction to the Code step.
 - **Recheck** re-prices every leg, re-runs the model, mints a fresh code and shows what
   moved (odds and hit chance before → after, plus "the code you hold is out of date").
-- Copy code and **Use code on SportyBet ↗** sit together; Scraypr never stakes anything.
+- Copy code and **Use code on SportyBet ↗** sit together; Sportykit never stakes anything.
 - Everything is stated as a priced estimate, never a guarantee. 18+.
 
 ## Shell (option A) (2026-12-04, `6fe40a1`, `700c23b`)
@@ -55,16 +55,16 @@ busiest screens, latest activity, IP, retention control), `/privacy` disclosure,
 
 - Analytics are **disclosed**. IP/region are visible to the operator, never hidden from users.
 - No credentials in the repo. Admin access = `ADMIN_EMAILS` + session.
-- No star/sparkle glyphs; the Scraypr logo is untouched.
+- No star/sparkle glyphs; the Sportykit logo is untouched.
 - Predictions are estimates with the margin removed, never promises.
 
 ### Batch 3 — plain words, Board, standard chat, Kwov, real routes (2026-12-04)
 
 - **"Leg" is gone from the product.** Everything a person reads says **pick** ("2 picks", "pick by pick", "weakest pick"). A pick = one game on the slip, one choice per game. Parsers still understand "legs" if someone types it.
 - **Slip → Board.** The bottom tab and the sidebar call it **Board**. Inside, the picks, the Analyse button and the model's verdict are the *first* thing on the screen; the market list follows underneath instead of pushing the analysis to the bottom.
-- **Chat is a standard messenger.** No pill strip across the top, no bottom tab bar inside chat, composer welded to the bottom edge, back key in the header returns to Scraypr, and the AI room is one header action.
-- **Real URLs per screen.** `/​kwov`, `/​board`, `/​chat`, `/​fixtures`, `/​account` are real Next routes that open the app on that screen, so back and refresh keep the person inside Scraypr.
-- **Kwov runs inside Scraypr.** The company browser from the kwovit repo (tabs, address bar, reader mode, history, start page) now replaces the Explore tab, retinted for the navy shell. Search/read/feed run on Scraypr's own API routes with a process-local cache — no second database. Explore (news, videos, pictures, clubs) stays reachable from Account.
+- **Chat is a standard messenger.** No pill strip across the top, no bottom tab bar inside chat, composer welded to the bottom edge, back key in the header returns to Sportykit, and the AI room is one header action.
+- **Real URLs per screen.** `/​kwov`, `/​board`, `/​chat`, `/​fixtures`, `/​account` are real Next routes that open the app on that screen, so back and refresh keep the person inside Sportykit.
+- **Kwov runs inside Sportykit.** The company browser from the kwovit repo (tabs, address bar, reader mode, history, start page) now replaces the Explore tab, retinted for the navy shell. Search/read/feed run on Sportykit's own API routes with a process-local cache — no second database. Explore (news, videos, pictures, clubs) stays reachable from Account.
 - **Explore videos have sound.** Tap to play in-app with controls, plus a Mute / Sound-on button; the scroll preview stays quietly muted.
 - **YouTube live links play in the app.** A YouTube URL pasted into the admin stream board is detected (`src/lib/youtube.ts`) and played through YouTube's own embed player with a mute toggle — their player, their rights, no proxying or restreaming.
 
@@ -77,17 +77,17 @@ busiest screens, latest activity, IP, retention control), `/privacy` disclosure,
 - **Bets helped (codes, not stakes).** Admin gets a funnel panel built from real events: codes generated (7/30 days), distinct people, repeat users (codes on 2+ separate days), codes opened on SportyBet, re-checks, and a 14-day bar of codes per day. The panel says plainly that a code is the end of what we can see.
 - **Telegram channel** is now `https://t.me/scraypr` (`src/lib/community.ts`), used by every join card and prompt.
 
-### Batch 5 — Scraypr does the reading (2026-12-04)
+### Batch 5 — Sportykit does the reading (2026-12-04)
 
 - **Fixtures is the landing page.** `/` now opens the board of fixtures; the AI picks screen moved to `/picks` (both are real routes, so back and refresh still work). "Home" from any screen — match details, chat, Kwov — returns to fixtures.
-- **Predict for me.** The Board opens with one bar: *Scraypr researches the games that have not started and picks for you.* Pressing it starts a genuine research pass (`POST /api/predict-for-me`, streamed as NDJSON):
+- **Predict for me.** The Board opens with one bar: *Sportykit researches the games that have not started and picks for you.* Pressing it starts a genuine research pass (`POST /api/predict-for-me`, streamed as NDJSON):
   1. **Board** — every fixture is read; only not-started, bookable, future matches survive.
   2. **Pricing** — all seven markets are de-vigged for each of them; the strongest market per match is kept, capped at two per competition.
-  3. **Research** — for each shortlisted club Scraypr pulls last-six results, goals for/against, league position and the gap, head-to-head, the line-up (formation, starters, bench — that is where availability and rotation show) and the feed's written notes on injuries and squad news.
+  3. **Research** — for each shortlisted club Sportykit pulls last-six results, goals for/against, league position and the gap, head-to-head, the line-up (formation, starters, bench — that is where availability and rotation show) and the feed's written notes on injuries and squad news.
   4. **Selection** — a blend of market probability, form edge, table edge, head-to-head, squad depth and value scores each pick; only what clears the confidence floor is chosen, and the three strongest go on the board by themselves.
   The panel renders the events the server actually sent: stage by stage, with the real counts (`418 fixtures read · 60 not started and bookable`, `10 researched · 10 cleared the 55% floor`) over a pitch that is being scanned. Picks stream in with price, model chance, the reason and a line of the feed's own writing. It takes as long as it takes — roughly 15–20 seconds of real work — and every number is an estimate, never a promise.
 - **Match details actions.** Two buttons at the top of every match: **Watch live in Sporty** (or *Where to watch* before kick-off) and **View in SportyBet**, which opens the fixture on SportyBet's own site and is logged. **Add to slip** appears only while the match has not started — once the ball is moving the price is gone, so the button is gone.
-- **Chat opens as an inbox, never a conversation.** Search on top with the exit key at its right; **Scraypr AI** pinned and fixed under it; then a row of communities running left→right from most recent to oldest; then the people you have chatted with, unread first; then the Telegram channel card. The old chip strip now only appears once you are inside a conversation.
+- **Chat opens as an inbox, never a conversation.** Search on top with the exit key at its right; **Sportykit AI** pinned and fixed under it; then a row of communities running left→right from most recent to oldest; then the people you have chatted with, unread first; then the Telegram channel card. The old chip strip now only appears once you are inside a conversation.
 - **Kwov has its own mark and its own entrance.** A hand-drawn SVG K cut across a meridian, and an entry sequence that plays on *every* entry: the box draws, the globe sweeps, the K lands, the word follows. Under two seconds, tap to skip.
 - **Kwov really does keep you inside.** Result videos now open in an in-app stage (YouTube's own embed player, their rights, no proxying) instead of a new tab; pictures open in an in-app viewer with a line of context; the reader view stopped showing raw HTML in its contents list. The only thing Kwov refuses to do is send you somewhere else.
 - **"Leg" is gone from the board too** — the last two strings ("add your first leg", "Review slip (3 live legs)") now say *pick*.

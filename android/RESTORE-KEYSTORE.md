@@ -25,7 +25,7 @@ decoded bytes, so a truncated copy is detectable without a second source.
 
 ## 2. Dropbox
 
-`/Scraypr Backups/scraypr-backup-2026-12-02.tar.gz` → `android/scraypr-signing-keys-20261202.tar.gz`
+`/Sportykit Backups/scraypr-backup-2026-12-02.tar.gz` → `android/scraypr-signing-keys-20261202.tar.gz`
 
 ## 3. Cloudflare R2
 

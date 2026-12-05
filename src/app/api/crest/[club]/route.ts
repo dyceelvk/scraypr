@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
  * GET /api/media/scraypr/wiki/<club>?src=<upload.wikimedia.org url>
  *
  * Crest proxy for clubs the bundled library has no file for. The browser only
- * ever talks to Scraypr; this route fetches the club's own badge image from
+ * ever talks to Sportykit; this route fetches the club's own badge image from
  * Wikimedia once and hands the bytes back with a long cache header.
  *
  * Only the Wikimedia upload host is accepted, so the endpoint can never be
@@ -26,7 +26,7 @@ async function resolveFromWikipedia(name: string): Promise<string | null> {
     const res = await fetch(
       `https://en.wikipedia.org/api/rest_v1/page/summary/${title}?redirect=true`,
       {
-        headers: { "User-Agent": "ScrayprBot/1.0 (+https://scraypr.vercel.app)" },
+        headers: { "User-Agent": "SportykitBot/1.0 (+https://scraypr.vercel.app)" },
         signal: AbortSignal.timeout(4000),
         cache: "no-store",
       }
@@ -71,7 +71,7 @@ export async function GET(
     // Uploads sometimes carry tracking params that break the CDN's signature.
     const thumb = src.split("?")[0];
     const res = await fetch(thumb, {
-      headers: { "User-Agent": "ScrayprBot/1.0 (+https://scraypr.vercel.app)" },
+      headers: { "User-Agent": "SportykitBot/1.0 (+https://scraypr.vercel.app)" },
       signal: AbortSignal.timeout(6000),
     });
     if (!res.ok) return new NextResponse("Not found", { status: 404 });

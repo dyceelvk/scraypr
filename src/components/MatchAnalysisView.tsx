@@ -534,7 +534,7 @@ export function MatchAnalysisView({
                   <div className="min-w-0">
                     <p className="text-[11px] font-bold text-white">{watch.sportybet.label}</p>
                     <p className="mt-0.5 text-[9.5px] leading-snug text-slate-400">
-                      The feed opens inside SportyBet with your own account — Scraypr hands you
+                      The feed opens inside SportyBet with your own account — Sportykit hands you
                       over rather than restreaming it.
                     </p>
                   </div>

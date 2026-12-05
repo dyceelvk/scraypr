@@ -1,5 +1,5 @@
 /**
- * Builds the Scraypr club directory — every football club in the world that
+ * Builds the Sportykit club directory — every football club in the world that
  * Wikidata knows about (CC0), plus a crest wherever Wikimedia Commons has one.
  *
  * Two SPARQL passes:
@@ -13,7 +13,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const ENDPOINT = "https://query.wikidata.org/sparql";
-const UA = "ScrayprBot/1.0 (https://scraypr.vercel.app; contact@scraypr.app)";
+const UA = "SportykitBot/1.0 (https://scraypr.vercel.app; contact@scraypr.app)";
 const OUT = join(process.cwd(), "public", "data");
 
 const CLUB_QUERY = `SELECT ?club ?name ?countryName ?leagueName ?founded ?stadiumName ?cityName ?site WHERE {
