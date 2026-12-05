@@ -227,6 +227,27 @@ export function useBookingSlip() {
     updateLegs(() => []);
   }, []);
 
+  /**
+   * Drop picks that no longer exist anywhere.
+   *
+   * A pick stored on the device can outlive its fixture: the match finished, the
+   * feed dropped it, the board moved on. Those used to sit in the slip for ever —
+   * counted in the badge, invisible on the board, impossible to remove. When the
+   * live board is in, anything that is neither on it nor carrying live bookmaker
+   * ids is removed, so the number and the list always agree.
+   */
+  const pruneUnknown = useCallback((known: Set<string>) => {
+    const snapshot = getSnapshot();
+    if (!snapshot.legs.length) return 0;
+    const keep = snapshot.legs.filter((l) => known.has(l.matchId) || !!snapshot.live[l.matchId]);
+    if (keep.length === snapshot.legs.length) return 0;
+    const dropped = snapshot.legs.length - keep.length;
+    const live: Record<string, LiveLegMeta> = {};
+    for (const leg of keep) if (snapshot.live[leg.matchId]) live[leg.matchId] = snapshot.live[leg.matchId];
+    commit({ ...snapshot, legs: keep, live });
+    return dropped;
+  }, []);
+
   const loadSaved = useCallback(async () => {
     try {
       const slips = await fetchSavedSlips();
@@ -427,6 +448,7 @@ export function useBookingSlip() {
     toggleMarket,
     removeLeg,
     clear,
+    pruneUnknown,
     savedSlips,
     savedLoading,
     savedError,

@@ -147,7 +147,7 @@ function ClubMark({
     .toUpperCase();
   return (
     <div
-      className="shrink-0 rounded-full bg-[#141C3E] border border-white/10 flex items-center justify-center"
+      className="shrink-0 rounded-full bg-[var(--sf-raise)] border border-white/10 flex items-center justify-center"
       style={{ width: size, height: size }}
       aria-hidden="true"
     >
@@ -399,7 +399,7 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
   return (
     <div className="flex flex-col h-full min-h-0 overflow-hidden">
       {/* Section switcher — static, never scrolls with the content. */}
-      <div className="shrink-0 px-3 pt-2.5 pb-2 bg-[#060A1C]">
+      <div className="shrink-0 px-3 pt-2.5 pb-2 bg-[var(--sf-shell)]">
         <h1 className="text-lg font-extrabold text-white tracking-tight mb-2 px-0.5">Discover</h1>
         <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
           {SECTIONS.map((s) => {
@@ -414,7 +414,7 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
                 className={`shrink-0 flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[10.5px] font-bold cursor-pointer transition-all ${
                   active
                     ? "bg-gradient-to-r from-cyan-500/90 to-blue-600/90 text-white shadow-[0_0_14px_rgba(34,211,238,0.3)]"
-                    : "bg-[#111936] text-slate-400 border border-white/10"
+                    : "bg-[var(--sf-panel)] text-slate-400 border border-white/10"
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -444,8 +444,8 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
                   onClick={() => setFeed(f.id)}
                   className={`shrink-0 px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer ${
                     feed === f.id
-                      ? "bg-cyan-400 text-[#050816]"
-                      : "bg-[#111936] text-slate-300 border border-white/10"
+                      ? "bg-cyan-400 text-[var(--sf-shell)]"
+                      : "bg-[var(--sf-panel)] text-slate-300 border border-white/10"
                   }`}
                 >
                   {f.label}
@@ -454,7 +454,7 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
               <button
                 type="button"
                 onClick={() => void loadNews(feed)}
-                className="shrink-0 w-7 h-7 rounded-full bg-[#111936] border border-white/10 flex items-center justify-center text-slate-300 cursor-pointer"
+                className="shrink-0 w-7 h-7 rounded-full bg-[var(--sf-panel)] border border-white/10 flex items-center justify-center text-slate-300 cursor-pointer"
                 aria-label="Refresh news"
               >
                 <RefreshCw className="w-3 h-3" />
@@ -474,7 +474,7 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
                   "noopener,noreferrer"
                 );
               }}
-              className="flex items-center gap-2 rounded-2xl bg-[#111938] border border-white/10 px-3 py-2"
+              className="flex items-center gap-2 rounded-2xl bg-[var(--sf-panel)] border border-white/10 px-3 py-2"
             >
               <Globe2 className="w-3.5 h-3.5 text-slate-400 shrink-0" />
               <input
@@ -500,7 +500,7 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
             )}
 
             {!loading && newsError && (
-              <div className="rounded-2xl bg-[#0B1230] border border-amber-400/25 p-3 text-[11px] text-amber-300">
+              <div className="rounded-2xl bg-[var(--sf-panel)] border border-amber-400/25 p-3 text-[11px] text-amber-300">
                 {newsError}
               </div>
             )}
@@ -512,7 +512,7 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
                   href={a.link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="block rounded-2xl bg-[#0B1230] border border-white/10 overflow-hidden hover:border-cyan-400/40 transition-colors"
+                  className="block rounded-2xl bg-[var(--sf-panel)] border border-white/10 overflow-hidden hover:border-cyan-400/40 transition-colors"
                 >
                   {a.image && (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -542,7 +542,7 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
         {/* ------------------------------ VIDEOS ----------------------------- */}
         {section === "videos" && (
           <>
-            <div className="rounded-2xl bg-[#0B1230] border border-white/10 px-3 py-2">
+            <div className="rounded-2xl bg-[var(--sf-panel)] border border-white/10 px-3 py-2">
               <p className="text-[11px] font-bold text-white flex items-center gap-1.5">
                 <Film className="w-3.5 h-3.5 text-cyan-300" />
                 Football video, straight from the channels
@@ -556,7 +556,7 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
               <button
                 type="button"
                 onClick={() => void loadVideos()}
-                className="shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#111936] border border-white/10 text-[10px] font-bold text-slate-300 cursor-pointer"
+                className="shrink-0 flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--sf-panel)] border border-white/10 text-[10px] font-bold text-slate-300 cursor-pointer"
               >
                 <RefreshCw className={`w-3 h-3 ${videosLoading ? "animate-spin" : ""}`} /> Refresh
               </button>
@@ -572,7 +572,7 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
             )}
 
             {!videosLoading && videosError && (
-              <div className="rounded-2xl bg-[#0B1230] border border-amber-400/25 p-3 text-[11px] text-amber-300">
+              <div className="rounded-2xl bg-[var(--sf-panel)] border border-amber-400/25 p-3 text-[11px] text-amber-300">
                 {videosError}
               </div>
             )}
@@ -587,7 +587,7 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
                       cardRefs.current[v.id] = node;
                     }}
                     data-video-id={v.id}
-                    className="rounded-2xl bg-[#0B1230] border border-white/10 overflow-hidden"
+                    className="rounded-2xl bg-[var(--sf-panel)] border border-white/10 overflow-hidden"
                   >
                     <div className="relative aspect-video bg-black">
                       {playingId === v.id && embeddable[v.id] === true ? (
@@ -682,7 +682,7 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
                       key={a.id}
                       type="button"
                       onClick={() => setLightbox(a)}
-                      className="relative overflow-hidden rounded-xl border border-white/10 bg-[#0B1230] cursor-pointer group"
+                      className="relative overflow-hidden rounded-xl border border-white/10 bg-[var(--sf-panel)] cursor-pointer group"
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
@@ -704,7 +704,7 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
             )}
 
             {!loading && articles.filter((a) => a.image).length === 0 && (
-              <div className="rounded-2xl bg-[#0B1230] border border-white/10 p-4 text-center text-[11px] text-slate-400">
+              <div className="rounded-2xl bg-[var(--sf-panel)] border border-white/10 p-4 text-center text-[11px] text-slate-400">
                 No pictures in the feeds right now — try the Videos tab.
               </div>
             )}
@@ -714,7 +714,7 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
         {/* ------------------------------- CLUBS ----------------------------- */}
         {(section === "clubs" || section === "countries") && (
           <>
-            <div className="flex items-center gap-2 rounded-2xl bg-[#111938] border border-white/10 px-3 py-2">
+            <div className="flex items-center gap-2 rounded-2xl bg-[var(--sf-panel)] border border-white/10 px-3 py-2">
               <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
               <input
                 value={query}
@@ -736,7 +736,7 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
                   type="button"
                   onClick={() => setCountry(null)}
                   className={`px-2 py-1 rounded-full text-[10px] font-bold cursor-pointer ${
-                    country === null ? "bg-cyan-400 text-[#050816]" : "bg-[#111936] text-slate-300 border border-white/10"
+                    country === null ? "bg-cyan-400 text-[var(--sf-shell)]" : "bg-[var(--sf-panel)] text-slate-300 border border-white/10"
                   }`}
                 >
                   All
@@ -748,8 +748,8 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
                     onClick={() => setCountry(c === country ? null : c)}
                     className={`px-2 py-1 rounded-full text-[10px] font-bold cursor-pointer ${
                       country === c
-                        ? "bg-cyan-400 text-[#050816]"
-                        : "bg-[#111936] text-slate-300 border border-white/10"
+                        ? "bg-cyan-400 text-[var(--sf-shell)]"
+                        : "bg-[var(--sf-panel)] text-slate-300 border border-white/10"
                     }`}
                   >
                     {c}
@@ -766,7 +766,7 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
                   setSelected(c);
                   onOpenClub?.(c);
                 }}
-                className="w-full flex items-center gap-3 rounded-2xl bg-[#0B1230] border border-white/10 px-3 py-2.5 text-left cursor-pointer hover:border-cyan-400/40"
+                className="w-full flex items-center gap-3 rounded-2xl bg-[var(--sf-panel)] border border-white/10 px-3 py-2.5 text-left cursor-pointer hover:border-cyan-400/40"
               >
                 <ClubMark logo={c.logo} size={36} name={c.name} />
                 <div className="min-w-0 flex-1">
@@ -779,7 +779,7 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
             ))}
 
             {!clubsLoading && clubs.length === 0 && (
-              <div className="rounded-2xl bg-[#0B1230] border border-white/10 p-4 text-center">
+              <div className="rounded-2xl bg-[var(--sf-panel)] border border-white/10 p-4 text-center">
                 <p className="text-[11.5px] text-slate-400">
                   No club matches “{query}”. Try the club&apos;s full name or its country.
                 </p>
@@ -796,7 +796,7 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
           onClick={() => setLightbox(null)}
         >
           <div
-            className="relative w-full max-w-lg overflow-hidden rounded-2xl bg-[#0B1230] border border-white/15"
+            className="relative w-full max-w-lg overflow-hidden rounded-2xl bg-[var(--sf-panel)] border border-white/15"
             onClick={(event) => event.stopPropagation()}
           >
             <button
@@ -831,7 +831,7 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
                 <button
                   type="button"
                   onClick={() => setLightbox(null)}
-                  className="rounded-xl border border-white/10 bg-[#141C3E] px-3 py-2 text-[11.5px] font-bold text-slate-300 cursor-pointer"
+                  className="rounded-xl border border-white/10 bg-[var(--sf-raise)] px-3 py-2 text-[11.5px] font-bold text-slate-300 cursor-pointer"
                 >
                   Close
                 </button>
@@ -848,7 +848,7 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
           onClick={() => setSelected(null)}
         >
           <div
-            className="w-full max-w-md rounded-3xl bg-[#0B1230] border border-cyan-400/25 p-4 space-y-3 max-h-[85vh] overflow-y-auto"
+            className="w-full max-w-md rounded-3xl bg-[var(--sf-panel)] border border-cyan-400/25 p-4 space-y-3 max-h-[85vh] overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-3">
@@ -877,7 +877,7 @@ export function ExploreView({ onOpenClub }: { onOpenClub?: (club: Club) => void 
                 href={selected.site}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center justify-between gap-2 rounded-xl bg-[#141C3E] border border-white/10 px-3 py-2 text-[10.5px] font-semibold text-cyan-200"
+                className="flex items-center justify-between gap-2 rounded-xl bg-[var(--sf-raise)] border border-white/10 px-3 py-2 text-[10.5px] font-semibold text-cyan-200"
               >
                 <span className="flex items-center gap-1.5">
                   <Link2 className="w-3 h-3" /> Official site
@@ -951,7 +951,7 @@ function ClubResearch({ club }: { club: Club }) {
   const injuries = stories.filter((s) => s.kind === "injury").length;
 
   return (
-    <div className="rounded-2xl bg-[#060B22] border border-white/10 px-3 py-2.5 space-y-2">
+    <div className="rounded-2xl bg-[var(--sf-shell)] border border-white/10 px-3 py-2.5 space-y-2">
       <div className="flex items-center justify-between gap-2">
         <p className="flex items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-wide text-slate-400">
           <Newspaper className="w-3 h-3 text-cyan-300" /> Squad &amp; transfers · live desk
@@ -979,8 +979,8 @@ function ClubResearch({ club }: { club: Club }) {
               onClick={() => setFilter(f.id)}
               className={`px-2 py-0.5 rounded-full text-[9px] font-bold cursor-pointer ${
                 filter === f.id
-                  ? "bg-cyan-400 text-[#050816]"
-                  : "bg-[#111936] text-slate-300 border border-white/10"
+                  ? "bg-cyan-400 text-[var(--sf-shell)]"
+                  : "bg-[var(--sf-panel)] text-slate-300 border border-white/10"
               }`}
             >
               {f.label}
@@ -1006,7 +1006,7 @@ function ClubResearch({ club }: { club: Club }) {
               href={s.link}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-start gap-2 rounded-xl bg-[#0B1230] border border-white/5 px-2 py-1.5 hover:border-cyan-400/40"
+              className="flex items-start gap-2 rounded-xl bg-[var(--sf-panel)] border border-white/5 px-2 py-1.5 hover:border-cyan-400/40"
             >
               <Icon
                 className={`w-3 h-3 mt-0.5 shrink-0 ${
@@ -1046,7 +1046,7 @@ function Fact({
   value: string;
 }) {
   return (
-    <div className="rounded-xl bg-[#060B22] border border-white/10 px-2.5 py-1.5">
+    <div className="rounded-xl bg-[var(--sf-shell)] border border-white/10 px-2.5 py-1.5">
       <p className="flex items-center gap-1 text-[8.5px] font-bold uppercase tracking-wide text-slate-500">
         <Icon className="w-2.5 h-2.5" /> {label}
       </p>

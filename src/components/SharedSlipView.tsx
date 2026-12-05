@@ -72,7 +72,7 @@ export function SharedSlipView({ token }: { token: string }) {
   const risk = slip ? riskBandClasses(slip.riskBand) : riskBandClasses("Moderate");
 
   return (
-    <div className="min-h-screen w-full bg-[#040714] text-slate-100 flex flex-col items-center px-4 py-8">
+    <div className="min-h-screen w-full bg-[var(--sf-shell)] text-slate-100 flex flex-col items-center px-4 py-8">
       <div className="w-full max-w-[440px] space-y-4">
         {/* Brand header — real Scraypr logo, unchanged */}
         <div className="flex flex-col items-center text-center gap-2 pb-1">
@@ -125,7 +125,7 @@ export function SharedSlipView({ token }: { token: string }) {
               </div>
 
               <div className="grid grid-cols-3 gap-2">
-                <div className="p-2.5 rounded-2xl bg-[#0D142E] border border-white/10 text-center">
+                <div className="p-2.5 rounded-2xl bg-[var(--sf-panel)] border border-white/10 text-center">
                   <div className="text-lg font-extrabold text-white">
                     {slip.selectionCount}
                   </div>
@@ -141,7 +141,7 @@ export function SharedSlipView({ token }: { token: string }) {
                     Combined
                   </div>
                 </div>
-                <div className="p-2.5 rounded-2xl bg-[#0D142E] border border-white/10 text-center">
+                <div className="p-2.5 rounded-2xl bg-[var(--sf-panel)] border border-white/10 text-center">
                   <div className="text-lg font-extrabold text-emerald-300">
                     {formatAmount(slip.potentialReturn)}
                   </div>
@@ -155,7 +155,7 @@ export function SharedSlipView({ token }: { token: string }) {
                 {slip.selections.map((sel) => (
                   <div
                     key={`${sel.matchId}-${sel.marketLabel}`}
-                    className="p-3 rounded-2xl bg-[#0D142E] border border-white/10 space-y-2"
+                    className="p-3 rounded-2xl bg-[var(--sf-panel)] border border-white/10 space-y-2"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-[10px] font-bold text-cyan-300 uppercase tracking-wider">

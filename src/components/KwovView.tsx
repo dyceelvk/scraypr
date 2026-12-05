@@ -6,7 +6,7 @@ import {
   Newspaper, Play, Plus, RotateCw, Search, Trash2, X,
 } from "lucide-react";
 import Link from "next/link";
-import { KwovMark, KwovEntry } from "./KwovMark";
+import { KwovitTile, KwovEntry, KwovitLoading } from "./KwovMark";
 import { KWOV_HOME, hostOf, normaliseUrl, shorten, titleOf, type KwovTab } from "@/lib/kwov";
 
 
@@ -368,25 +368,27 @@ export function KwovView({ onExit }: { onExit?: () => void }) {
           {!video && !shot && showingHome && (
             <div className="kwov-home">
               <div className="kwov-home-top">
-                <div className="kwov-home-mark"><KwovMark size={34} /></div>
-                <h1>Kwov</h1>
+                <div className="kwov-home-title">
+                  <KwovitTile size={26} />
+                  <h1>Kwov</h1>
+                </div>
                 <p>The web, inside Scraypr — search, read, and open any page without leaving the app.</p>
                 <form className="kwov-home-search" onSubmit={(event) => { event.preventDefault(); void go(address); }}>
                   <Search size={16} />
                   <input value={address} onChange={(event) => setAddress(event.target.value)} placeholder="Search the web or enter an address" aria-label="Search the web" />
                 </form>
                 <div className="kwov-shortcuts">
-                  {(feed?.trending ?? ["what AI agents shipped this week", "trending developer tools", "new in web development", "AI news"])
+                  {[...new Set((feed?.trending ?? ["what AI agents shipped this week", "trending developer tools", "new in web development", "AI news"]).map(decodeEntities))]
                     .slice(0, 4)
                     .map((topic) => (
-                      <button key={topic} type="button" onClick={() => { setAddress(decodeEntities(topic)); void go(topic); }} title={decodeEntities(topic)}>
-                        {shorten(decodeEntities(topic), 46)}
+                      <button key={topic} type="button" onClick={() => { setAddress(topic); void go(topic); }} title={topic}>
+                        {shorten(topic, 52)}
                       </button>
                     ))}
                 </div>
               </div>
 
-              {!feed && <p className="kwov-empty-note kwov-home-loading">Gathering today’s stories…</p>}
+              {!feed && <KwovitLoading label="Gathering today’s stories…" />}
 
               {feed?.lead && (
                 <section className="kwov-feed-lead">

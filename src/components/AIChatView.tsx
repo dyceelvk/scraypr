@@ -355,14 +355,14 @@ export function AIChatView({
   const showSuggestions = useMemo(() => turns.length <= 1, [turns.length]);
 
   return (
-    <div ref={shellRef} className="flex flex-col h-full min-h-0 bg-[#060A1C]">
+    <div ref={shellRef} className="flex flex-col h-full min-h-0 bg-[var(--sf-shell)]">
       {/* Header */}
-      <div className="shrink-0 flex items-center gap-2.5 px-3 py-2.5 border-b border-blue-400/20 bg-[#0A1030]/95 backdrop-blur">
+      <div className="shrink-0 flex items-center gap-2.5 px-3 py-2.5 border-b border-blue-400/20 bg-[var(--sf-panel)]/95 backdrop-blur">
         <button
           type="button"
           onClick={onBack}
           aria-label="Back to chat list"
-          className="w-8 h-8 rounded-xl bg-[#141C3E] border border-white/10 flex items-center justify-center text-slate-300 hover:text-white cursor-pointer shrink-0"
+          className="w-8 h-8 rounded-xl bg-[var(--sf-raise)] border border-white/10 flex items-center justify-center text-slate-300 hover:text-white cursor-pointer shrink-0"
         >
           <ArrowLeft className="w-4 h-4" />
         </button>
@@ -412,7 +412,7 @@ export function AIChatView({
                   className={`rounded-2xl px-3.5 py-2.5 text-[12.5px] leading-relaxed whitespace-pre-wrap ${
                     isUser
                       ? "bg-gradient-to-br from-cyan-500 to-blue-600 text-white rounded-br-md"
-                      : "bg-[#111936] text-slate-100 border border-white/10 rounded-bl-md"
+                      : "bg-[var(--sf-panel)] text-slate-100 border border-white/10 rounded-bl-md"
                   }`}
                 >
                   {turn.text || (turn.pending ? "" : "…")}
@@ -420,7 +420,7 @@ export function AIChatView({
 
                 {/* Working trace */}
                 {turn.pending && (
-                  <div className="mt-2 space-y-1.5 rounded-2xl bg-[#0B1230] border border-cyan-400/20 px-3 py-2.5">
+                  <div className="mt-2 space-y-1.5 rounded-2xl bg-[var(--sf-panel)] border border-cyan-400/20 px-3 py-2.5">
                     {(turn.steps ?? []).length === 0 && (
                       <div className="flex items-center gap-2 text-[11px] text-cyan-300">
                         <Loader2 className="w-3 h-3 animate-spin" />
@@ -451,7 +451,7 @@ export function AIChatView({
                     {turn.reply.fixtures.map((f, i) => (
                       <div
                         key={`${f.match}-${i}`}
-                        className="rounded-2xl bg-[#0B1230] border border-white/10 px-3 py-2"
+                        className="rounded-2xl bg-[var(--sf-panel)] border border-white/10 px-3 py-2"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <p className="text-[11.5px] font-bold text-white truncate">{f.match}</p>
@@ -486,7 +486,7 @@ export function AIChatView({
 
                 {/* Code card */}
                 {turn.reply?.code && (
-                  <div className="mt-2 rounded-2xl border border-cyan-400/35 bg-gradient-to-b from-[#101A3E] to-[#0A1030] p-3">
+                  <div className="mt-2 rounded-2xl border border-cyan-400/35 bg-gradient-to-b from-[var(--sf-panel)] to-[var(--sf-panel)] p-3">
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5">
                         <Ticket className="w-3.5 h-3.5 text-cyan-400" />
@@ -508,7 +508,7 @@ export function AIChatView({
                       {turn.reply.code.legs.map((leg, i) => (
                         <div
                           key={`${leg.match}-${i}`}
-                          className="flex items-start justify-between gap-2 rounded-xl bg-[#060B22] px-2.5 py-1.5"
+                          className="flex items-start justify-between gap-2 rounded-xl bg-[var(--sf-shell)] px-2.5 py-1.5"
                         >
                           <div className="min-w-0">
                             <p className="text-[11px] font-semibold text-slate-100 truncate">
@@ -542,7 +542,7 @@ export function AIChatView({
                       if (state?.code) {
                         return (
                           <div className="mt-2 space-y-1.5">
-                            <div className="flex items-center justify-between gap-2 rounded-xl bg-[#060B22] border border-cyan-400/40 px-3 py-2">
+                            <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--sf-shell)] border border-cyan-400/40 px-3 py-2">
                               <div>
                                 <p className="text-[9px] text-slate-400">SportyBet booking code</p>
                                 <p className="text-base font-extrabold tracking-[0.2em] text-cyan-300">
@@ -611,7 +611,7 @@ export function AIChatView({
                 {/* Completed working trace — kept in the transcript so the user can
                     see exactly what the agent did, not just what it concluded. */}
                 {!turn.pending && !!turn.steps?.length && (
-                  <div className="mt-2 space-y-1 rounded-2xl bg-[#0B1230]/60 border border-white/5 px-2.5 py-2">
+                  <div className="mt-2 space-y-1 rounded-2xl bg-[var(--sf-panel)]/60 border border-white/5 px-2.5 py-2">
                     <p className="text-[9px] font-bold uppercase tracking-wide text-slate-500">
                       How I worked it out
                     </p>
@@ -653,7 +653,7 @@ export function AIChatView({
                 key={s}
                 type="button"
                 onClick={() => void send(s)}
-                className="px-2.5 py-1.5 rounded-full bg-[#111936] border border-white/10 text-[10.5px] font-semibold text-slate-300 hover:bg-[#18224A] hover:text-white cursor-pointer"
+                className="px-2.5 py-1.5 rounded-full bg-[var(--sf-panel)] border border-white/10 text-[10.5px] font-semibold text-slate-300 hover:bg-[var(--sf-raise)] hover:text-white cursor-pointer"
               >
                 {s}
               </button>
@@ -668,7 +668,7 @@ export function AIChatView({
                 key={s}
                 type="button"
                 onClick={() => void send(s)}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#111936] border border-cyan-400/25 text-[10.5px] font-semibold text-cyan-200 hover:bg-[#18224A] cursor-pointer"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[var(--sf-panel)] border border-cyan-400/25 text-[10.5px] font-semibold text-cyan-200 hover:bg-[var(--sf-raise)] cursor-pointer"
               >
                 {s}
                 <ChevronRight className="w-3 h-3" />
@@ -682,7 +682,7 @@ export function AIChatView({
           buried under the on-screen keyboard. */}
       <div
         style={{ paddingBottom: keyboardPad }}
-        className="shrink-0 border-t border-blue-400/20 bg-[#0A1030]/95 backdrop-blur"
+        className="shrink-0 border-t border-blue-400/20 bg-[var(--sf-panel)]/95 backdrop-blur"
       >
         <form
           onSubmit={(e) => {
@@ -706,7 +706,7 @@ export function AIChatView({
               }
             }}
             placeholder="Ask Scraypr AI… e.g. 2 sure odds with 4k"
-            className="flex-1 resize-none max-h-24 bg-[#141C3E] border border-white/10 rounded-2xl px-3 py-2 text-[12.5px] text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400/50"
+            className="flex-1 resize-none max-h-24 bg-[var(--sf-raise)] border border-white/10 rounded-2xl px-3 py-2 text-[12.5px] text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400/50"
           />
           <button
             type="submit"

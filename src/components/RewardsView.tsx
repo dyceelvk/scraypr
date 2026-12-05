@@ -223,7 +223,7 @@ export function RewardsView({ onBack }: { onBack: () => void }) {
           type="button"
           onClick={onBack}
           aria-label="Back"
-          className="w-9 h-9 rounded-xl bg-[#101836] border border-white/10 flex items-center justify-center text-slate-300 cursor-pointer"
+          className="w-9 h-9 rounded-xl bg-[var(--sf-panel)] border border-white/10 flex items-center justify-center text-slate-300 cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
         </button>
@@ -255,7 +255,7 @@ export function RewardsView({ onBack }: { onBack: () => void }) {
         <>
           {/* Balances */}
           <div className="grid grid-cols-2 gap-2">
-            <div className="rounded-2xl p-3 bg-gradient-to-b from-[#121C42] to-[#0A1030] border border-amber-400/30">
+            <div className="rounded-2xl p-3 bg-gradient-to-b from-[var(--sf-raise)] to-[var(--sf-panel)] border border-amber-400/30">
               <div className="flex items-center gap-1.5 text-amber-300">
                 <Coins className="w-3.5 h-3.5" />
                 <span className="text-[9px] font-bold uppercase tracking-wide">Coins</span>
@@ -277,7 +277,7 @@ export function RewardsView({ onBack }: { onBack: () => void }) {
               </div>
             </div>
 
-            <div className="rounded-2xl p-3 bg-gradient-to-b from-[#121C42] to-[#0A1030] border border-cyan-400/30">
+            <div className="rounded-2xl p-3 bg-gradient-to-b from-[var(--sf-raise)] to-[var(--sf-panel)] border border-cyan-400/30">
               <div className="flex items-center gap-1.5 text-cyan-300">
                 <Trophy className="w-3.5 h-3.5" />
                 <span className="text-[9px] font-bold uppercase tracking-wide">Points</span>
@@ -294,7 +294,7 @@ export function RewardsView({ onBack }: { onBack: () => void }) {
           </div>
 
           {/* Coin unlock progress */}
-          <div className="rounded-2xl p-3 bg-[#0B1230] border border-white/10">
+          <div className="rounded-2xl p-3 bg-[var(--sf-panel)] border border-white/10">
             <div className="flex items-center justify-between">
               <p className="text-[10.5px] font-bold text-slate-200">
                 Coins unlock after 100 bets played
@@ -317,7 +317,7 @@ export function RewardsView({ onBack }: { onBack: () => void }) {
           </div>
 
           {/* Claim a winning code */}
-          <div className="rounded-2xl p-3 bg-[#0B1230] border border-emerald-400/25 space-y-2">
+          <div className="rounded-2xl p-3 bg-[var(--sf-panel)] border border-emerald-400/25 space-y-2">
             <div className="flex items-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
               <p className="text-[11px] font-bold text-white">Claim a winning code</p>
@@ -331,7 +331,7 @@ export function RewardsView({ onBack }: { onBack: () => void }) {
                 value={claimCode}
                 onChange={(e) => setClaimCode(e.target.value.toUpperCase().slice(0, 10))}
                 placeholder="e.g. K1T0U2"
-                className="flex-1 bg-[#141C3E] border border-white/10 rounded-xl px-3 py-2 text-[12px] font-bold tracking-widest text-white placeholder:text-slate-500 placeholder:tracking-normal focus:outline-none focus:border-emerald-400/50"
+                className="flex-1 bg-[var(--sf-raise)] border border-white/10 rounded-xl px-3 py-2 text-[12px] font-bold tracking-widest text-white placeholder:text-slate-500 placeholder:tracking-normal focus:outline-none focus:border-emerald-400/50"
               />
               <button
                 type="button"
@@ -346,7 +346,7 @@ export function RewardsView({ onBack }: { onBack: () => void }) {
           </div>
 
           {/* Payout account */}
-          <div className="rounded-2xl p-3 bg-[#0B1230] border border-white/10 space-y-2">
+          <div className="rounded-2xl p-3 bg-[var(--sf-panel)] border border-white/10 space-y-2">
             <div className="flex items-center gap-1.5">
               <Landmark className="w-3.5 h-3.5 text-cyan-400" />
               <p className="text-[11px] font-bold text-white">Payout account</p>
@@ -359,7 +359,7 @@ export function RewardsView({ onBack }: { onBack: () => void }) {
             <select
               value={bankName}
               onChange={(e) => setBankName(e.target.value)}
-              className="w-full bg-[#141C3E] border border-white/10 rounded-xl px-3 py-2 text-[12px] text-white focus:outline-none focus:border-cyan-400/50"
+              className="w-full bg-[var(--sf-raise)] border border-white/10 rounded-xl px-3 py-2 text-[12px] text-white focus:outline-none focus:border-cyan-400/50"
             >
               <option value="">Choose your bank…</option>
               {NIGERIAN_BANKS.map((b) => (
@@ -374,13 +374,13 @@ export function RewardsView({ onBack }: { onBack: () => void }) {
               onChange={(e) => setAccountNumber(e.target.value.replace(/\D/g, "").slice(0, 10))}
               inputMode="numeric"
               placeholder="10-digit account number"
-              className="w-full bg-[#141C3E] border border-white/10 rounded-xl px-3 py-2 text-[12px] text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400/50"
+              className="w-full bg-[var(--sf-raise)] border border-white/10 rounded-xl px-3 py-2 text-[12px] text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400/50"
             />
             <input
               value={accountName}
               onChange={(e) => setAccountName(e.target.value.slice(0, 80))}
               placeholder="Name on the account"
-              className="w-full bg-[#141C3E] border border-white/10 rounded-xl px-3 py-2 text-[12px] text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400/50"
+              className="w-full bg-[var(--sf-raise)] border border-white/10 rounded-xl px-3 py-2 text-[12px] text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400/50"
             />
 
             <button
@@ -401,7 +401,7 @@ export function RewardsView({ onBack }: { onBack: () => void }) {
           </div>
 
           {/* Cash out */}
-          <div className="rounded-2xl p-3 bg-gradient-to-b from-[#101A3E] to-[#0A1030] border border-purple-400/30 space-y-2">
+          <div className="rounded-2xl p-3 bg-gradient-to-b from-[var(--sf-panel)] to-[var(--sf-panel)] border border-purple-400/30 space-y-2">
             <p className="text-[11px] font-bold text-white">Cash out</p>
             <p className="text-[9.5px] text-slate-400">
               1 point = ₦1. Staff fund your account once you reach ₦2,000.
@@ -427,7 +427,7 @@ export function RewardsView({ onBack }: { onBack: () => void }) {
 
           {/* Requests */}
           {requests.length > 0 && (
-            <div className="rounded-2xl p-3 bg-[#0B1230] border border-white/10 space-y-1.5">
+            <div className="rounded-2xl p-3 bg-[var(--sf-panel)] border border-white/10 space-y-1.5">
               <p className="text-[10.5px] font-bold text-slate-200">Payout history</p>
               {requests.map((r) => (
                 <div key={r.id} className="flex items-center justify-between text-[10px]">
@@ -447,7 +447,7 @@ export function RewardsView({ onBack }: { onBack: () => void }) {
           )}
 
           {/* Ledger */}
-          <div className="rounded-2xl p-3 bg-[#0B1230] border border-white/10 space-y-1.5">
+          <div className="rounded-2xl p-3 bg-[var(--sf-panel)] border border-white/10 space-y-1.5">
             <p className="text-[10.5px] font-bold text-slate-200">Activity</p>
             {events.length === 0 && (
               <p className="text-[10px] text-slate-500">Nothing yet — your first bet starts this.</p>

@@ -49,8 +49,8 @@ export default async function PremiumCallbackPage({
   }
 
   return (
-    <main className="min-h-[100dvh] bg-[#050A1C] text-white flex items-center justify-center p-6">
-      <div className="w-full max-w-sm rounded-[24px] p-6 border border-white/10 bg-[linear-gradient(150deg,#0E2A52,#0A1329)] text-center">
+    <main className="min-h-[100dvh] bg-[var(--sf-shell)] text-white flex items-center justify-center p-6">
+      <div className="w-full max-w-sm rounded-[24px] p-6 border border-white/10 bg-[linear-gradient(150deg,var(--sf-raise),var(--sf-panel))] text-center">
         <div
           className={`mx-auto w-14 h-14 rounded-full flex items-center justify-center text-2xl font-extrabold ${
             ok ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/20 text-rose-300"
@@ -67,7 +67,7 @@ export default async function PremiumCallbackPage({
         )}
         <Link
           href="/"
-          className="mt-5 inline-flex w-full items-center justify-center py-3 rounded-2xl bg-[linear-gradient(135deg,#0EA5E9,#2563EB)] text-white text-sm font-extrabold"
+          className="mt-5 inline-flex w-full items-center justify-center py-3 rounded-2xl bg-[linear-gradient(135deg,var(--sf-accent),var(--sf-accent))] text-white text-sm font-extrabold"
         >
           Back to Scraypr
         </Link>

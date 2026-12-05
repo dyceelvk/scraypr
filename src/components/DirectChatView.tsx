@@ -439,9 +439,9 @@ export function DirectChatView({
   };
 
   return (
-    <div className="flex flex-col h-full min-h-0 overflow-hidden bg-[#060A1C]">
+    <div className="flex flex-col h-full min-h-0 overflow-hidden bg-[var(--sf-shell)]">
       {/* Header — back to the community list, and a straight home button. */}
-      <div className="shrink-0 flex items-center gap-2 px-3 py-2 border-b border-blue-400/15 bg-[#0A1030]">
+      <div className="shrink-0 flex items-center gap-2 px-3 py-2 border-b border-blue-400/15 bg-[var(--sf-panel)]">
         <button
           type="button"
           onClick={() => (active ? setActive(null) : onBack())}
@@ -482,7 +482,7 @@ export function DirectChatView({
       {/* ------------------------------ Thread list ------------------------- */}
       {!active && (
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-3 space-y-2">
-          <div className="flex items-center gap-2 rounded-2xl bg-[#111938] border border-white/10 px-3 py-2">
+          <div className="flex items-center gap-2 rounded-2xl bg-[var(--sf-panel)] border border-white/10 px-3 py-2">
             <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
             <input
               value={search}
@@ -500,7 +500,7 @@ export function DirectChatView({
                   key={p.id}
                   type="button"
                   onClick={() => void startChat(p)}
-                  className="w-full flex items-center gap-2.5 rounded-2xl bg-[#111938] border border-cyan-400/20 px-3 py-2 text-left cursor-pointer"
+                  className="w-full flex items-center gap-2.5 rounded-2xl bg-[var(--sf-panel)] border border-cyan-400/20 px-3 py-2 text-left cursor-pointer"
                 >
                   <Avatar person={p} size={34} />
                   <div className="min-w-0 flex-1">
@@ -518,7 +518,7 @@ export function DirectChatView({
               <Loader2 className="w-4 h-4 animate-spin" />
             </div>
           ) : threads.length === 0 ? (
-            <div className="rounded-2xl bg-[#0B1230] border border-white/10 p-4 text-center space-y-1.5">
+            <div className="rounded-2xl bg-[var(--sf-panel)] border border-white/10 p-4 text-center space-y-1.5">
               <Hash className="w-5 h-5 text-cyan-300 mx-auto" />
               <p className="text-[12px] font-bold text-white">No private chats yet</p>
               <p className="text-[10.5px] text-slate-400 leading-snug">
@@ -533,7 +533,7 @@ export function DirectChatView({
                   key={t.id}
                   type="button"
                   onClick={() => void openThread(t)}
-                  className="w-full flex items-center gap-2.5 rounded-2xl bg-[#0B1230] border border-white/10 px-3 py-2.5 text-left cursor-pointer"
+                  className="w-full flex items-center gap-2.5 rounded-2xl bg-[var(--sf-panel)] border border-white/10 px-3 py-2.5 text-left cursor-pointer"
                 >
                   <Avatar person={t.other} size={38} />
                   <div className="min-w-0 flex-1">
@@ -547,7 +547,7 @@ export function DirectChatView({
                       {t.lastAt ? clock(t.lastAt) : ""}
                     </p>
                     {t.unread > 0 && (
-                      <span className="inline-flex mt-0.5 px-1.5 rounded-full bg-cyan-400 text-[#050816] text-[9px] font-extrabold">
+                      <span className="inline-flex mt-0.5 px-1.5 rounded-full bg-cyan-400 text-[var(--sf-shell)] text-[9px] font-extrabold">
                         {t.unread}
                       </span>
                     )}
@@ -572,7 +572,7 @@ export function DirectChatView({
                     className={`rounded-2xl px-3 py-2 text-[12px] leading-relaxed ${
                       m.mine
                         ? "bg-gradient-to-br from-indigo-600 to-cyan-600 text-white"
-                        : "bg-[#141C3E] text-slate-100 border border-white/10"
+                        : "bg-[var(--sf-raise)] text-slate-100 border border-white/10"
                     }`}
                   >
                     {m.kind === "voice" ? (
@@ -601,7 +601,7 @@ export function DirectChatView({
           {/* Composer — shrink-0 sibling, so it cannot be pushed off-screen. */}
           <form
             onSubmit={sendText}
-            className="shrink-0 flex items-center gap-1.5 px-2.5 py-2 border-t border-blue-400/20 bg-[#0A1030]/95 backdrop-blur pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+            className="shrink-0 flex items-center gap-1.5 px-2.5 py-2 border-t border-blue-400/20 bg-[var(--sf-panel)]/95 backdrop-blur pb-[max(0.5rem,env(safe-area-inset-bottom))]"
           >
             {recording ? (
               <button
@@ -620,7 +620,7 @@ export function DirectChatView({
               <button
                 type="button"
                 onClick={() => void startRecording()}
-                className="w-9 h-9 rounded-full bg-[#141C3E] border border-white/10 flex items-center justify-center text-cyan-300 shrink-0 cursor-pointer"
+                className="w-9 h-9 rounded-full bg-[var(--sf-raise)] border border-white/10 flex items-center justify-center text-cyan-300 shrink-0 cursor-pointer"
                 aria-label="Record voice note"
                 title="Tap to record a voice note (30 seconds max)"
               >
@@ -640,7 +640,7 @@ export function DirectChatView({
                 }
               }}
               placeholder={`Message ${active.other.username}…`}
-              className="flex-1 resize-none max-h-24 bg-[#141C3E] border border-white/10 rounded-2xl px-3 py-2 text-[12.5px] text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400/50"
+              className="flex-1 resize-none max-h-24 bg-[var(--sf-raise)] border border-white/10 rounded-2xl px-3 py-2 text-[12.5px] text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400/50"
             />
 
             <button

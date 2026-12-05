@@ -223,3 +223,84 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ============================================================================
+   Identity v3 — the Kwovit system: near-black shell, hairline edges, mono
+   micro-labels, one accent (Crimson) that only marks press / live / price.
+   Dark is the ground; [data-theme="light"] is the twin. Every surface below is
+   a token, so the whole product repaints from this one block.
+   ========================================================================== */
+:root{
+  --sf-shell:#0E0E10; --sf-bar:#131316; --sf-panel:#17171B; --sf-raise:#1E1E23; --sf-field:#111114;
+  --sf-line:#232327; --sf-line2:#2E2E34;
+  --sf-ink:#F4F4F5; --sf-body:#D4D4D8; --sf-muted:#A1A1AA; --sf-quiet:#71717A;
+  --sf-accent:#FF4D3D; --sf-accent-2:#C81E17; --sf-on-accent:#210402;
+  --sf-accent-wash:#FF4D3D14; --sf-accent-line:#FF4D3D55;
+  --sf-ok:#4ADE80; --sf-bad:#FB7185; --sf-warn:#FBBF24; --sf-tile:#2F221A;
+  color-scheme:dark;
+}
+[data-theme="light"]{
+  --sf-shell:#F3F3F1; --sf-bar:#FFFFFF; --sf-panel:#FFFFFF; --sf-raise:#F7F7F5; --sf-field:#FAFAF8;
+  --sf-line:#E4E4E0; --sf-line2:#D2D2CD;
+  --sf-ink:#17171A; --sf-body:#3C3C42; --sf-muted:#6E6E76; --sf-quiet:#92929A;
+  --sf-accent:#C81E17; --sf-accent-2:#9A1410; --sf-on-accent:#FFFFFF;
+  --sf-accent-wash:#C81E1712; --sf-accent-line:#C81E1755;
+  --sf-ok:#15803D; --sf-bad:#BE123C; --sf-warn:#A16207;
+  color-scheme:light;
+}
+html, body{ background:var(--sf-shell) !important; color:var(--sf-ink); }
+body{ overflow-x:hidden; }
+
+/* -- surfaces: flat, hairline, never a glow -------------------------------- */
+.scraypr-glass-card{
+  background:var(--sf-panel) !important; border:1px solid var(--sf-line) !important;
+  box-shadow:none !important; backdrop-filter:none !important;
+}
+.scraypr-glass-pill{ background:var(--sf-raise) !important; border:1px solid var(--sf-line) !important; box-shadow:none !important; }
+.scraypr-input{ background:var(--sf-field) !important; border:1px solid var(--sf-line) !important; color:var(--sf-ink) !important; }
+.scraypr-btn-gradient{ background:var(--sf-accent) !important; color:var(--sf-on-accent) !important; box-shadow:none !important; filter:none !important; }
+.scraypr-btn-gradient:hover{ background:var(--sf-accent-2) !important; filter:none !important; box-shadow:none !important; }
+[class*="bg-gradient-to"]{ background-image:none !important; }
+
+/* -- the accent retarget: labels go neutral, only actions stay crimson ----- */
+[class*="text-cyan-1"], [class*="text-sky-1"], [class*="text-blue-1"], [class*="text-indigo-1"], [class*="text-purple-1"], [class*="text-violet-1"],
+[class*="text-cyan-2"], [class*="text-sky-2"], [class*="text-blue-2"], [class*="text-indigo-2"], [class*="text-purple-2"], [class*="text-violet-2"]{
+  color:var(--sf-ink) !important;
+}
+[class*="text-cyan-3"], [class*="text-sky-3"], [class*="text-blue-3"], [class*="text-indigo-3"], [class*="text-purple-3"], [class*="text-violet-3"],
+[class*="text-cyan-4"], [class*="text-sky-4"], [class*="text-blue-4"], [class*="text-indigo-4"], [class*="text-purple-4"], [class*="text-violet-4"],
+[class*="text-cyan-5"], [class*="text-sky-5"], [class*="text-blue-5"], [class*="text-indigo-5"], [class*="text-purple-5"], [class*="text-violet-5"]{
+  color:var(--sf-body) !important;
+}
+[class*="bg-cyan-"],[class*="bg-sky-"],[class*="bg-blue-"],[class*="bg-indigo-"],[class*="bg-purple-"],[class*="bg-violet-"]{
+  background-color:var(--sf-raise) !important;
+  color:var(--sf-ink) !important;
+}
+[class*="border-cyan-"],[class*="border-sky-"],[class*="border-blue-"],[class*="border-indigo-"],[class*="border-purple-"],[class*="border-violet-"]{
+  border-color:var(--sf-line) !important;
+}
+/* light mode: text tuned for a navy ground becomes ink / muted */
+[data-theme="light"] [class*="text-slate-1"], [data-theme="light"] [class*="text-slate-2"],
+[data-theme="light"] [class*="text-slate-3"]{ color:var(--sf-muted) !important; }
+[data-theme="light"] [class*="text-white"]{ color:var(--sf-ink) !important; }
+/* numbers and prices keep the accent */
+[data-theme="light"] .scraypr-btn-gradient{ color:var(--sf-on-accent) !important; }
+
+/* -- legacy utility remap -------------------------------------------------
+   The old screens were written in slate/white/cyan utilities against a navy
+   ground. Map them onto the tokens so every screen repaints in both themes
+   without touching each file by hand. */
+[class*="text-white"]{ color:var(--sf-ink) !important; }
+[class*="text-slate-1"], [class*="text-slate-2"], [class*="text-gray-1"], [class*="text-gray-2"], [class*="text-zinc-1"], [class*="text-zinc-2"]{ color:var(--sf-ink) !important; }
+[class*="text-slate-3"], [class*="text-slate-4"], [class*="text-gray-3"], [class*="text-gray-4"], [class*="text-zinc-3"], [class*="text-zinc-4"]{ color:var(--sf-muted) !important; }
+[class*="text-slate-5"], [class*="text-slate-6"], [class*="text-gray-5"], [class*="text-gray-6"], [class*="text-zinc-5"], [class*="text-zinc-6"]{ color:var(--sf-quiet) !important; }
+[class*="border-white/"]{ border-color:var(--sf-line) !important; }
+[class*="divide-white/"]{ border-color:var(--sf-line) !important; }
+[class*="ring-white/"]{ --tw-ring-color:var(--sf-line2) !important; }
+[class*="bg-white/"]{ background-color:var(--sf-raise) !important; }
+[class*="bg-slate-8"], [class*="bg-slate-9"], [class*="bg-ink-"], [class*="bg-navy-"]{ background-color:var(--sf-shell) !important; }
+[class*="text-emerald-"]{ color:var(--sf-ok) !important; }
+[class*="text-rose-"], [class*="text-red-"]{ color:var(--sf-bad) !important; }
+[class*="text-amber-"]{ color:var(--sf-warn) !important; }
+/* the one place red is the brand: live dots, live counts, the accent button */
+.sf-live-dot{ background-color:var(--sf-accent) !important; }

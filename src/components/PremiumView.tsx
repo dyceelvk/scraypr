@@ -185,7 +185,7 @@ export function PremiumView({
           type="button"
           onClick={onBack}
           aria-label="Back"
-          className="w-9 h-9 rounded-xl bg-[#0C1633] border border-[#22305A] flex items-center justify-center text-slate-200 cursor-pointer"
+          className="w-9 h-9 rounded-xl bg-[var(--sf-panel)] border border-[var(--sf-line)] flex items-center justify-center text-slate-200 cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
         </button>
@@ -193,7 +193,7 @@ export function PremiumView({
       </div>
 
       {active && (
-        <div className="mx-4 mt-3 rounded-2xl p-3.5 bg-[linear-gradient(120deg,#0B3B2E,#0A2A3E)] border border-emerald-400/40 flex items-center gap-2.5">
+        <div className="mx-4 mt-3 rounded-2xl p-3.5 bg-[linear-gradient(120deg,#0B3B2E,var(--sf-panel))] border border-emerald-400/40 flex items-center gap-2.5">
           <BadgeCheck className="w-5 h-5 text-emerald-300 shrink-0" />
           <div className="min-w-0">
             <p className="text-[13px] font-bold text-white capitalize">
@@ -216,7 +216,7 @@ export function PremiumView({
       )}
 
       {/* hero */}
-      <div className="mx-4 mt-3 rounded-[22px] p-4 bg-[linear-gradient(150deg,#12234A,#0A1329)] border border-cyan-300/25">
+      <div className="mx-4 mt-3 rounded-[22px] p-4 bg-[linear-gradient(150deg,var(--sf-raise),var(--sf-panel))] border border-cyan-300/25">
         <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-amber-400/15 text-[10.5px] font-extrabold text-amber-200">
           <Crown className="w-3 h-3" /> PREMIUM
         </span>
@@ -241,8 +241,8 @@ export function PremiumView({
               key={plan.id}
               className={`rounded-[22px] p-4 border ${
                 plan.highlight
-                  ? "border-cyan-300/50 bg-[linear-gradient(150deg,#0E2A52,#0A1329)]"
-                  : "border-white/[0.08] bg-[#0A1428]"
+                  ? "border-cyan-300/50 bg-[linear-gradient(150deg,var(--sf-raise),var(--sf-panel))]"
+                  : "border-white/[0.08] bg-[var(--sf-panel)]"
               }`}
             >
               <div className="flex items-start justify-between gap-2">
@@ -282,7 +282,7 @@ export function PremiumView({
                     type="button"
                     disabled={busy === `${plan.id}:korapay`}
                     onClick={() => void checkout(plan, "korapay")}
-                    className="w-full py-2.5 rounded-xl bg-[linear-gradient(135deg,#0EA5E9,#2563EB)] text-white text-[12.5px] font-extrabold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
+                    className="w-full py-2.5 rounded-xl bg-[linear-gradient(135deg,var(--sf-accent),var(--sf-accent))] text-white text-[12.5px] font-extrabold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60"
                   >
                     {busy === `${plan.id}:korapay` ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -296,7 +296,7 @@ export function PremiumView({
                   <button
                     type="button"
                     onClick={() => setCryptoFor(plan)}
-                    className="w-full py-2.5 rounded-xl bg-[#1B1430] border border-amber-300/40 text-amber-100 text-[12.5px] font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="w-full py-2.5 rounded-xl bg-[var(--sf-panel)] border border-amber-300/40 text-amber-100 text-[12.5px] font-extrabold flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Bitcoin className="w-4 h-4" />
                     {cryptoReady ? "Pay with crypto" : "Crypto (keys needed)"}
@@ -310,7 +310,7 @@ export function PremiumView({
                     type="button"
                     disabled={busy === `${plan.id}:points` || points < plan.pointsPrice}
                     onClick={() => void payWithPoints(plan)}
-                    className="w-full py-2 rounded-xl bg-[#12213F] border border-cyan-300/30 text-cyan-100 text-[11.5px] font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45"
+                    className="w-full py-2 rounded-xl bg-[var(--sf-panel)] border border-cyan-300/30 text-cyan-100 text-[11.5px] font-bold flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-45"
                   >
                     <Zap className="w-3.5 h-3.5" />
                     Or unlock with {plan.pointsPrice.toLocaleString()} points
@@ -333,14 +333,14 @@ export function PremiumView({
         })}
 
         {plans.length === 0 && (
-          <div className="rounded-[22px] p-6 bg-[#0A1428] border border-white/[0.08] text-slate-400 text-[12px] text-center">
+          <div className="rounded-[22px] p-6 bg-[var(--sf-panel)] border border-white/[0.08] text-slate-400 text-[12px] text-center">
             Loading plans…
           </div>
         )}
       </div>
 
       {/* rails honesty note */}
-      <div className="mx-4 mt-3 rounded-2xl p-3 bg-[#08122A] border border-white/[0.07] space-y-1.5">
+      <div className="mx-4 mt-3 rounded-2xl p-3 bg-[var(--sf-panel)] border border-white/[0.07] space-y-1.5">
         <p className="text-[10.5px] font-extrabold text-slate-300 uppercase tracking-wide">
           Payment rails
         </p>
@@ -363,7 +363,7 @@ export function PremiumView({
         <button
           type="button"
           onClick={onOpenChat}
-          className="w-full py-2.5 rounded-xl bg-[#0C1633] border border-[#22305A] text-slate-200 text-[12px] font-bold cursor-pointer"
+          className="w-full py-2.5 rounded-xl bg-[var(--sf-panel)] border border-[var(--sf-line)] text-slate-200 text-[12px] font-bold cursor-pointer"
         >
           Ask the analyst a question first
         </button>
@@ -378,7 +378,7 @@ export function PremiumView({
       {/* crypto sheet */}
       {cryptoFor && (
         <div className="fixed inset-0 z-50 flex items-end bg-black/70 backdrop-blur-sm">
-          <div className="w-full rounded-t-3xl bg-[#0A1428] border-t border-amber-300/30 p-4 pb-6">
+          <div className="w-full rounded-t-3xl bg-[var(--sf-panel)] border-t border-amber-300/30 p-4 pb-6">
             <div className="flex items-start justify-between">
               <div>
                 <h3 className="text-[15px] font-extrabold text-white flex items-center gap-1.5">
@@ -393,7 +393,7 @@ export function PremiumView({
                 type="button"
                 onClick={() => setCryptoFor(null)}
                 aria-label="Close"
-                className="w-8 h-8 rounded-lg bg-[#141C3E] border border-white/10 flex items-center justify-center text-slate-300 cursor-pointer"
+                className="w-8 h-8 rounded-lg bg-[var(--sf-raise)] border border-white/10 flex items-center justify-center text-slate-300 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -408,7 +408,7 @@ export function PremiumView({
                   className={`text-left px-2.5 py-2 rounded-xl border cursor-pointer ${
                     coin === c.id
                       ? "bg-amber-400/15 border-amber-300/60"
-                      : "bg-[#0E1A33] border-[#22305A]"
+                      : "bg-[var(--sf-panel)] border-[var(--sf-line)]"
                   }`}
                 >
                   <span className="block text-[11.5px] font-bold text-white">{c.label}</span>

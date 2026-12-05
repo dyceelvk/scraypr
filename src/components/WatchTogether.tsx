@@ -59,7 +59,7 @@ export function WatchTogether({ compact = false }: { compact?: boolean }) {
 
   return (
     <div
-      className={`shrink-0 border-b border-white/10 bg-[#070D24] ${
+      className={`shrink-0 border-b border-white/10 bg-[var(--sf-shell)] ${
         compact ? "px-3 py-2" : "px-3 py-2.5"
       }`}
     >

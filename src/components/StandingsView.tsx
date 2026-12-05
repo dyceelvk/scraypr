@@ -101,8 +101,8 @@ export function StandingsView() {
               onClick={() => setLeagueId(l.id)}
               className={`h-[40px] shrink-0 rounded-full border px-3.5 text-[12.5px] font-semibold whitespace-nowrap cursor-pointer transition-colors ${
                 active
-                  ? "border-[#7DD3FC]/60 bg-[linear-gradient(135deg,#0EA5E9_0%,#2563EB_55%,#3B2FD1_100%)] text-white"
-                  : "border-white/[0.08] bg-[#081228]/85 text-slate-200 hover:border-white/20"
+                  ? "border-[var(--sf-accent)]/60 bg-[linear-gradient(135deg,var(--sf-accent)_0%,var(--sf-accent)_55%,var(--sf-accent)_100%)] text-white"
+                  : "border-white/[0.08] bg-[var(--sf-panel)]/85 text-slate-200 hover:border-white/20"
               }`}
             >
               {l.label}
@@ -112,13 +112,13 @@ export function StandingsView() {
       </div>
 
       {!current && (
-        <div className="flex items-center justify-center gap-2 rounded-[22px] border border-white/[0.08] bg-[#081228]/85 p-8 text-[13px] text-slate-300">
+        <div className="flex items-center justify-center gap-2 rounded-[22px] border border-white/[0.08] bg-[var(--sf-panel)]/85 p-8 text-[13px] text-slate-300">
           <Loader2 className="h-4 w-4 animate-spin" /> Loading table…
         </div>
       )}
 
       {current?.status === "error" && (
-        <div className="space-y-3 rounded-[22px] border border-white/[0.08] bg-[#081228]/85 p-6 text-center">
+        <div className="space-y-3 rounded-[22px] border border-white/[0.08] bg-[var(--sf-panel)]/85 p-6 text-center">
           <p className="text-[13px] text-slate-300">{current.message}</p>
           <button
             type="button"
@@ -141,7 +141,7 @@ export function StandingsView() {
         current.data.groups.map((g) => (
           <section
             key={g.name ?? "table"}
-            className="overflow-hidden rounded-[22px] border border-white/[0.08] bg-[#081228]/85"
+            className="overflow-hidden rounded-[22px] border border-white/[0.08] bg-[var(--sf-panel)]/85"
           >
             <div className="flex items-baseline justify-between px-3.5 pt-3 pb-1">
               <h3 className="text-[13px] font-extrabold text-white">{g.name ?? current.data.league.name}</h3>

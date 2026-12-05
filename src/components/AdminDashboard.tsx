@@ -52,7 +52,7 @@ const ago = (iso: string | null, now: number) => {
 
 function Kpi({ label, value, hint, accent = "text-white" }: { label: string; value: string | number; hint?: string; accent?: string }) {
   return (
-    <div className="rounded-2xl border border-white/10 bg-[#0B1228]/90 p-3.5">
+    <div className="rounded-2xl border border-white/10 bg-[var(--sf-panel)]/90 p-3.5">
       <div className="text-[10.5px] font-bold uppercase tracking-wide text-slate-400">{label}</div>
       <div className={`mt-1 text-[26px] font-extrabold leading-none tabular-nums ${accent}`}>{value}</div>
       {hint && <div className="mt-1 text-[10.5px] text-slate-500">{hint}</div>}
@@ -78,7 +78,7 @@ function Bar({ label, value, max, sub }: { label: string; value: number; max: nu
 
 function Card({ title, icon, children, className = "" }: { title: string; icon?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
-    <section className={`rounded-2xl border border-white/10 bg-[#0B1228]/90 p-4 ${className}`}>
+    <section className={`rounded-2xl border border-white/10 bg-[var(--sf-panel)]/90 p-4 ${className}`}>
       <h2 className="mb-3 flex items-center gap-2 text-[13px] font-extrabold text-white">
         {icon}
         {title}
@@ -148,8 +148,8 @@ export function AdminDashboard({ viewer }: { viewer: string }) {
   const maxPath = Math.max(1, ...(o?.busy.map((c) => c.hits) ?? [1]));
 
   return (
-    <div className="min-h-[100dvh] bg-[#050816] text-slate-100">
-      <header className="sticky top-0 z-10 border-b border-white/10 bg-[#04091C]/95 px-4 py-3 backdrop-blur">
+    <div className="min-h-[100dvh] bg-[var(--sf-shell)] text-slate-100">
+      <header className="sticky top-0 z-10 border-b border-white/10 bg-[var(--sf-shell)]/95 px-4 py-3 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
           <div className="min-w-0">
             <h1 className="flex items-center gap-2 text-[16px] font-extrabold text-white">
@@ -182,7 +182,7 @@ export function AdminDashboard({ viewer }: { viewer: string }) {
               aria-pressed={tab === id}
               onClick={() => setTab(id)}
               className={`h-9 rounded-xl px-3.5 text-[12.5px] font-bold cursor-pointer ${
-                tab === id ? "bg-[linear-gradient(135deg,#0EA5E9,#2563EB)] text-white" : "bg-white/[0.06] text-slate-300"
+                tab === id ? "bg-[linear-gradient(135deg,var(--sf-accent),var(--sf-accent))] text-white" : "bg-white/[0.06] text-slate-300"
               }`}
             >
               {label}
@@ -201,7 +201,7 @@ export function AdminDashboard({ viewer }: { viewer: string }) {
           </div>
         )}
         {!data && !error && (
-          <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-[#0B1228]/90 p-6 text-[13px] text-slate-300">
+          <div className="flex items-center gap-2 rounded-2xl border border-white/10 bg-[var(--sf-panel)]/90 p-6 text-[13px] text-slate-300">
             <Loader2 className="h-4 w-4 animate-spin" /> Loading the board…
           </div>
         )}

@@ -205,9 +205,9 @@ export function ConfidenceRing({
   const c = 2 * Math.PI * r;
   const offset = c - (Math.min(100, Math.max(0, value)) / 100) * c;
   const stops: Record<string, [string, string]> = {
-    cyan: ["#67e8f9", "#3b82f6"],
+    cyan: ["#67e8f9", "var(--sf-accent)"],
     emerald: ["#6ee7b7", "#10b981"],
-    violet: ["#c4b5fd", "#a855f7"],
+    violet: ["var(--sf-accent)", "#a855f7"],
     amber: ["#fde68a", "#f59e0b"],
   };
   const [a, b] = stops[tone];

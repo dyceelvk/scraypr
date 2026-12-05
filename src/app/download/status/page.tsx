@@ -8,8 +8,8 @@ export const dynamic = "force-dynamic";
  */
 export default function DownloadStatus() {
   return (
-    <main className="min-h-[100dvh] bg-[#050A1C] text-white flex items-center justify-center p-6">
-      <div className="w-full max-w-sm rounded-[24px] p-6 border border-white/10 bg-[linear-gradient(150deg,#0E2A52,#0A1329)]">
+    <main className="min-h-[100dvh] bg-[var(--sf-shell)] text-white flex items-center justify-center p-6">
+      <div className="w-full max-w-sm rounded-[24px] p-6 border border-white/10 bg-[linear-gradient(150deg,var(--sf-raise),var(--sf-panel))]">
         <h1 className="text-lg font-extrabold">The Android build isn&apos;t published yet</h1>
         <p className="mt-2 text-[13px] leading-snug text-slate-300">
           The app runs in any browser right now — add it to your home screen and it behaves
@@ -22,7 +22,7 @@ export default function DownloadStatus() {
         </ul>
         <Link
           href="/"
-          className="mt-5 inline-flex w-full items-center justify-center py-3 rounded-2xl bg-[linear-gradient(135deg,#0EA5E9,#2563EB)] text-white text-sm font-extrabold"
+          className="mt-5 inline-flex w-full items-center justify-center py-3 rounded-2xl bg-[linear-gradient(135deg,var(--sf-accent),var(--sf-accent))] text-white text-sm font-extrabold"
         >
           Open Scraypr
         </Link>

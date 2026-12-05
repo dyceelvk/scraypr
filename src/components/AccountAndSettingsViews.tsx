@@ -344,7 +344,7 @@ export function AccountView({
         {/* SUBVIEW: MY POINTS — the live ledger, never a hardcoded row */}
         {subView === "wallet" && (
           <div className="space-y-4">
-            <div className="scraypr-glass-card rounded-3xl p-6 text-center border border-amber-300/35 bg-[linear-gradient(160deg,#0C1B3C,#0A1329)]">
+            <div className="scraypr-glass-card rounded-3xl p-6 text-center border border-amber-300/35 bg-[linear-gradient(160deg,var(--sf-panel),var(--sf-panel))]">
               <span className="text-xs font-semibold uppercase tracking-wider text-amber-200">
                 Scraypr Points Balance
               </span>
@@ -444,7 +444,7 @@ export function AccountView({
             <button
               type="button"
               onClick={() => setSubView("rewards")}
-              className="w-full py-3 rounded-2xl bg-[linear-gradient(135deg,#0EA5E9,#2563EB)] text-white text-sm font-extrabold cursor-pointer flex items-center justify-center gap-1.5"
+              className="w-full py-3 rounded-2xl bg-[linear-gradient(135deg,var(--sf-accent),var(--sf-accent))] text-white text-sm font-extrabold cursor-pointer flex items-center justify-center gap-1.5"
             >
               Cash out points
               <ChevronRight className="w-4 h-4" />
@@ -530,7 +530,7 @@ export function AccountView({
                     className={`py-2 px-2 rounded-xl text-[11px] font-bold border cursor-pointer ${
                       oddsFormat === fmt
                         ? "bg-cyan-500/20 border-cyan-400 text-white"
-                        : "bg-[#0E1530] border-white/10 text-slate-400"
+                        : "bg-[var(--sf-panel)] border-white/10 text-slate-400"
                     }`}
                   >
                     {fmt}
@@ -552,7 +552,7 @@ export function AccountView({
                     className={`py-2 px-2 rounded-xl text-[11px] font-bold border cursor-pointer ${
                       timezone === tz
                         ? "bg-purple-500/20 border-purple-400 text-white"
-                        : "bg-[#0E1530] border-white/10 text-slate-400"
+                        : "bg-[var(--sf-panel)] border-white/10 text-slate-400"
                     }`}
                   >
                     {tz}
@@ -590,7 +590,7 @@ export function AccountView({
                 Frequently Asked Questions
               </h3>
               <div className="space-y-2 text-xs">
-                <div className="p-3 rounded-2xl bg-[#0D142E]">
+                <div className="p-3 rounded-2xl bg-[var(--sf-panel)]">
                   <p className="font-bold text-cyan-300">
                     How are Home Win / Draw / Away percentages calculated?
                   </p>
@@ -598,7 +598,7 @@ export function AccountView({
                     Scraypr reads live bookmaker prices, removes the bookmaker&apos;s margin, and cross-checks the 1X2, double-chance, draw-no-bet, handicap and goals markets against each other. Where they agree, confidence is higher. These are estimates, not guarantees.
                   </p>
                 </div>
-                <div className="p-3 rounded-2xl bg-[#0D142E]">
+                <div className="p-3 rounded-2xl bg-[var(--sf-panel)]">
                   <p className="font-bold text-cyan-300">
                     Where do fixtures and live scores come from?
                   </p>
@@ -606,7 +606,7 @@ export function AccountView({
                     From live football data feeds. Kick-off times, scores and results refresh automatically while the app is open. If a feed is unreachable the app says so instead of showing stale numbers as live.
                   </p>
                 </div>
-                <div className="p-3 rounded-2xl bg-[#0D142E]">
+                <div className="p-3 rounded-2xl bg-[var(--sf-panel)]">
                   <p className="font-bold text-cyan-300">
                     Where can I access predictor Chat?
                   </p>
@@ -726,12 +726,14 @@ export function AccountView({
             icon: Settings,
             action: onOpenSettings,
           },
+          // Premium is hidden while Scraypr is free: the row stays, but it no
+          // longer leads anywhere and claims nothing.
           {
-            id: "premium",
-            label: "Scraypr Premium",
-            badge: "100 AI/day",
+            id: "free",
+            label: "Everything is free",
+            badge: "while we build",
             icon: Crown,
-            action: () => onOpenPremium?.(),
+            action: () => {},
           },
           {
             id: "explore",
@@ -996,7 +998,7 @@ export function SettingsView({
                       className={`w-full px-4 py-3 rounded-xl text-left text-xs font-bold flex items-center justify-between cursor-pointer ${
                         user.language === lang
                           ? "bg-cyan-500/20 border border-cyan-400 text-white"
-                          : "bg-[#0D142E] text-slate-300 hover:text-white"
+                          : "bg-[var(--sf-panel)] text-slate-300 hover:text-white"
                       }`}
                     >
                       <span>{lang}</span>
@@ -1069,7 +1071,7 @@ export function SettingsView({
                 <p className="text-xs text-slate-300 leading-relaxed">
                   Your Ultimate Sports Prediction Companion covering Premier League, LaLiga, Serie A, Bundesliga, Ligue 1, and UEFA Champions League.
                 </p>
-                <div className="p-3 rounded-2xl bg-[#0B112B] border border-cyan-400/25 text-[11px] text-slate-300 space-y-1.5">
+                <div className="p-3 rounded-2xl bg-[var(--sf-panel)] border border-cyan-400/25 text-[11px] text-slate-300 space-y-1.5">
                   <p className="font-bold text-cyan-300">
                     Brand & Graphic Asset Audit Notice:
                   </p>

@@ -65,11 +65,11 @@ export function ChatInbox({
     .sort((a, b) => (b.unreadCount - a.unreadCount) || (recency(b) - recency(a)));
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       {/* -------------------------- Pinned: search + AI -------------------------- */}
-      <div className="sticky top-0 z-20 shrink-0 border-b border-white/6 bg-[#060A1C]/95 px-3 pb-2 pt-2 backdrop-blur-xl">
+      <div className="sticky top-0 z-20 shrink-0 border-b border-white/6 bg-[var(--sf-shell)]/95 px-3 pb-2 pt-2 backdrop-blur-xl">
         <div className="flex items-center gap-2">
-          <label className="flex flex-1 items-center gap-2 rounded-xl border border-white/10 bg-[#0C1633] px-3 py-2">
+          <label className="flex flex-1 items-center gap-2 rounded-xl border border-white/10 bg-[var(--sf-panel)] px-3 py-2">
             <Search className="h-4 w-4 shrink-0 text-slate-400" />
             <input
               type="search"
@@ -84,7 +84,7 @@ export function ChatInbox({
             type="button"
             onClick={onExit}
             aria-label="Leave chat and go back to Scraypr"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/12 bg-[#0C1633] text-slate-300 hover:text-white cursor-pointer"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/12 bg-[var(--sf-panel)] text-slate-300 hover:text-white cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -119,13 +119,12 @@ export function ChatInbox({
         {/* Communities — recent on the left, older as you scroll right. */}
         <section className="px-3 pt-3">
           <div className="mb-1.5 flex items-center gap-1.5">
-            <Users className="h-3.5 w-3.5 text-cyan-300" />
-            <h2 className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">Communities</h2>
-            <span className="text-[9.5px] text-slate-600">{communes.length}</span>
+            <h2 className="font-mono text-[9.5px] uppercase tracking-[0.14em] text-[var(--sf-quiet)]">Communities</h2>
+            <span className="font-mono text-[9.5px] text-[var(--sf-quiet)]">{communes.length}</span>
           </div>
 
           {communes.length === 0 ? (
-            <p className="rounded-xl border border-white/10 bg-[#0B1230] px-3 py-2.5 text-[11px] text-slate-500">
+            <p className="rounded-xl border border-white/10 bg-[var(--sf-panel)] px-3 py-2.5 text-[11px] text-slate-500">
               No community matches “{search}”.
             </p>
           ) : (
@@ -137,24 +136,24 @@ export function ChatInbox({
                     key={c.id}
                     type="button"
                     onClick={() => onOpenConversation(c.id)}
-                    className="flex w-[150px] shrink-0 flex-col gap-1 rounded-xl border border-white/10 bg-[#0B1230] p-2.5 text-left transition-colors hover:border-cyan-400/35 cursor-pointer"
+                    className="flex w-[150px] shrink-0 flex-col gap-1 rounded-lg border border-[var(--sf-line)] p-2.5 text-left transition-colors hover:border-[var(--sf-line2)] cursor-pointer"
                   >
                     <span className="flex items-center gap-1.5">
                       <span
-                        className={`flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br ${c.avatarColor} text-[9px] font-extrabold text-white`}
+                        className="flex h-6 w-6 items-center justify-center rounded-full border border-[var(--sf-line)] bg-[var(--sf-field)] text-[9px] font-semibold text-[var(--sf-body)]"
                       >
                         {c.avatarInitials}
                       </span>
                       {c.unreadCount > 0 && (
-                        <span className="rounded-full bg-cyan-400 px-1.5 text-[8.5px] font-extrabold text-[#050816]">
+                        <span className="rounded-full bg-[var(--sf-accent)] px-1.5 font-mono text-[8.5px] font-semibold text-[var(--sf-on-accent)]">
                           {c.unreadCount} new
                         </span>
                       )}
                     </span>
-                    <span className="line-clamp-2 text-[11.5px] font-bold leading-snug text-white">
+                    <span className="line-clamp-2 text-[11.5px] font-medium leading-snug text-[var(--sf-ink)]">
                       {c.name}
                     </span>
-                    <span className="truncate text-[9.5px] text-slate-500">
+                    <span className="truncate text-[9.5px] text-[var(--sf-quiet)]">
                       {last ? last.content : c.roleTag}
                     </span>
                   </button>
@@ -167,18 +166,17 @@ export function ChatInbox({
         {/* The people you have actually talked to. */}
         <section className="px-3 pt-4">
           <div className="mb-1.5 flex items-center gap-1.5">
-            <MessageSquare className="h-3.5 w-3.5 text-cyan-300" />
-            <h2 className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">People</h2>
+            <h2 className="font-mono text-[9.5px] uppercase tracking-[0.14em] text-[var(--sf-quiet)]">People</h2>
             {unreadTotal > 0 && (
-              <span className="rounded-full bg-rose-500 px-1.5 text-[8.5px] font-extrabold text-white">
+              <span className="rounded-full bg-[var(--sf-accent)] px-1.5 font-mono text-[8.5px] font-semibold text-[var(--sf-on-accent)]">
                 {unreadTotal}
               </span>
             )}
           </div>
 
-          <div className="space-y-1.5">
+          <div className="divide-y divide-[var(--sf-line)] border-y border-[var(--sf-line)]">
             {people.length === 0 && (
-              <p className="rounded-xl border border-white/10 bg-[#0B1230] px-3 py-2.5 text-[11px] text-slate-500">
+              <p className="rounded-xl border border-white/10 bg-[var(--sf-panel)] px-3 py-2.5 text-[11px] text-slate-500">
                 No conversations yet. People you chat with appear here, newest first.
               </p>
             )}
@@ -189,37 +187,37 @@ export function ChatInbox({
                   key={c.id}
                   type="button"
                   onClick={() => onOpenConversation(c.id)}
-                  className="flex w-full items-center gap-2.5 rounded-xl border border-white/8 bg-[#0B1230] px-2.5 py-2 text-left transition-colors hover:border-cyan-400/35 cursor-pointer"
+                  className="flex w-full items-center gap-3 px-1 py-2.5 text-left transition-colors hover:bg-[var(--sf-raise)] cursor-pointer"
                 >
                   <span className="relative shrink-0">
                     <span
-                      className={`flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br ${c.avatarColor} text-[11px] font-extrabold text-white`}
+                      className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--sf-line)] bg-[var(--sf-field)] text-[10.5px] font-semibold text-[var(--sf-body)]"
                     >
                       {c.avatarInitials}
                     </span>
                     <span
-                      className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-[#0B1026] ${
-                        c.isOnline ? "bg-emerald-400" : "bg-slate-500"
+                      className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-[var(--sf-shell)] ${
+                        c.isOnline ? "bg-[var(--sf-ok)]" : "bg-[var(--sf-line2)]"
                       }`}
                     />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline gap-1.5">
-                      <span className="truncate text-[12.5px] font-bold text-white">{c.name}</span>
-                      <span className="shrink-0 text-[9.5px] text-cyan-300/70">{c.handle}</span>
+                      <span className="truncate text-[12.5px] font-semibold text-[var(--sf-ink)]">{c.name}</span>
+                      <span className="shrink-0 text-[9.5px] text-[var(--sf-quiet)]">{c.handle}</span>
                     </span>
-                    <span className="mt-0.5 block truncate text-[10.5px] text-slate-400">
+                    <span className="mt-0.5 block truncate text-[10.5px] text-[var(--sf-muted)]">
                       {last ? `${last.senderType === "user" ? "You: " : ""}${last.content}` : c.roleTag}
                     </span>
                   </span>
                   <span className="flex shrink-0 flex-col items-end gap-1">
-                    <span className="text-[9px] text-slate-500">{last?.timestampLabel ?? ""}</span>
+                    <span className="font-mono text-[9px] text-[var(--sf-quiet)]">{last?.timestampLabel ?? ""}</span>
                     {c.unreadCount > 0 ? (
-                      <span className="rounded-full bg-gradient-to-r from-cyan-400 to-blue-500 px-1.5 text-[9px] font-extrabold text-[#050816]">
+                      <span className="rounded-full bg-[var(--sf-accent)] px-1.5 font-mono text-[9px] font-semibold text-[var(--sf-on-accent)]">
                         {c.unreadCount}
                       </span>
                     ) : (
-                      <ChevronRight className="h-3.5 w-3.5 text-slate-600" />
+                      <ChevronRight className="h-3.5 w-3.5 text-[var(--sf-quiet)]" />
                     )}
                   </span>
                 </button>

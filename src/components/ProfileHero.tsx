@@ -96,8 +96,8 @@ export function ProfileHero({
   return (
     <div className="flex flex-col items-center text-center py-2">
       <div className="relative">
-        <div className="w-20 h-20 rounded-full bg-gradient-to-br from-cyan-400 via-blue-600 to-purple-600 p-0.5 shadow-[0_0_28px_rgba(99,102,241,0.55)]">
-          <div className="w-full h-full rounded-full bg-[#0D1430] flex items-center justify-center overflow-hidden">
+        <div className="h-[76px] w-[76px] rounded-full border border-[var(--sf-line2)] bg-[var(--sf-field)] p-1">
+          <div className="w-full h-full rounded-full bg-[var(--sf-panel)] flex items-center justify-center overflow-hidden">
             {url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={url} alt="Your profile picture" className="w-full h-full object-cover" />
@@ -111,7 +111,7 @@ export function ProfileHero({
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={busy}
-          className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-cyan-500 text-[#04121F] flex items-center justify-center border-2 border-[#0A1026] cursor-pointer disabled:opacity-60"
+          className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border border-[var(--sf-line2)] bg-[var(--sf-raise)] text-[var(--sf-muted)] cursor-pointer disabled:opacity-60"
           aria-label="Change profile picture"
           title="Change profile picture"
         >
@@ -129,26 +129,26 @@ export function ProfileHero({
         />
       </div>
 
-      <h2 className="mt-3 text-lg font-extrabold text-white">{username || "ScrayprUser"}</h2>
-      {fullName && <p className="text-[11px] text-slate-400">{fullName}</p>}
-      <p className="text-xs text-slate-400">{email}</p>
+      <h2 className="mt-3 text-[15px] font-semibold text-[var(--sf-ink)]">{username || "ScrayprUser"}</h2>
+      {fullName && <p className="text-[11px] text-[var(--sf-muted)]">{fullName}</p>}
+      <p className="text-[11px] text-[var(--sf-quiet)]">{email}</p>
 
-      <div className="mt-1.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-bold">
-        <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
-        <span>{membershipTier || "Premium Member"}</span>
+      <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[var(--sf-line)] px-2.5 py-1">
+        <ShieldCheck className="h-3 w-3 text-[var(--sf-quiet)]" />
+        <span className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-[var(--sf-muted)]">{membershipTier || "Free Member"}</span>
       </div>
 
       {userCode && (
         <button
           type="button"
           onClick={() => void copyCode()}
-          className="mt-2.5 inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#111938] border border-cyan-400/30 cursor-pointer"
+          className="mt-2.5 inline-flex items-center gap-2 rounded-lg border border-[var(--sf-line)] bg-[var(--sf-field)] px-2.5 py-1.5 cursor-pointer"
           title="Copy your user code"
         >
-          <span className="text-[9px] font-bold uppercase tracking-wider text-slate-500">
-            Your code
+          <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--sf-quiet)]">
+            Code
           </span>
-          <span className="text-[12px] font-extrabold text-cyan-300 tracking-wider">{userCode}</span>
+          <span className="font-mono text-[11px] font-medium tracking-[0.1em] text-[var(--sf-ink)]">{userCode}</span>
           {copied ? (
             <Check className="w-3.5 h-3.5 text-emerald-400" />
           ) : (
@@ -158,7 +158,7 @@ export function ProfileHero({
       )}
 
       {error && <p className="mt-1.5 text-[10px] text-amber-300 max-w-xs">{error}</p>}
-      <p className="mt-1 text-[9px] text-slate-500 max-w-[240px] leading-snug">
+      <p className="mt-1 max-w-[240px] text-[9.5px] leading-snug text-[var(--sf-quiet)]">
         This code is permanent. Share it so people can find you and start a chat.
       </p>
     </div>

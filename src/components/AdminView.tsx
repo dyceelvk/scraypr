@@ -179,7 +179,7 @@ export function AdminView({ onBack }: { onBack: () => void }) {
   }
 
   const field =
-    "w-full bg-[#0B1230] border border-white/10 rounded-xl px-3 py-2 text-[12px] text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400/50";
+    "w-full bg-[var(--sf-panel)] border border-white/10 rounded-xl px-3 py-2 text-[12px] text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400/50";
 
   if (blocked) {
     return (
@@ -187,7 +187,7 @@ export function AdminView({ onBack }: { onBack: () => void }) {
         <button onClick={onBack} className="text-slate-300 flex items-center gap-1 text-xs cursor-pointer">
           <ArrowLeft className="w-4 h-4" /> Back
         </button>
-        <div className="rounded-2xl bg-[#0B1230] border border-amber-400/30 p-4 space-y-2">
+        <div className="rounded-2xl bg-[var(--sf-panel)] border border-amber-400/30 p-4 space-y-2">
           <AlertTriangle className="w-5 h-5 text-amber-300" />
           <p className="text-[12px] font-bold text-white">This account isn&apos;t an admin yet</p>
           <p className="text-[11px] text-slate-400 leading-snug">
@@ -219,7 +219,7 @@ export function AdminView({ onBack }: { onBack: () => void }) {
 
   return (
     <div className="flex flex-col h-full min-h-0 overflow-hidden">
-      <div className="shrink-0 flex items-center gap-2 px-3 py-2 border-b border-blue-400/15 bg-[#0A1030]">
+      <div className="shrink-0 flex items-center gap-2 px-3 py-2 border-b border-blue-400/15 bg-[var(--sf-panel)]">
         <button onClick={onBack} className="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center text-slate-200 cursor-pointer" aria-label="Back">
           <ArrowLeft className="w-4 h-4" />
         </button>
@@ -230,7 +230,7 @@ export function AdminView({ onBack }: { onBack: () => void }) {
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-3 space-y-3">
-        <form onSubmit={save} className="rounded-2xl bg-[#0B1230] border border-white/10 p-3 space-y-2">
+        <form onSubmit={save} className="rounded-2xl bg-[var(--sf-panel)] border border-white/10 p-3 space-y-2">
           <p className="text-[11px] font-bold text-white flex items-center gap-1.5">
             <Plus className="w-3.5 h-3.5 text-cyan-300" /> Add a server link
           </p>
@@ -252,7 +252,7 @@ export function AdminView({ onBack }: { onBack: () => void }) {
                 className={`rounded-lg px-2 py-1.5 text-[10px] font-bold border cursor-pointer ${
                   scope === option.id
                     ? "bg-cyan-500/20 border-cyan-300/50 text-cyan-100"
-                    : "bg-[#0C1633] border-[#22305A] text-slate-300"
+                    : "bg-[var(--sf-panel)] border-[var(--sf-line)] text-slate-300"
                 }`}
               >
                 {option.label}
@@ -361,7 +361,7 @@ export function AdminView({ onBack }: { onBack: () => void }) {
         )}
 
         {!loading && streams.length === 0 && (
-          <div className="rounded-2xl bg-[#0B1230] border border-white/10 p-4 text-center space-y-1">
+          <div className="rounded-2xl bg-[var(--sf-panel)] border border-white/10 p-4 text-center space-y-1">
             <Tv className="w-5 h-5 text-cyan-300 mx-auto" />
             <p className="text-[11.5px] font-bold text-white">No servers yet</p>
             <p className="text-[10.5px] text-slate-400">
@@ -374,7 +374,7 @@ export function AdminView({ onBack }: { onBack: () => void }) {
           <div
             key={s.id}
             className={`rounded-2xl border p-3 space-y-1.5 ${
-              s.active ? "bg-[#0B1230] border-cyan-400/25" : "bg-[#0B1230]/50 border-white/10 opacity-70"
+              s.active ? "bg-[var(--sf-panel)] border-cyan-400/25" : "bg-[var(--sf-panel)]/50 border-white/10 opacity-70"
             }`}
           >
             <div className="flex items-start gap-2">

@@ -165,7 +165,7 @@ export function LiveFixturesPanel({
         <button
           type="button"
           onClick={() => load(true)}
-          className="w-full py-2 rounded-xl bg-[#151F42] border border-blue-400/30 text-[11px] font-bold text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer"
+          className="w-full py-2 rounded-xl bg-[var(--sf-raise)] border border-blue-400/30 text-[11px] font-bold text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer"
         >
           <RefreshCw className="w-3 h-3" />
           Retry
@@ -209,7 +209,7 @@ export function LiveFixturesPanel({
           className={`px-3 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap cursor-pointer ${
             league === "all"
               ? "bg-cyan-500/25 text-cyan-200 border border-cyan-400/50"
-              : "bg-[#101836] text-slate-400"
+              : "bg-[var(--sf-panel)] text-slate-400"
           }`}
         >
           All
@@ -222,7 +222,7 @@ export function LiveFixturesPanel({
             className={`px-3 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap cursor-pointer ${
               league === name
                 ? "bg-cyan-500/25 text-cyan-200 border border-cyan-400/50"
-                : "bg-[#101836] text-slate-400"
+                : "bg-[var(--sf-panel)] text-slate-400"
             }`}
           >
             {name}
@@ -380,8 +380,8 @@ function LiveChip({
         selected
           ? "bg-gradient-to-b from-cyan-500/40 to-blue-600/30 border-cyan-400/70 shadow-[0_0_12px_rgba(34,211,238,0.3)]"
           : available
-          ? "bg-[#101836] border-white/10 hover:border-cyan-400/40 cursor-pointer"
-          : "bg-[#0B1029] border-white/5 opacity-40 cursor-not-allowed"
+          ? "bg-[var(--sf-panel)] border-white/10 hover:border-cyan-400/40 cursor-pointer"
+          : "bg-[var(--sf-panel)] border-white/5 opacity-40 cursor-not-allowed"
       }`}
     >
       <div

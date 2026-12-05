@@ -31,7 +31,7 @@ export function TelegramCard({
         href={TELEGRAM_CHANNEL_URL}
         {...EXTERNAL_LINK_PROPS}
         aria-label="Join the Scraypr Updates channel on Telegram"
-        className={`flex items-center gap-3 rounded-2xl border border-sky-400/30 bg-[linear-gradient(110deg,#0C2240_0%,#0A1733_60%,#0B1230_100%)] px-3.5 py-2.5 transition-colors hover:border-sky-300/60 ${className}`}
+        className={`flex items-center gap-3 rounded-2xl border border-sky-400/30 bg-[linear-gradient(110deg,var(--sf-panel)_0%,var(--sf-panel)_60%,var(--sf-panel)_100%)] px-3.5 py-2.5 transition-colors hover:border-sky-300/60 ${className}`}
       >
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-500/20 text-sky-300">
           <Send className="h-4 w-4" />
@@ -44,7 +44,7 @@ export function TelegramCard({
             Kick-offs, goals and results, dropped in our channel.
           </span>
         </span>
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sky-400 px-3 py-1.5 text-[11.5px] font-extrabold text-[#04101F]">
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-sky-400 px-3 py-1.5 text-[11.5px] font-extrabold text-[var(--sf-shell)]">
           Join
           <ExternalLink className="h-3 w-3" />
         </span>
@@ -55,7 +55,7 @@ export function TelegramCard({
   return (
     <section
       aria-label="Scraypr on Telegram"
-      className={`overflow-hidden rounded-3xl border border-sky-400/30 bg-[linear-gradient(135deg,#0C2240_0%,#0A1733_55%,#150F36_100%)] ${className}`}
+      className={`overflow-hidden rounded-3xl border border-sky-400/30 bg-[linear-gradient(135deg,var(--sf-panel)_0%,var(--sf-panel)_55%,var(--sf-panel)_100%)] ${className}`}
     >
       <div className="flex items-start gap-3.5 p-4">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sky-500/20 text-sky-300">
@@ -72,7 +72,7 @@ export function TelegramCard({
           <a
             href={TELEGRAM_CHANNEL_URL}
             {...EXTERNAL_LINK_PROPS}
-            className="mt-3 inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-sky-400 px-4 text-[13px] font-extrabold text-[#04101F] transition-colors hover:bg-sky-300"
+            className="mt-3 inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[var(--sf-accent)] px-3.5 text-[12.5px] font-semibold text-[var(--sf-on-accent)] transition-colors hover:bg-[var(--sf-accent-2)]"
           >
             <Send className="h-4 w-4" />
             Join the channel

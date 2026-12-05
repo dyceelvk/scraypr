@@ -31,6 +31,7 @@ import { AiOrb, PointsIcon } from "./icons";
 import { ScrayprLogo } from "../ScrayprGraphics";
 import { cn } from "@/lib/cn";
 import type { ScreenId } from "../AuthScreens";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 export const SCREEN_META: Partial<Record<ScreenId, { title: string; subtitle: string }>> = {
   explore: { title: "Explore", subtitle: "Leagues, clubs and the fixtures worth a look" },
@@ -183,23 +184,16 @@ export function Sidebar(props: ShellProps) {
           </div>
         )}
 
-        <div className="rounded-xl bg-brand-soft p-3 ring-1 ring-cyan-300/20">
+        {/* Scraypr is free while it is being built. No plan, no upgrade path —
+            the whole product is unlocked for everybody who signs in. */}
+        <div className="rounded-xl bg-brand-soft p-3 ring-1 ring-[var(--sf-line)]">
           <div className="flex items-center gap-1.5 text-[12.5px] font-bold text-white">
-            <Crown className="h-3.5 w-3.5 text-amber-300" />
-            {props.premium ? "Premium is on" : "Starter plan"}
+            <Crown className="h-3.5 w-3.5 text-emerald-300" />
+            Free while we build
           </div>
           <p className="mt-1 text-[10.5px] leading-snug text-slate-300">
-            {props.premium
-              ? "100 AI requests a day and every code band unlocked."
-              : "Unlock Value and Moonshot codes, the Value Engine and 2× points."}
+            Every code band, the research pass and the whole board — no plan, no card, no limit to buy.
           </p>
-          <button
-            type="button"
-            onClick={props.onOpenPremium}
-            className="mt-2 w-full rounded-lg bg-brand px-3 py-1.5 text-[11.5px] font-bold text-white cursor-pointer"
-          >
-            {props.premium ? "Manage plan" : "Upgrade"}
-          </button>
         </div>
 
         <button
@@ -266,6 +260,7 @@ export function TopBar(props: ShellProps) {
       </div>
 
       <div className="ml-auto flex min-w-0 items-center gap-2">
+        <ThemeToggle compact />
         {props.signedIn && (
         <div className="hidden items-center gap-2 rounded-xl bg-ink-800/80 px-3 py-2 ring-1 ring-white/8 sm:flex sm:w-[260px] lg:w-[300px] focus-within:ring-cyan-300/40">
           <Search className="h-3.5 w-3.5 shrink-0 text-slate-500" />
@@ -296,10 +291,11 @@ export function TopBar(props: ShellProps) {
               type="button"
               onClick={props.onOpenAccount}
               aria-label={`${(props.points ?? 0).toLocaleString()} points`}
-              className="flex h-8 items-center gap-1.5 rounded-full bg-ink-800 px-2.5 text-[11.5px] font-bold text-amber-200 ring-1 ring-amber-300/35 cursor-pointer"
+              className="flex h-8 items-center gap-1.5 rounded-full border border-[var(--sf-line)] bg-[var(--sf-field)] px-2.5 text-[11.5px] text-[var(--sf-ink)] cursor-pointer"
             >
-              <PointsIcon size={14} />
-              <span className="num">{(props.points ?? 0).toLocaleString()}</span>
+              <PointsIcon size={13} />
+              <span className="font-mono text-[11px] tabular-nums">{(props.points ?? 0).toLocaleString()}</span>
+              <span className="font-mono text-[8.5px] uppercase tracking-[0.1em] text-[var(--sf-quiet)]">pts</span>
             </button>
 
             <button
@@ -321,7 +317,7 @@ export function TopBar(props: ShellProps) {
               onClick={props.onOpenAccount}
               className="flex h-8 items-center gap-1.5 rounded-full bg-ink-800 pl-1 pr-2 text-[11.5px] ring-1 ring-white/10 cursor-pointer"
             >
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[linear-gradient(135deg,#22D3EE,#A855F7)] text-[11px] font-extrabold text-[#04101F]">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full border border-[var(--sf-line2)] bg-[var(--sf-raise)] text-[11px] font-semibold text-[var(--sf-ink)]">
                 {(props.username ?? "S").charAt(0).toUpperCase()}
               </span>
               <span className="hidden max-w-[92px] truncate text-[12.5px] font-semibold text-slate-200 sm:inline">
@@ -372,7 +368,7 @@ export function BottomNav(props: ShellProps) {
                 className={cn(
                   "relative flex h-7 w-11 items-center justify-center rounded-lg transition-colors",
                   active
-                    ? "bg-[linear-gradient(160deg,#22D3EE_0%,#2563EB_55%,#4C1D95_100%)] text-white shadow-[0_0_16px_rgba(37,99,235,0.55)]"
+                    ? "bg-[var(--sf-raise)] text-[var(--sf-ink)] ring-1 ring-inset ring-[var(--sf-line2)]"
                     : "text-slate-400"
                 )}
               >

@@ -42,7 +42,7 @@ export function SplashScreen({
   onNavigate: (screen: ScreenId) => void;
 }) {
   return (
-    <div className="relative flex flex-col justify-between min-h-[720px] h-full px-6 py-8 overflow-hidden bg-gradient-to-b from-[#06091B] via-[#0A102B] to-[#080C24]">
+    <div className="relative flex flex-col justify-between min-h-[720px] h-full px-6 py-8 overflow-hidden bg-gradient-to-b from-[var(--sf-shell)] via-[var(--sf-panel)] to-[var(--sf-panel)]">
       {/* Ambient top glow */}
       <div className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 w-80 h-80 rounded-full bg-blue-600/20 blur-3xl" />
       <div className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 rounded-full bg-purple-600/15 blur-3xl" />
@@ -69,8 +69,8 @@ export function SplashScreen({
             alt="Scraypr Stadium and Football"
             className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#070B20] via-transparent to-[#070B20]/40" />
-          <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between px-3 py-1.5 rounded-xl bg-[#090F29]/80 backdrop-blur-md border border-white/10 text-xs text-slate-200">
+          <div className="absolute inset-0 bg-gradient-to-t from-[var(--sf-shell)] via-transparent to-[var(--sf-shell)]/40" />
+          <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between px-3 py-1.5 rounded-xl bg-[var(--sf-panel)]/80 backdrop-blur-md border border-white/10 text-xs text-slate-200">
             <span className="flex items-center gap-1.5 font-medium text-cyan-300">
               <Activity className="w-3.5 h-3.5" /> Match Probabilities
             </span>
@@ -92,7 +92,7 @@ export function SplashScreen({
         <button
           type="button"
           onClick={() => onNavigate("login")}
-          className="w-full py-3.5 rounded-2xl font-semibold text-base text-slate-100 bg-[#121B3A]/90 hover:bg-[#19254F] border border-blue-400/25 transition-all cursor-pointer"
+          className="w-full py-3.5 rounded-2xl font-semibold text-base text-slate-100 bg-[var(--sf-panel)]/90 hover:bg-[var(--sf-raise)] border border-blue-400/25 transition-all cursor-pointer"
         >
           Sign In
         </button>
@@ -183,7 +183,7 @@ export function SignUpScreen({
   }
 
   return (
-    <div className="flex flex-col justify-between min-h-[720px] h-full px-6 py-7 bg-gradient-to-b from-[#06091B] via-[#0B112C] to-[#070B1E]">
+    <div className="flex flex-col justify-between min-h-[720px] h-full px-6 py-7 bg-gradient-to-b from-[var(--sf-shell)] via-[var(--sf-panel)] to-[var(--sf-shell)]">
       <div>
         {/* Back button */}
         <div className="flex items-center justify-between mb-5">
@@ -349,7 +349,7 @@ export function LoginScreen({
   }
 
   return (
-    <div className="relative flex flex-col justify-between min-h-[720px] h-full px-6 py-7 bg-gradient-to-b from-[#06091B] via-[#0B112C] to-[#070B1E]">
+    <div className="relative flex flex-col justify-between min-h-[720px] h-full px-6 py-7 bg-gradient-to-b from-[var(--sf-shell)] via-[var(--sf-panel)] to-[var(--sf-shell)]">
       <div>
         <div className="flex flex-col items-center text-center pt-2">
           <ScrayprLogo size={68} />

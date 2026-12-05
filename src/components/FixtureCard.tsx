@@ -88,19 +88,18 @@ export function FixtureCard({
         type="button"
         onClick={() => onOpen(f)}
         aria-label={`${f.home.name} versus ${f.away.name} — open match details`}
-        className="group relative w-full overflow-hidden rounded-[22px] border border-cyan-300/25 bg-[linear-gradient(112deg,#0B1F3E_0%,#0A1730_42%,#0A1229_100%)] px-3 py-2.5 text-left shadow-[0_10px_26px_rgba(2,6,23,0.6)] transition-colors hover:border-cyan-300/50 cursor-pointer"
+        className="group relative w-full overflow-hidden rounded-xl border border-[var(--sf-line)] bg-[var(--sf-panel)] px-3 py-2.5 text-left transition-colors hover:border-[var(--sf-line2)] cursor-pointer"
       >
-        <span className="pointer-events-none absolute left-0 top-3 bottom-3 w-[2.5px] rounded-full bg-gradient-to-b from-cyan-300 to-blue-600" />
 
         <div className="flex items-stretch gap-3">
           {/* time / status */}
-          <div className="flex w-[58px] shrink-0 flex-col items-center justify-center gap-1 border-r border-white/10 pr-3 text-center">
+          <div className="flex w-[60px] shrink-0 flex-col items-center justify-center gap-1 border-r border-[var(--sf-line)] pr-3 text-center">
             {f.status === "scheduled" ? (
               <>
-                <span className="text-[16px] font-extrabold leading-none text-white tabular-nums">
+                <span className="text-[15px] font-semibold leading-none text-[var(--sf-ink)] tabular-nums">
                   {kickoffTime(f.kickoff)}
                 </span>
-                <span className="text-[10px] font-semibold leading-tight text-cyan-300">
+                <span className="font-mono text-[9.5px] font-medium uppercase leading-tight tracking-[0.08em] text-[var(--sf-quiet)]">
                   {eta ?? dayLabel(f.kickoff)}
                 </span>
               </>
@@ -114,12 +113,12 @@ export function FixtureCard({
             <TeamRow fixture={f} side="home" dim={awayWon} />
             <TeamRow fixture={f} side="away" dim={homeWon} />
           </div>
-          <ChevronRight className="h-[18px] w-[18px] shrink-0 self-center text-slate-400 transition-colors group-hover:text-cyan-300" />
+          <ChevronRight className="h-[16px] w-[16px] shrink-0 self-center text-[var(--sf-quiet)] transition-colors group-hover:text-[var(--sf-ink)]" />
         </div>
 
         {/* what happened / what the market thinks */}
         {started && recent.length > 0 && (
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-white/10 pt-2 text-[11.5px] text-slate-300">
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--sf-line)] pt-2 text-[11.5px] text-[var(--sf-body)]">
             {recent.map((e, i) => (
               <span key={`${e.minute}-${e.player}-${i}`} className="inline-flex items-center gap-1">
                 <EventMark kind={e.kind} />
@@ -130,7 +129,7 @@ export function FixtureCard({
           </div>
         )}
         {f.status === "scheduled" && (
-          <div className="mt-2 border-t border-white/10 pt-2">
+          <div className="mt-2 border-t border-[var(--sf-line)] pt-2">
             {fc ? (
               <div className="grid grid-cols-3 gap-1.5 text-center" aria-label="Bookmaker-implied chances">
                 {(
@@ -144,17 +143,17 @@ export function FixtureCard({
                     key={label}
                     className={`rounded-lg py-1 text-[12px] font-bold tabular-nums ${
                       pct === top
-                        ? "bg-cyan-400/20 text-cyan-100 ring-1 ring-cyan-300/50"
-                        : "bg-white/[0.04] text-slate-300"
+                        ? "bg-[var(--sf-accent-wash)] text-[var(--sf-ink)] ring-1 ring-inset ring-[var(--sf-accent-line)]"
+                        : "bg-[var(--sf-field)] text-[var(--sf-muted)]"
                     }`}
                   >
-                    <span className="mr-1 text-[10px] font-semibold text-slate-400">{label}</span>
+                    <span className="mr-1 font-mono text-[9.5px] font-medium uppercase text-[var(--sf-quiet)]">{label}</span>
                     {pct}%
                   </span>
                 ))}
               </div>
             ) : (
-              <p className="text-[11px] text-slate-500">Bookmaker prices open closer to kick-off.</p>
+              <p className="text-[11px] text-[var(--sf-muted)]">Bookmaker prices open closer to kick-off.</p>
             )}
           </div>
         )}
@@ -165,7 +164,7 @@ export function FixtureCard({
         <button
           type="button"
           onClick={() => onOpen(f)}
-          className="flex h-[38px] flex-1 items-center justify-center rounded-lg border border-cyan-400/30 bg-[#12213F] text-[11.5px] font-bold text-cyan-200 cursor-pointer"
+          className="flex h-[36px] flex-1 items-center justify-center rounded-lg border border-[var(--sf-line)] bg-transparent text-[11.5px] font-semibold text-[var(--sf-body)] transition-colors hover:border-[var(--sf-line2)] hover:text-[var(--sf-ink)] cursor-pointer"
         >
           Match details
         </button>
@@ -174,10 +173,10 @@ export function FixtureCard({
             type="button"
             onClick={() => onAddToSlip(f)}
             aria-pressed={inSlip}
-            className={`flex h-[38px] flex-1 items-center justify-center gap-1 rounded-lg border text-[11.5px] font-bold cursor-pointer ${
+            className={`flex h-[36px] flex-1 items-center justify-center gap-1 rounded-lg border text-[11.5px] font-semibold cursor-pointer ${
               inSlip
-                ? "border-emerald-400/45 bg-emerald-500/20 text-emerald-200"
-                : "border-[#26365F] bg-[#12213F] text-slate-200"
+                ? "border-[var(--sf-line2)] bg-[var(--sf-raise)] text-[var(--sf-ink)]"
+                : "border-[var(--sf-line2)] bg-[var(--sf-raise)] text-[var(--sf-ink)] hover:bg-[var(--sf-panel)]"
             }`}
           >
             <Plus className="h-3.5 w-3.5" />
@@ -196,10 +195,10 @@ export function FixtureCard({
           onClick={() => onSave(f)}
           aria-pressed={saved}
           aria-label={saved ? "Remove from saved matches" : "Save match"}
-          className={`flex h-[38px] w-[44px] items-center justify-center rounded-lg border cursor-pointer ${
+          className={`flex h-[36px] w-[42px] items-center justify-center rounded-lg border border-[var(--sf-line)] cursor-pointer ${
             saved
               ? "border-amber-300/45 bg-amber-400/20 text-amber-200"
-              : "border-[#26365F] bg-[#12213F] text-slate-300"
+              : "border-[var(--sf-line)] bg-[var(--sf-panel)] text-slate-300"
           }`}
         >
           <Bookmark className="h-4 w-4" fill={saved ? "currentColor" : "none"} />

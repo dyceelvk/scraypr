@@ -215,13 +215,13 @@ export function TeamCrest({
           className={`shrink-0 drop-shadow-[0_4px_10px_rgba(37,99,235,0.4)] ${className}`}
           aria-label="Chelsea Crest"
         >
-          <circle cx="32" cy="32" r="28" fill="#1D4ED8" stroke="#FBBF24" strokeWidth="3" />
-          <circle cx="32" cy="32" r="21" fill="#EFF6FF" stroke="#1E40AF" strokeWidth="2" />
+          <circle cx="32" cy="32" r="28" fill="var(--sf-accent)" stroke="#FBBF24" strokeWidth="3" />
+          <circle cx="32" cy="32" r="21" fill="var(--sf-ink)" stroke="var(--sf-accent)" strokeWidth="2" />
           <circle cx="32" cy="32" r="15" fill="#FFFFFF" />
           {/* Blue lion rampant silhouette */}
           <path
             d="M28 40V27L33 23L37 26L34 31H38L35 40H28Z"
-            fill="#1D4ED8"
+            fill="var(--sf-accent)"
           />
           <line x1="36" y1="21" x2="36" y2="42" stroke="#DC2626" strokeWidth="2" />
           <circle cx="14" cy="32" r="2" fill="#DC2626" />
@@ -266,8 +266,8 @@ export function TeamCrest({
           className={`shrink-0 drop-shadow-[0_4px_10px_rgba(56,189,248,0.4)] ${className}`}
           aria-label="Man City Crest"
         >
-          <circle cx="32" cy="32" r="28" fill="#FFFFFF" stroke="#38BDF8" strokeWidth="3" />
-          <circle cx="32" cy="32" r="20" fill="#38BDF8" stroke="#1E3A8A" strokeWidth="1.5" />
+          <circle cx="32" cy="32" r="28" fill="#FFFFFF" stroke="var(--sf-accent)" strokeWidth="3" />
+          <circle cx="32" cy="32" r="20" fill="var(--sf-accent)" stroke="var(--sf-accent)" strokeWidth="1.5" />
           <path d="M22 28H42L38 35H26L22 28Z" fill="#FACC15" />
           <circle cx="32" cy="41" r="3.5" fill="#DC2626" stroke="#FDE047" strokeWidth="1.2" />
         </svg>
@@ -283,8 +283,8 @@ export function TeamCrest({
           className={`shrink-0 drop-shadow-[0_4px_10px_rgba(148,163,184,0.35)] ${className}`}
           aria-label="Tottenham Crest"
         >
-          <circle cx="32" cy="32" r="28" fill="#0F172A" stroke="#E2E8F0" strokeWidth="2.5" />
-          <circle cx="32" cy="44" r="7" fill="#FFFFFF" stroke="#94A3B8" strokeWidth="1.5" />
+          <circle cx="32" cy="32" r="28" fill="var(--sf-panel)" stroke="var(--sf-ink)" strokeWidth="2.5" />
+          <circle cx="32" cy="44" r="7" fill="#FFFFFF" stroke="var(--sf-muted)" strokeWidth="1.5" />
           <path
             d="M32 37V20C32 16 37 15 39 18C36 21 37 26 41 28C36 31 34 34 32 37Z"
             fill="#FFFFFF"
@@ -304,7 +304,7 @@ export function TeamCrest({
           aria-label="Bayern Munich Crest"
         >
           <circle cx="32" cy="32" r="28" fill="#DC2626" stroke="#FFFFFF" strokeWidth="2.5" />
-          <circle cx="32" cy="32" r="18" fill="#1D4ED8" stroke="#FFFFFF" strokeWidth="2" />
+          <circle cx="32" cy="32" r="18" fill="var(--sf-accent)" stroke="#FFFFFF" strokeWidth="2" />
           {/* Bavarian diamond pattern */}
           <path d="M32 16L40 24L32 32L24 24L32 16Z" fill="#FFFFFF" />
           <path d="M32 32L40 40L32 48L24 40L32 32Z" fill="#FFFFFF" />
@@ -323,13 +323,13 @@ export function TeamCrest({
           className={`shrink-0 drop-shadow-[0_4px_10px_rgba(250,204,21,0.4)] ${className}`}
           aria-label="Borussia Dortmund Crest"
         >
-          <circle cx="32" cy="32" r="28" fill="#FACC15" stroke="#111827" strokeWidth="3" />
-          <circle cx="32" cy="32" r="24" stroke="#111827" strokeWidth="1.5" />
+          <circle cx="32" cy="32" r="28" fill="#FACC15" stroke="var(--sf-panel)" strokeWidth="3" />
+          <circle cx="32" cy="32" r="24" stroke="var(--sf-panel)" strokeWidth="1.5" />
           <text
             x="32"
             y="31"
             textAnchor="middle"
-            fill="#111827"
+            fill="var(--sf-panel)"
             fontSize="13.5"
             fontWeight="900"
             fontFamily="sans-serif"
@@ -340,7 +340,7 @@ export function TeamCrest({
             x="32"
             y="45"
             textAnchor="middle"
-            fill="#111827"
+            fill="var(--sf-panel)"
             fontSize="11"
             fontWeight="900"
             fontFamily="sans-serif"
@@ -362,7 +362,7 @@ export function TeamCrest({
         >
           <path d="M22 14L26 8L32 12L38 8L42 14H22Z" fill="#FACC15" stroke="#DC2626" strokeWidth="1.2" />
           <circle cx="32" cy="36" r="22" fill="#FFFFFF" stroke="#FACC15" strokeWidth="3.5" />
-          <path d="M18 24L46 48" stroke="#4F46E5" strokeWidth="5" strokeLinecap="round" />
+          <path d="M18 24L46 48" stroke="var(--sf-accent)" strokeWidth="5" strokeLinecap="round" />
           <text
             x="32"
             y="41"
@@ -389,7 +389,7 @@ export function TeamCrest({
         >
           <path
             d="M14 12H50V32C50 46 32 56 32 56C32 56 14 46 14 32V12Z"
-            fill="#1E3A8A"
+            fill="var(--sf-accent)"
             stroke="#FACC15"
             strokeWidth="3"
           />
@@ -410,12 +410,12 @@ export function TeamCrest({
           fill="none"
           className={`shrink-0 ${className}`}
         >
-          <circle cx="32" cy="32" r="28" fill="#1E293B" stroke="#38BDF8" strokeWidth="2.5" />
+          <circle cx="32" cy="32" r="28" fill="var(--sf-raise)" stroke="var(--sf-accent)" strokeWidth="2.5" />
           <text
             x="32"
             y="36"
             textAnchor="middle"
-            fill="#F8FAFC"
+            fill="var(--sf-ink)"
             fontSize="13"
             fontWeight="800"
           >
@@ -457,14 +457,14 @@ export function LeagueBadge({
           className={`shrink-0 ${className}`}
           aria-label="Premier League Badge"
         >
-          <circle cx="28" cy="28" r="25" fill="#4C1D95" stroke="#A78BFA" strokeWidth="2" />
+          <circle cx="28" cy="28" r="25" fill="var(--sf-accent)" stroke="var(--sf-accent)" strokeWidth="2" />
           {/* Crown */}
           <path d="M19 19L23 14L28 18L33 14L37 19H19Z" fill="#FFFFFF" />
           {/* Lion face emblem */}
           <circle cx="28" cy="31" r="9.5" fill="#FFFFFF" />
-          <circle cx="25" cy="29" r="1.5" fill="#4C1D95" />
-          <circle cx="31" cy="29" r="1.5" fill="#4C1D95" />
-          <path d="M25 34C27 36 29 36 31 34" stroke="#4C1D95" strokeWidth="2" strokeLinecap="round" />
+          <circle cx="25" cy="29" r="1.5" fill="var(--sf-accent)" />
+          <circle cx="31" cy="29" r="1.5" fill="var(--sf-accent)" />
+          <path d="M25 34C27 36 29 36 31 34" stroke="var(--sf-accent)" strokeWidth="2" strokeLinecap="round" />
         </svg>
       );
 
@@ -478,7 +478,7 @@ export function LeagueBadge({
           className={`shrink-0 ${className}`}
           aria-label="LaLiga Badge"
         >
-          <circle cx="28" cy="28" r="25" fill="#1E1B4B" stroke="#FB7185" strokeWidth="2" />
+          <circle cx="28" cy="28" r="25" fill="var(--sf-raise)" stroke="#FB7185" strokeWidth="2" />
           {/* Colorful wheel segments + LL coral mark */}
           <circle cx="28" cy="28" r="16" stroke="#EF4444" strokeWidth="5" strokeDasharray="16 8" />
           <circle cx="28" cy="28" r="16" stroke="#FACC15" strokeWidth="5" strokeDasharray="12 20" strokeDashoffset="8" />
@@ -497,7 +497,7 @@ export function LeagueBadge({
           className={`shrink-0 ${className}`}
           aria-label="Serie A Badge"
         >
-          <path d="M28 6L48 18V40L28 50L8 40V18L28 6Z" fill="#0284C7" stroke="#38BDF8" strokeWidth="2" />
+          <path d="M28 6L48 18V40L28 50L8 40V18L28 6Z" fill="var(--sf-accent)" stroke="var(--sf-accent)" strokeWidth="2" />
           <path d="M28 13L41 39H33L28 27L23 39H15L28 13Z" fill="#FFFFFF" />
           <path d="M22 36H34" stroke="#FACC15" strokeWidth="3" />
         </svg>
@@ -536,12 +536,12 @@ export function LeagueBadge({
           className={`shrink-0 ${className}`}
           aria-label="Ligue 1 Badge"
         >
-          <circle cx="28" cy="28" r="25" fill="#0F172A" stroke="#FACC15" strokeWidth="2" />
+          <circle cx="28" cy="28" r="25" fill="var(--sf-panel)" stroke="#FACC15" strokeWidth="2" />
           <path
             d="M28 11L43 20V36L28 45L13 36V20L28 11Z"
             fill="#FACC15"
           />
-          <circle cx="28" cy="28" r="7" fill="#0F172A" />
+          <circle cx="28" cy="28" r="7" fill="var(--sf-panel)" />
           <circle cx="28" cy="28" r="3" fill="#FACC15" />
         </svg>
       );
@@ -556,7 +556,7 @@ export function LeagueBadge({
           className={`shrink-0 ${className}`}
           aria-label="UEFA Champions League Badge"
         >
-          <circle cx="28" cy="28" r="25" fill="#090D26" stroke="#60A5FA" strokeWidth="2" />
+          <circle cx="28" cy="28" r="25" fill="var(--sf-panel)" stroke="var(--sf-accent)" strokeWidth="2" />
           <circle cx="28" cy="28" r="16" stroke="#FFFFFF" strokeWidth="1.8" strokeDasharray="5 3" />
           <path d="M28 14L30 21L37 21L31 25L33 32L28 28L23 32L25 25L19 21L26 21L28 14Z" fill="#FFFFFF" />
         </svg>
@@ -565,8 +565,8 @@ export function LeagueBadge({
     default:
       return (
         <svg width={s} height={s} viewBox="0 0 56 56" fill="none" className={`shrink-0 ${className}`}>
-          <circle cx="28" cy="28" r="25" fill="#1E293B" stroke="#38BDF8" strokeWidth="2" />
-          <circle cx="28" cy="28" r="10" stroke="#38BDF8" strokeWidth="2" />
+          <circle cx="28" cy="28" r="25" fill="var(--sf-raise)" stroke="var(--sf-accent)" strokeWidth="2" />
+          <circle cx="28" cy="28" r="10" stroke="var(--sf-accent)" strokeWidth="2" />
         </svg>
       );
   }

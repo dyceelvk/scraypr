@@ -359,40 +359,8 @@ export function BookingSlipView({
 
   return (
     <div className="flex flex-col pb-24 px-4 pt-4 space-y-4">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <span
-          aria-hidden="true"
-          className="w-10 h-10 rounded-xl scraypr-glass-pill flex items-center justify-center text-[11px] font-extrabold text-cyan-300"
-        >
-          {legs.length}
-        </span>
-        <div className="text-center">
-          <h1 className="text-lg font-extrabold text-white tracking-tight">
-            My board
-          </h1>
-          <p className="text-[10px] font-semibold text-cyan-300">
-            {legs.length === 0
-              ? "One pick per game"
-              : `${legs.length} pick${legs.length === 1 ? "" : "s"} · one game each`}
-          </p>
-        </div>
-        <div className="relative">
-          <span
-            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold ${
-              legs.length > 0
-                ? "bg-gradient-to-r from-cyan-500 to-purple-600 text-white"
-                : "bg-[#101836] text-slate-400"
-            }`}
-          >
-            <Ticket className="w-3.5 h-3.5" />
-            {legs.length}
-          </span>
-        </div>
-      </div>
-
       {/* Tabs */}
-      <div className="grid grid-cols-4 gap-1 p-1 rounded-2xl bg-[#0C1230] border border-white/10">
+      <div className="grid grid-cols-4 gap-1 rounded-lg border border-[var(--sf-line)] bg-[var(--sf-field)] p-1">
         {(
           [
             { id: "live", label: "Add", icon: Radio },
@@ -408,10 +376,10 @@ export function BookingSlipView({
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
-              className={`py-2 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+              className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 text-[11.5px] font-medium transition-colors cursor-pointer ${
                 active
-                  ? "bg-gradient-to-r from-cyan-500/90 to-purple-600/90 text-white shadow-[0_0_12px_rgba(59,130,246,0.35)]"
-                  : "text-slate-400 hover:text-slate-200"
+                  ? "bg-[var(--sf-raise)] text-[var(--sf-ink)] ring-1 ring-inset ring-[var(--sf-line2)]"
+                  : "text-[var(--sf-muted)] hover:text-[var(--sf-ink)]"
               }`}
             >
               <Icon className="w-3.5 h-3.5" />
@@ -574,7 +542,7 @@ export function BookingSlipView({
               className={`px-3 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap cursor-pointer ${
                 leagueFilter === "all"
                   ? "bg-cyan-500/25 text-cyan-200 border border-cyan-400/50"
-                  : "bg-[#101836] text-slate-400"
+                  : "bg-[var(--sf-panel)] text-slate-400"
               }`}
             >
               All Leagues
@@ -587,7 +555,7 @@ export function BookingSlipView({
                 className={`px-3 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap cursor-pointer ${
                   leagueFilter === id
                     ? "bg-cyan-500/25 text-cyan-200 border border-cyan-400/50"
-                    : "bg-[#101836] text-slate-400"
+                    : "bg-[var(--sf-panel)] text-slate-400"
                 }`}
               >
                 {name}
@@ -824,7 +792,7 @@ export function BookingSlipView({
             </div>
 
             {/* Leg readiness */}
-            <div className="p-3 rounded-2xl bg-[#0D142E] border border-white/10 space-y-1.5">
+            <div className="p-3 rounded-2xl bg-[var(--sf-panel)] border border-white/10 space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   Bookable legs
@@ -859,7 +827,7 @@ export function BookingSlipView({
               onClick={() => void generateCode()}
               className={`w-full py-3 rounded-2xl font-bold text-sm text-white transition-all flex items-center justify-center gap-2 ${
                 liveLegCount === 0 || bookingState.status === "working"
-                  ? "bg-[#151F42] text-slate-500 cursor-not-allowed"
+                  ? "bg-[var(--sf-raise)] text-slate-500 cursor-not-allowed"
                   : "scraypr-btn-gradient cursor-pointer active:scale-[0.99]"
               }`}
             >
@@ -884,7 +852,7 @@ export function BookingSlipView({
                     Booking code issued by SportyBet
                   </span>
                 </div>
-                <div className="p-3 rounded-xl bg-[#04121F] border border-emerald-400/30 text-center">
+                <div className="p-3 rounded-xl bg-[var(--sf-shell)] border border-emerald-400/30 text-center">
                   <div className="text-[9px] uppercase tracking-widest text-emerald-300/70">
                     Booking code
                   </div>
@@ -909,7 +877,7 @@ export function BookingSlipView({
                         window.prompt("Copy this code:", bookingState.code);
                       }
                     }}
-                    className="py-2 rounded-xl bg-[#151F42] border border-blue-400/30 text-[11px] font-bold text-slate-100 flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="py-2 rounded-xl bg-[var(--sf-raise)] border border-blue-400/30 text-[11px] font-bold text-slate-100 flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Copy className="w-3 h-3" />
                     Copy code
@@ -932,8 +900,8 @@ export function BookingSlipView({
                   disabled={rechecking || analysing}
                   className={`w-full py-2 rounded-xl border text-[11px] font-bold flex items-center justify-center gap-1.5 ${
                     rechecking || analysing
-                      ? "bg-[#101836] text-slate-500 border-white/10 cursor-not-allowed"
-                      : "bg-[#151F42] text-slate-100 border-blue-400/30 hover:border-cyan-400/50 cursor-pointer"
+                      ? "bg-[var(--sf-panel)] text-slate-500 border-white/10 cursor-not-allowed"
+                      : "bg-[var(--sf-raise)] text-slate-100 border-blue-400/30 hover:border-cyan-400/50 cursor-pointer"
                   }`}
                 >
                   {rechecking || analysing ? (
@@ -945,7 +913,7 @@ export function BookingSlipView({
                 </button>
 
                 {recheck && (
-                  <div className="p-2.5 rounded-xl bg-[#04121F] border border-cyan-400/25 space-y-1">
+                  <div className="p-2.5 rounded-xl bg-[var(--sf-shell)] border border-cyan-400/25 space-y-1">
                     <p className="text-[9px] font-bold uppercase tracking-wide text-cyan-300">
                       Rechecked {new Date(recheck.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
                     </p>
@@ -1048,7 +1016,7 @@ export function BookingSlipView({
                     });
                   }
                 }}
-                className="px-3 py-2 rounded-xl bg-[#151F42] border border-blue-400/30 text-[11px] font-bold text-slate-100 cursor-pointer"
+                className="px-3 py-2 rounded-xl bg-[var(--sf-raise)] border border-blue-400/30 text-[11px] font-bold text-slate-100 cursor-pointer"
               >
                 Check
               </button>
@@ -1090,8 +1058,8 @@ function MarketChip({
         selected
           ? "bg-gradient-to-b from-cyan-500/40 to-blue-600/30 border-cyan-400/70 shadow-[0_0_12px_rgba(34,211,238,0.3)]"
           : available
-          ? "bg-[#101836] border-white/10 hover:border-cyan-400/40"
-          : "bg-[#0B1029] border-white/5 opacity-50"
+          ? "bg-[var(--sf-panel)] border-white/10 hover:border-cyan-400/40"
+          : "bg-[var(--sf-panel)] border-white/5 opacity-50"
       } ${available ? "cursor-pointer" : "cursor-not-allowed"}`}
       title={derived ? "Price estimated from the model — no stored price for this market" : undefined}
     >
@@ -1160,9 +1128,9 @@ function SlipSummaryCard({
   return (
     <div className="scraypr-glass-card rounded-3xl p-4 space-y-3 border border-cyan-400/30">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-extrabold text-white flex items-center gap-1.5">
-          <Ticket className="w-4 h-4 text-cyan-400" />
-          My board
+        <h2 className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--sf-quiet)]">
+          <Ticket className="h-3.5 w-3.5" />
+          Current slip
         </h2>
         {!empty && (
           <button
@@ -1195,7 +1163,7 @@ function SlipSummaryCard({
           {analysis.selections.map((sel, index) => (
             <div
               key={sel.matchId}
-              className="p-2.5 rounded-2xl bg-[#0D142E] border border-white/10 space-y-1.5"
+              className="p-2.5 rounded-2xl bg-[var(--sf-panel)] border border-white/10 space-y-1.5"
             >
               <div className="flex items-start justify-between gap-2">
                 <button
@@ -1248,55 +1216,55 @@ function SlipSummaryCard({
 
       {/* Totals */}
       <div className="grid grid-cols-2 gap-2">
-        <div className="p-2.5 rounded-2xl bg-[#101836] border border-white/10 text-center">
-          <div className="text-[9px] uppercase tracking-wide text-slate-400">
+        <div className="rounded-lg border border-[var(--sf-line)] bg-[var(--sf-field)] px-3 py-2.5">
+          <div className="font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--sf-quiet)]">
             Selections
           </div>
-          <div className="text-lg font-extrabold text-white">
+          <div className="mt-1 text-[17px] font-semibold leading-none text-[var(--sf-ink)] tabular-nums">
             {analysis.selectionCount}
           </div>
         </div>
-        <div className="p-2.5 rounded-2xl bg-cyan-500/15 border border-cyan-400/40 text-center">
-          <div className="text-[9px] uppercase tracking-wide text-cyan-300/80">
+        <div className="rounded-lg border border-[var(--sf-line)] bg-[var(--sf-field)] px-3 py-2.5">
+          <div className="font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--sf-quiet)]">
             Combined odds
           </div>
-          <div className="text-lg font-extrabold text-cyan-100">
+          <div className="mt-1 text-[17px] font-semibold leading-none text-[var(--sf-accent)] tabular-nums">
             {formatOdds(analysis.totalOdds)}
           </div>
         </div>
       </div>
 
       {/* Stake + returns */}
-      <div className="p-2.5 rounded-2xl bg-[#0D142E] border border-white/10 space-y-2">
+      <div className="space-y-2 rounded-lg border border-[var(--sf-line)] bg-[var(--sf-field)] px-3 py-2.5">
         <label className="flex items-center justify-between gap-2">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+          <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--sf-quiet)]">
             Stake
           </span>
-          <span className="flex items-center gap-1.5 px-2 py-1 rounded-lg scraypr-input">
+          <span className="flex items-center gap-1.5 rounded-md border border-[var(--sf-line)] bg-[var(--sf-panel)] px-2 py-1">
             <input
               type="number"
               min={1}
               step={10}
               value={Number.isFinite(stake) ? stake : 0}
               onChange={(e) => onStakeChange(Number(e.target.value))}
-              className="w-20 bg-transparent text-right text-xs font-bold text-white focus:outline-none"
+              className="w-20 bg-transparent text-right text-xs font-semibold text-[var(--sf-ink)] tabular-nums focus:outline-none"
               aria-label="Stake amount"
             />
-            <span className="text-[9px] font-bold text-slate-400">PTS</span>
+            <span className="font-mono text-[9px] text-[var(--sf-quiet)]">PTS</span>
           </span>
         </label>
-        <div className="flex items-center justify-between pt-1 border-t border-white/10">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-200/80">
+        <div className="flex items-center justify-between border-t border-[var(--sf-line)] pt-2">
+          <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--sf-quiet)]">
             Potential return
           </span>
-          <span className="text-base font-extrabold text-emerald-300">
+          <span className="text-[15px] font-semibold text-[var(--sf-ink)] tabular-nums">
             {formatAmount(analysis.potentialReturn)}
           </span>
         </div>
         {analysis.potentialProfit > 0 && (
           <div className="flex items-center justify-between">
-            <span className="text-[10px] text-slate-400">Profit</span>
-            <span className="text-xs font-bold text-emerald-200">
+            <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-[var(--sf-quiet)]">Profit</span>
+            <span className="text-xs font-semibold text-[var(--sf-ok)] tabular-nums">
               +{formatAmount(analysis.potentialProfit)}
             </span>
           </div>
@@ -1344,7 +1312,7 @@ function SlipSummaryCard({
           disabled={empty || analysing}
           className={`w-full py-3 rounded-2xl font-bold text-sm text-white transition-all flex items-center justify-center gap-2 ${
             empty || analysing
-              ? "bg-[#151F42] text-slate-500 cursor-not-allowed"
+              ? "bg-[var(--sf-raise)] text-slate-500 cursor-not-allowed"
               : "scraypr-btn-gradient cursor-pointer active:scale-[0.99]"
           }`}
         >
@@ -1369,8 +1337,8 @@ function SlipSummaryCard({
             disabled={empty || saving}
             className={`py-2.5 rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 border transition-all ${
               empty || saving
-                ? "bg-[#101836] text-slate-500 border-white/10 cursor-not-allowed"
-                : "bg-[#151F42] text-slate-100 border-blue-400/30 hover:border-cyan-400/50 cursor-pointer"
+                ? "bg-[var(--sf-panel)] text-slate-500 border-white/10 cursor-not-allowed"
+                : "bg-[var(--sf-raise)] text-slate-100 border-blue-400/30 hover:border-cyan-400/50 cursor-pointer"
             }`}
           >
             {saving ? (
@@ -1386,8 +1354,8 @@ function SlipSummaryCard({
             disabled={empty}
             className={`py-2.5 rounded-2xl text-xs font-bold flex items-center justify-center gap-1.5 border transition-all ${
               empty
-                ? "bg-[#101836] text-slate-500 border-white/10 cursor-not-allowed"
-                : "bg-[#151F42] text-slate-100 border-blue-400/30 hover:border-cyan-400/50 cursor-pointer"
+                ? "bg-[var(--sf-panel)] text-slate-500 border-white/10 cursor-not-allowed"
+                : "bg-[var(--sf-raise)] text-slate-100 border-blue-400/30 hover:border-cyan-400/50 cursor-pointer"
             }`}
           >
             <Share2 className="w-3.5 h-3.5" />
@@ -1540,7 +1508,7 @@ function SlipAnalysisPanel({
   );
 
   return (
-    <div className="p-3 rounded-2xl bg-[#0B1230] border border-cyan-400/25 space-y-3">
+    <div className="p-3 rounded-2xl bg-[var(--sf-panel)] border border-cyan-400/25 space-y-3">
       <div className="flex items-center justify-between">
         <h3 className="text-xs font-extrabold text-white flex items-center gap-1.5">
           <TrendingUp className="w-3.5 h-3.5 text-cyan-400" />
@@ -1615,7 +1583,7 @@ function SlipAnalysisPanel({
         {analysis.selections.map((sel, i) => {
           const { verdict, tone, reason } = legVerdict(sel);
           return (
-            <div key={sel.matchId} className="p-2.5 rounded-xl bg-[#0D142E] border border-white/10 space-y-1.5">
+            <div key={sel.matchId} className="p-2.5 rounded-xl bg-[var(--sf-panel)] border border-white/10 space-y-1.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[10px] font-bold text-white truncate">
                   {i + 1}. {sel.homeTeam} vs {sel.awayTeam}
@@ -1699,7 +1667,7 @@ function Metric({
   accent?: string;
 }) {
   return (
-    <div className="p-2 rounded-xl bg-[#101836] border border-white/10">
+    <div className="p-2 rounded-xl bg-[var(--sf-panel)] border border-white/10">
       <div className="text-[9px] uppercase tracking-wide text-slate-400">
         {label}
       </div>
@@ -1777,20 +1745,20 @@ function SavedSlipCard({
         {slip.selections.slice(0, 4).map((sel) => (
           <span
             key={sel.matchId}
-            className="px-1.5 py-0.5 rounded-md bg-[#101836] border border-white/10 text-[9px] font-semibold text-slate-300"
+            className="px-1.5 py-0.5 rounded-md bg-[var(--sf-panel)] border border-white/10 text-[9px] font-semibold text-slate-300"
           >
             {sel.homeTeam} · {MARKET_BY_ID[sel.market]?.short ?? sel.market}
           </span>
         ))}
         {slip.selections.length > 4 && (
-          <span className="px-1.5 py-0.5 rounded-md bg-[#101836] border border-white/10 text-[9px] text-slate-400">
+          <span className="px-1.5 py-0.5 rounded-md bg-[var(--sf-panel)] border border-white/10 text-[9px] text-slate-400">
             +{slip.selections.length - 4} more
           </span>
         )}
       </div>
 
       <div className="grid grid-cols-3 gap-1.5">
-        <div className="p-2 rounded-xl bg-[#0D142E] border border-white/10 text-center">
+        <div className="p-2 rounded-xl bg-[var(--sf-panel)] border border-white/10 text-center">
           <div className="text-[8px] uppercase tracking-wide text-slate-500">
             Odds
           </div>
@@ -1798,7 +1766,7 @@ function SavedSlipCard({
             {formatOdds(slip.totalOdds)}
           </div>
         </div>
-        <div className="p-2 rounded-xl bg-[#0D142E] border border-white/10 text-center">
+        <div className="p-2 rounded-xl bg-[var(--sf-panel)] border border-white/10 text-center">
           <div className="text-[8px] uppercase tracking-wide text-slate-500">
             Stake
           </div>
@@ -1806,7 +1774,7 @@ function SavedSlipCard({
             {formatAmount(slip.stake)}
           </div>
         </div>
-        <div className="p-2 rounded-xl bg-[#0D142E] border border-white/10 text-center">
+        <div className="p-2 rounded-xl bg-[var(--sf-panel)] border border-white/10 text-center">
           <div className="text-[8px] uppercase tracking-wide text-slate-500">
             Returns
           </div>
@@ -1857,7 +1825,7 @@ function ActionButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="py-2 rounded-xl bg-[#151F42] border border-blue-400/25 text-[9px] font-bold text-slate-200 hover:border-cyan-400/50 flex flex-col items-center gap-1 cursor-pointer disabled:opacity-50"
+      className="py-2 rounded-xl bg-[var(--sf-raise)] border border-blue-400/25 text-[9px] font-bold text-slate-200 hover:border-cyan-400/50 flex flex-col items-center gap-1 cursor-pointer disabled:opacity-50"
     >
       <Icon className="w-3.5 h-3.5" />
       {label}

@@ -192,18 +192,18 @@ export function PredictForMe({
       <button
         type="button"
         onClick={() => void run()}
-        className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-2xl bg-[linear-gradient(120deg,rgba(14,165,233,0.18),rgba(59,45,209,0.22))] border border-cyan-400/35 text-left cursor-pointer active:scale-[0.995] transition-transform"
+        className="flex w-full items-center gap-2.5 rounded-lg border border-[var(--sf-line)] bg-[var(--sf-panel)] px-3 py-2.5 text-left transition-colors hover:border-[var(--sf-line2)] cursor-pointer"
       >
-        <span className="w-8 h-8 rounded-xl bg-cyan-400/15 border border-cyan-300/40 flex items-center justify-center shrink-0">
-          <Radar className="w-4 h-4 text-cyan-300" />
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[var(--sf-line)] bg-[var(--sf-field)]">
+          <Radar className="h-3.5 w-3.5 text-[var(--sf-muted)]" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[12px] font-extrabold text-white leading-tight">Predict for me</span>
-          <span className="block text-[10px] text-cyan-100/70 leading-tight mt-0.5">
-            Scraypr researches the games that have not started and picks for you
+          <span className="block text-[12px] font-semibold leading-tight text-[var(--sf-ink)]">Predict for me</span>
+          <span className="mt-0.5 block text-[10.5px] leading-tight text-[var(--sf-muted)]">
+            Scraypr reads the games that have not started and picks for you
           </span>
         </span>
-        <span className="shrink-0 text-[10px] font-bold text-cyan-200 bg-cyan-400/15 border border-cyan-300/35 rounded-full px-2 py-1">
+        <span className="shrink-0 rounded-full border border-[var(--sf-accent-line)] px-2 py-1 font-mono text-[9px] uppercase tracking-[0.1em] text-[var(--sf-accent)]">
           Research
         </span>
       </button>
@@ -214,7 +214,7 @@ export function PredictForMe({
   const activeStage = stages.find((s) => s.state === "run") ?? stages[stages.length - 1];
 
   return (
-    <div className="rounded-2xl border border-cyan-400/30 bg-[#080F26] overflow-hidden">
+    <div className="rounded-2xl border border-cyan-400/30 bg-[var(--sf-panel)] overflow-hidden">
       {/* The picture: a pitch being read, not a spinner. */}
       <div className="relative px-3 pt-2.5 pb-1">
         <div className="flex items-center justify-between">
@@ -277,7 +277,7 @@ export function PredictForMe({
             </div>
           )}
           {picks.map((pick) => (
-            <div key={`${pick.matchId}-${pick.market}`} className="rounded-xl bg-[#0C1633] border border-white/8 px-2.5 py-2">
+            <div key={`${pick.matchId}-${pick.market}`} className="rounded-xl bg-[var(--sf-panel)] border border-white/8 px-2.5 py-2">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-[11px] font-bold text-white truncate">
                   {pick.home} <span className="text-slate-500 font-normal">v</span> {pick.away}
@@ -306,7 +306,7 @@ export function PredictForMe({
               <button
                 type="button"
                 onClick={undo}
-                className="flex-1 flex items-center justify-center gap-1 py-2 rounded-xl bg-[#0C1633] border border-white/12 text-[10.5px] font-bold text-slate-300 cursor-pointer"
+                className="flex-1 flex items-center justify-center gap-1 py-2 rounded-xl bg-[var(--sf-panel)] border border-white/12 text-[10.5px] font-bold text-slate-300 cursor-pointer"
               >
                 <Undo2 className="w-3.5 h-3.5" />
                 Take off board
@@ -315,7 +315,7 @@ export function PredictForMe({
             <button
               type="button"
               onClick={() => void run()}
-              className="flex-1 flex items-center justify-center gap-1 py-2 rounded-xl bg-[#0C1633] border border-cyan-400/35 text-[10.5px] font-bold text-cyan-200 cursor-pointer"
+              className="flex-1 flex items-center justify-center gap-1 py-2 rounded-xl bg-[var(--sf-panel)] border border-cyan-400/35 text-[10.5px] font-bold text-cyan-200 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               Research again
@@ -332,7 +332,7 @@ export function PredictForMe({
           <button
             type="button"
             onClick={() => void run()}
-            className="mt-1.5 w-full py-2 rounded-xl bg-[#0C1633] border border-cyan-400/35 text-[10.5px] font-bold text-cyan-200 cursor-pointer"
+            className="mt-1.5 w-full py-2 rounded-xl bg-[var(--sf-panel)] border border-cyan-400/35 text-[10.5px] font-bold text-cyan-200 cursor-pointer"
           >
             Research again
           </button>
@@ -344,7 +344,7 @@ export function PredictForMe({
           <button
             type="button"
             onClick={() => void run()}
-            className="w-full py-2 rounded-xl bg-[#0C1633] border border-cyan-400/35 text-[10.5px] font-bold text-cyan-200 cursor-pointer"
+            className="w-full py-2 rounded-xl bg-[var(--sf-panel)] border border-cyan-400/35 text-[10.5px] font-bold text-cyan-200 cursor-pointer"
           >
             Try again
           </button>
@@ -387,11 +387,11 @@ function PitchScan({ working, done }: { working: boolean; done: boolean }) {
             <stop offset="100%" stopColor="#22D3EE" stopOpacity="0.7" />
           </linearGradient>
         </defs>
-        <rect x="6" y="6" width="208" height="108" rx="10" fill="#06122B" stroke="#1E3A5F" strokeWidth="1" />
-        <line x1="110" y1="6" x2="110" y2="114" stroke="#1E3A5F" strokeWidth="1" strokeDasharray="3 4" />
-        <circle cx="110" cy="60" r="18" fill="none" stroke="#1E3A5F" strokeWidth="1" />
-        <rect x="6" y="34" width="18" height="52" fill="none" stroke="#1E3A5F" strokeWidth="1" />
-        <rect x="196" y="34" width="18" height="52" fill="none" stroke="#1E3A5F" strokeWidth="1" />
+        <rect x="6" y="6" width="208" height="108" rx="10" fill="var(--sf-panel)" stroke="var(--sf-line)" strokeWidth="1" />
+        <line x1="110" y1="6" x2="110" y2="114" stroke="var(--sf-line)" strokeWidth="1" strokeDasharray="3 4" />
+        <circle cx="110" cy="60" r="18" fill="none" stroke="var(--sf-line)" strokeWidth="1" />
+        <rect x="6" y="34" width="18" height="52" fill="none" stroke="var(--sf-line)" strokeWidth="1" />
+        <rect x="196" y="34" width="18" height="52" fill="none" stroke="var(--sf-line)" strokeWidth="1" />
 
         {home.map(([x, y], i) => (
           <circle
@@ -401,7 +401,7 @@ function PitchScan({ working, done }: { working: boolean; done: boolean }) {
             cx={x}
             cy={y}
             r="3.2"
-            fill="#38BDF8"
+            fill="var(--sf-accent)"
             opacity={working || done ? 1 : 0.5}
           />
         ))}
@@ -413,7 +413,7 @@ function PitchScan({ working, done }: { working: boolean; done: boolean }) {
             cx={x}
             cy={y}
             r="3.2"
-            fill="#A78BFA"
+            fill="var(--sf-accent)"
             opacity={working || done ? 1 : 0.5}
           />
         ))}

@@ -257,7 +257,7 @@ export function AIPicksView({
           <button
             type="button"
             onClick={() => { setRefreshing(true); void load(true); }}
-            className="w-full py-2.5 rounded-xl bg-[#151F42] border border-blue-400/30 text-xs font-bold text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer"
+            className="w-full py-2.5 rounded-xl bg-[var(--sf-raise)] border border-blue-400/30 text-xs font-bold text-slate-200 flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" /> Try again
           </button>
@@ -273,30 +273,15 @@ export function AIPicksView({
   return (
     <div className="px-4 pt-4 pb-8 space-y-3">
       {/* Plan strip: free accounts see exactly what Premium adds. */}
-      <button
-        type="button"
-        onClick={() => onPremium?.()}
-        className={`w-full text-left rounded-2xl px-3 py-2.5 border flex items-center gap-2 cursor-pointer ${
-          paid
-            ? "bg-emerald-500/10 border-emerald-400/35"
-            : "bg-[linear-gradient(120deg,#152A55,#101A38)] border-amber-300/35"
-        }`}
-      >
-        <Crown className={`w-4 h-4 shrink-0 ${paid ? "text-emerald-300" : "text-amber-300"}`} />
+      <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[var(--sf-panel)] border border-[var(--sf-line)]">
+        <Crown className="w-4 h-4 shrink-0 text-emerald-300" />
         <span className="min-w-0 flex-1">
-          <span className="block text-[11.5px] font-extrabold text-white">
-            {paid ? `${plan === "elite" ? "Elite" : "Premium"} — all tiers unlocked` : "Free plan: Sure codes only"}
-          </span>
-          <span className="block text-[10px] text-slate-300/85">
-            {paid ? "100+ AI requests a day · Moonshot codes · edge model" : "Upgrade for 100 AI requests a day, Value + Moonshot codes"}
-          </span>
+          <span className="block text-[11.5px] font-extrabold text-white">Everything is free</span>
+          <span className="block text-[10px] text-slate-300/85">Every code band and the full research pass — no plan to buy.</span>
         </span>
-        <span className="shrink-0 text-[10.5px] font-extrabold text-cyan-300">
-          {paid ? "Manage" : "Upgrade"}
-        </span>
-      </button>
+      </div>
       {/* ---------- AI HEADER ---------- */}
-      <div className="rounded-3xl p-4 bg-gradient-to-br from-[#0B1533] via-[#101B44] to-[#1A1140] border border-cyan-400/35">
+      <div className="rounded-3xl p-4 bg-gradient-to-br from-[var(--sf-panel)] via-[var(--sf-raise)] to-[var(--sf-panel)] border border-cyan-400/35">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center">
@@ -313,7 +298,7 @@ export function AIPicksView({
             type="button"
             onClick={() => { setRefreshing(true); void load(true); }}
             disabled={refreshing}
-            className="p-2 rounded-xl bg-[#101836] border border-white/10 cursor-pointer disabled:opacity-50"
+            className="p-2 rounded-xl bg-[var(--sf-panel)] border border-white/10 cursor-pointer disabled:opacity-50"
             aria-label="Refresh analysis"
           >
             <RefreshCw className={`w-3.5 h-3.5 text-slate-300 ${refreshing ? "animate-spin" : ""}`} />
@@ -407,7 +392,7 @@ export function AIPicksView({
                   {code.legs.map((leg) => (
                     <div
                       key={`${leg.eventId}-${leg.marketLabel}`}
-                      className="p-2.5 rounded-xl bg-[#0D142E] border border-white/10 space-y-1"
+                      className="p-2.5 rounded-xl bg-[var(--sf-panel)] border border-white/10 space-y-1"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-[11px] font-bold text-white truncate">
@@ -438,7 +423,7 @@ export function AIPicksView({
                         Live SportyBet booking code
                       </span>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-[#04121F] border border-emerald-400/30 text-center">
+                    <div className="p-2.5 rounded-xl bg-[var(--sf-shell)] border border-emerald-400/30 text-center">
                       <div className="text-2xl font-extrabold tracking-[0.2em] text-white">
                         {issued.code}
                       </div>
@@ -454,7 +439,7 @@ export function AIPicksView({
                             window.prompt("Copy this code:", issued.code);
                           }
                         }}
-                        className="py-2 rounded-xl bg-[#151F42] border border-blue-400/30 text-[11px] font-bold text-slate-100 flex items-center justify-center gap-1.5 cursor-pointer"
+                        className="py-2 rounded-xl bg-[var(--sf-raise)] border border-blue-400/30 text-[11px] font-bold text-slate-100 flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <Copy className="w-3 h-3" /> Copy code
                       </button>
@@ -535,7 +520,7 @@ export function AIPicksView({
                   { k: "Draw", v: f.draw },
                   { k: "Away", v: f.away },
                 ].map((x) => (
-                  <div key={x.k} className="p-1.5 rounded-lg bg-[#0D142E] text-center">
+                  <div key={x.k} className="p-1.5 rounded-lg bg-[var(--sf-panel)] text-center">
                     <div className="text-[9px] text-slate-400">{x.k}</div>
                     <div className="text-xs font-extrabold text-white">{Math.round(x.v * 100)}%</div>
                   </div>
@@ -562,7 +547,7 @@ export function AIPicksView({
             key={item.id}
             type="button"
             onClick={() => onNavigate(item.id)}
-            className="py-2.5 rounded-2xl bg-[#0F1734]/90 border border-white/10 hover:border-cyan-400/45 text-[10px] font-bold text-slate-200 cursor-pointer"
+            className="py-2.5 rounded-2xl bg-[var(--sf-panel)]/90 border border-white/10 hover:border-cyan-400/45 text-[10px] font-bold text-slate-200 cursor-pointer"
           >
             {item.label}
           </button>

@@ -145,6 +145,9 @@ export function ChatView({
       c.roleTag.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  /** Where a horizontal drag began, for swipe-back. */
+  const swipeStart = React.useRef<{ x: number; y: number } | null>(null);
+
   async function handleSend(e: React.FormEvent) {
     e.preventDefault();
     if (!messageInput.trim() && !selectedImage) return;
@@ -163,7 +166,7 @@ export function ChatView({
   }
 
   return (
-    <div className="flex flex-col h-full min-h-0 overflow-hidden">
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       {/* Top Header — fixed height, never scrolls */}
       <div className="shrink-0 flex items-center justify-between px-4 pt-3 pb-2 border-b border-blue-400/10">
         <div className="flex items-center gap-2.5">
@@ -188,19 +191,19 @@ export function ChatView({
             <ArrowLeft className="w-4 h-4" />
           </button>
 
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-lg font-extrabold text-white tracking-tight">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 min-w-0">
+              <h1 className="text-lg font-extrabold text-white tracking-tight shrink-0">
                 Chat
               </h1>
               {viewMode === "conversation" && activeConversation && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--sf-line)] px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.1em] text-[var(--sf-muted)]">
+                  <span className="h-1 w-1 rounded-full bg-[var(--sf-ok)]" />
                   {activeConversation.isOnline ? "Online" : "Away"}
                 </span>
               )}
             </div>
-            <p className="max-w-[190px] truncate text-[10.5px] text-slate-400">
+            <p className="hidden min-[380px]:block max-w-[190px] truncate text-[10.5px] text-slate-400">
               {viewMode === "conversation"
                 ? activeConversation?.name || "Scraypr Matchday Chat"
                 : `${conversations.length} Predictor Channels & Direct Chats`}
@@ -208,17 +211,18 @@ export function ChatView({
           </div>
         </div>
 
-        {/* Standard messenger actions: AI room, list, direct, more. */}
-        <div className="flex items-center gap-1.5">
+        {/* Standard messenger actions: AI room, list, direct, more. Icon-only
+            under 380px, so the cluster can never push itself off the screen. */}
+        <div className="flex shrink-0 items-center gap-1">
           {onOpenAI && (
             <button
               type="button"
               onClick={onOpenAI}
-              className="px-2.5 py-1.5 rounded-xl scraypr-glass-pill text-[11px] font-semibold text-cyan-200 hover:text-white flex items-center gap-1.5 cursor-pointer"
+              className="px-2 py-1.5 rounded-xl scraypr-glass-pill text-[11px] font-semibold text-cyan-200 hover:text-white flex items-center gap-1.5 cursor-pointer"
               aria-label="Ask Scraypr AI"
             >
               <Bot className="w-3.5 h-3.5" />
-              <span>AI</span>
+              <span className="hidden min-[392px]:inline">AI</span>
             </button>
           )}
           <button
@@ -226,34 +230,25 @@ export function ChatView({
             onClick={() =>
               setViewMode(viewMode === "conversation" ? "list" : "conversation")
             }
-            className="px-2.5 py-1.5 rounded-xl scraypr-glass-pill text-[11px] font-semibold text-cyan-300 hover:text-white flex items-center gap-1.5 cursor-pointer"
+            className="px-2 py-1.5 rounded-xl scraypr-glass-pill text-[11px] font-semibold text-cyan-300 hover:text-white flex items-center gap-1.5 cursor-pointer"
           >
             <Users className="w-3.5 h-3.5" />
-            <span>{viewMode === "conversation" ? "List" : "Messages"}</span>
+            <span className="hidden min-[392px]:inline">{viewMode === "conversation" ? "List" : "Messages"}</span>
           </button>
 
           {onOpenDirect && (
             <button
               type="button"
               onClick={onOpenDirect}
-              className="px-3 py-1.5 rounded-xl scraypr-glass-pill text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer"
+              className="px-2 py-1.5 rounded-xl scraypr-glass-pill text-xs font-semibold text-white flex items-center gap-1.5 cursor-pointer"
               aria-label="Open direct chat"
             >
               <MessageCircle className="w-3.5 h-3.5" />
-              <span>Direct</span>
+              <span className="hidden min-[392px]:inline">Direct</span>
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={() =>
-              setViewMode(viewMode === "conversation" ? "list" : "conversation")
-            }
-            className="w-9 h-9 rounded-xl scraypr-glass-pill flex items-center justify-center text-slate-300 hover:text-white cursor-pointer"
-            aria-label="Chat options"
-          >
-            <MoreHorizontal className="w-4 h-4" />
-          </button>
+          <span className="hidden min-[420px]:inline-flex w-9 h-9" aria-hidden="true" />
         </div>
       </div>
 
@@ -263,16 +258,25 @@ export function ChatView({
 
       {/* Everything above the composer lives in one scroll area; the input bar is
           a shrink-0 sibling so it is always welded to the bottom of the screen. */}
-      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4">
+      <div
+        className={
+          /* The inbox pins its own search row and scrolls its own list, so it is
+             not wrapped in a second scroller — that nesting is what made touch
+             scrolling stall and pushed content off the bottom. */
+          viewMode === "list"
+            ? "flex min-h-0 flex-1 flex-col"
+            : "min-h-0 flex-1 overflow-y-auto overscroll-contain px-4"
+        }
+      >
       {/* Conversation switcher — only while a conversation is open. The inbox
           is a normal messenger: search at the top, then the people and rooms. */}
       {viewMode === "conversation" && (
-      <div className="flex flex-wrap items-center gap-2 pb-2 mb-2">
+      <div className="-mx-1 mb-2 flex items-center gap-1.5 overflow-x-auto px-1 pb-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {onOpenDirect && (
           <button
             type="button"
             onClick={onOpenDirect}
-            className="px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-500/20 border border-cyan-400/40 text-cyan-200 flex items-center gap-1.5 cursor-pointer"
+            className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border border-[var(--sf-line)] px-2.5 text-[11.5px] font-medium text-[var(--sf-muted)] cursor-pointer hover:text-[var(--sf-ink)]"
           >
             <MessageCircle className="w-3.5 h-3.5" />
             Direct
@@ -281,7 +285,7 @@ export function ChatView({
         <a
           href={TELEGRAM_CHANNEL_URL}
           {...EXTERNAL_LINK_PROPS}
-          className="px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-400/15 border border-sky-300/45 text-sky-200 flex items-center gap-1.5 cursor-pointer hover:bg-sky-400/25"
+          className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border border-[var(--sf-line)] px-2.5 text-[11.5px] font-medium text-[var(--sf-muted)] cursor-pointer hover:text-[var(--sf-ink)]"
         >
           <Send className="w-3.5 h-3.5" />
           Telegram updates
@@ -296,21 +300,21 @@ export function ChatView({
                 setActiveConvId(conv.id);
                 setViewMode("conversation");
               }}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-2xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+              className={`inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-1.5 pr-2.5 text-[11.5px] font-medium transition-colors cursor-pointer ${
                 isSelected
-                  ? "bg-gradient-to-r from-indigo-600/80 to-purple-600/80 text-white border border-cyan-400/50 shadow-[0_4px_12px_rgba(99,102,241,0.35)]"
-                  : "bg-[#111936]/90 text-slate-300 border border-white/10 hover:text-white"
+                  ? "border-[var(--sf-line2)] bg-[var(--sf-raise)] text-[var(--sf-ink)]"
+                  : "border-[var(--sf-line)] text-[var(--sf-muted)] hover:text-[var(--sf-ink)]"
               }`}
             >
-              <span className="relative flex items-center justify-center w-5 h-5 rounded-full bg-gradient-to-br from-cyan-400 to-purple-600 text-[10px] font-bold text-white">
+              <span className="relative flex h-5 w-5 items-center justify-center rounded-full bg-[var(--sf-field)] text-[9px] font-semibold text-[var(--sf-body)]">
                 {conv.avatarInitials}
                 {conv.isOnline && (
-                  <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-1 ring-[#0B1026]" />
+                  <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 ring-1 ring-[var(--sf-panel)]" />
                 )}
               </span>
               <span>{conv.name.replace("Scraypr ", "")}</span>
               {conv.unreadCount > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-cyan-400 text-[#050816] text-[10px] font-extrabold">
+                <span className="rounded-full bg-[var(--sf-accent)] px-1.5 py-0.5 font-mono text-[9px] font-semibold text-[var(--sf-on-accent)]">
                   {conv.unreadCount}
                 </span>
               )}
@@ -323,7 +327,7 @@ export function ChatView({
 
       {/* MODE 1: THE INBOX — search, Scraypr AI, communities, people. */}
       {viewMode === "list" && (
-        <div className="flex-1 min-h-0">
+        <div className="flex min-h-0 flex-1 flex-col">
           <ChatInbox
             conversations={conversations}
             messages={messages}
@@ -342,8 +346,24 @@ export function ChatView({
 
       {/* MODE 2: ONE CONVERSATION */}
       {viewMode === "conversation" && (
-        /* MODE 2: INDIVIDUAL CONVERSATION SCREEN (Matches Reference Screenshot) */
-        <div className="space-y-3.5 pb-3">
+        /* MODE 2: INDIVIDUAL CONVERSATION SCREEN — swipe right to go back to the
+           inbox, the way a phone messenger behaves. */
+        <div
+          className="space-y-3.5 pb-3"
+          onTouchStart={(e) => {
+            const t = e.touches[0];
+            swipeStart.current = { x: t.clientX, y: t.clientY };
+          }}
+          onTouchEnd={(e) => {
+            const start = swipeStart.current;
+            swipeStart.current = null;
+            if (!start) return;
+            const t = e.changedTouches[0];
+            const dx = t.clientX - start.x;
+            const dy = t.clientY - start.y;
+            if (dx > 64 && Math.abs(dy) < 48) setViewMode("list");
+          }}
+        >
           <div className="space-y-3.5">
             {activeMessages.map((msg, idx) => {
               const isUser = msg.senderType === "user";
@@ -361,8 +381,8 @@ export function ChatView({
                   >
                     {/* Peer Avatar with Scraypr "S" emblem matching reference screenshot */}
                     {!isUser && (
-                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-indigo-500 via-purple-600 to-blue-600 p-1 flex items-center justify-center shrink-0 shadow-[0_0_12px_rgba(99,102,241,0.45)]">
-                        <ScrayprLogo size={20} />
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--sf-line)] bg-[var(--sf-field)]">
+                        <ScrayprLogo size={16} />
                       </div>
                     )}
 
@@ -370,8 +390,8 @@ export function ChatView({
                       <div
                         className={`px-4 py-2.5 rounded-2xl text-xs font-medium leading-relaxed ${
                           isUser
-                            ? "bg-gradient-to-r from-[#4355F9] to-[#6347F9] text-white rounded-br-sm shadow-[0_6px_20px_rgba(79,70,229,0.4)]"
-                            : "bg-[#151D3C]/95 border border-blue-400/20 text-slate-100 rounded-bl-sm"
+                            ? "bg-[var(--sf-accent)] text-[var(--sf-on-accent)] rounded-br-sm"
+                            : "border border-[var(--sf-line)] bg-[var(--sf-panel)] text-[var(--sf-body)] rounded-bl-sm"
                         }`}
                       >
                         <p>{msg.content}</p>
@@ -413,7 +433,7 @@ export function ChatView({
 
           {/* Selected Photo Preview Banner */}
           {selectedImage && (
-            <div className="mt-2 p-2 rounded-2xl bg-[#131C3E] border border-cyan-400/30 flex items-center justify-between">
+            <div className="mt-2 p-2 rounded-2xl bg-[var(--sf-panel)] border border-cyan-400/30 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <img
                   src={selectedImage}
@@ -465,7 +485,7 @@ export function ChatView({
                       alt={photo.label}
                       className="w-full h-16 object-cover"
                     />
-                    <div className="p-1.5 bg-[#0B1026] text-[10px] font-semibold text-slate-200 truncate">
+                    <div className="p-1.5 bg-[var(--sf-panel)] text-[10px] font-semibold text-slate-200 truncate">
                       {photo.label}
                     </div>
                   </button>
@@ -477,7 +497,7 @@ export function ChatView({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploading}
-                className="mt-2 w-full py-2 rounded-xl bg-[#0D142E] border border-cyan-400/25 text-[11px] font-bold text-cyan-200 hover:text-white disabled:opacity-60 cursor-pointer"
+                className="mt-2 w-full py-2 rounded-xl bg-[var(--sf-panel)] border border-cyan-400/25 text-[11px] font-bold text-cyan-200 hover:text-white disabled:opacity-60 cursor-pointer"
               >
                 {uploading ? "Uploading to Cloudflare R2…" : "Upload a photo from your device"}
               </button>
@@ -520,10 +540,10 @@ export function ChatView({
       {/* Composer — pinned. shrink-0 sibling of the scroll area, with the iOS
           safe-area inset so it never hides behind the home indicator. */}
       {viewMode === "conversation" && (
-      <div className="shrink-0 px-4 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t border-blue-400/15 bg-[#060A1C]/95 backdrop-blur">
+      <div className="shrink-0 border-t border-[var(--sf-line)] bg-[var(--sf-shell)] px-3 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           <form
             onSubmit={handleSend}
-            className="flex items-center gap-2 p-1.5 rounded-2xl bg-[#111938] border border-blue-400/25"
+            className="flex items-center gap-1.5 rounded-xl border border-[var(--sf-line)] bg-[var(--sf-field)] px-1.5 py-1"
           >
             <button
               type="button"
@@ -531,7 +551,7 @@ export function ChatView({
                 setShowPhotoPicker(!showPhotoPicker);
                 setShowEmojiPicker(false);
               }}
-              className="w-9 h-9 rounded-xl bg-[#18224A] hover:bg-[#1F2C5E] flex items-center justify-center text-slate-300 hover:text-cyan-300 transition-colors cursor-pointer shrink-0"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--sf-quiet)] transition-colors hover:text-[var(--sf-ink)] cursor-pointer"
               aria-label="Share photo"
               title="Attach stadium photo"
             >
@@ -543,7 +563,7 @@ export function ChatView({
               placeholder={`Type a message as ${currentUsername}...`}
               value={messageInput}
               onChange={(e) => setMessageInput(e.target.value)}
-              className="flex-1 bg-transparent text-xs text-white placeholder:text-slate-400 focus:outline-none px-1"
+              className="min-w-0 flex-1 bg-transparent px-1 text-[12.5px] text-[var(--sf-ink)] placeholder:text-[var(--sf-quiet)] focus:outline-none"
             />
 
             <button
@@ -552,7 +572,7 @@ export function ChatView({
                 setShowEmojiPicker(!showEmojiPicker);
                 setShowPhotoPicker(false);
               }}
-              className="w-8 h-8 rounded-xl flex items-center justify-center text-amber-300 hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[var(--sf-quiet)] transition-colors hover:text-[var(--sf-ink)] cursor-pointer"
               aria-label="Add emoji"
               title="Insert emoji"
             >
@@ -562,7 +582,7 @@ export function ChatView({
             <button
               type="submit"
               disabled={sending}
-              className="w-10 h-10 rounded-full bg-gradient-to-tr from-indigo-600 via-purple-500 to-cyan-400 flex items-center justify-center text-white shadow-[0_0_14px_rgba(139,92,246,0.6)] hover:brightness-110 transition-all cursor-pointer shrink-0"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--sf-accent)] text-[var(--sf-on-accent)] transition-colors hover:bg-[var(--sf-accent-2)] cursor-pointer disabled:opacity-50"
               aria-label="Send message"
             >
               <Send className="w-4 h-4" />
@@ -578,7 +598,7 @@ export function ChatView({
           onClick={() => setLightboxImage(null)}
           className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4"
         >
-          <div className="relative max-w-lg w-full rounded-3xl overflow-hidden border border-cyan-400/40 bg-[#080C21] p-2">
+          <div className="relative max-w-lg w-full rounded-3xl overflow-hidden border border-cyan-400/40 bg-[var(--sf-shell)] p-2">
             <img
               src={lightboxImage}
               alt="Stadium Full View"

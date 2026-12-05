@@ -154,7 +154,7 @@ function EventLine({ e, f }: { e: FixtureEvent; f: Fixture }) {
 
 function FormGameRow({ g }: { g: FormGame }) {
   return (
-    <li className="flex items-center justify-between gap-2 rounded-xl bg-[#0D142E]/80 px-3 py-2 text-[12px]">
+    <li className="flex items-center justify-between gap-2 rounded-xl bg-[var(--sf-panel)]/80 px-3 py-2 text-[12px]">
       <span className="w-[56px] shrink-0 text-slate-400 tabular-nums">{plainDayMonth(g.date)}</span>
       <span className="min-w-0 flex-1 truncate text-slate-200">
         {g.atHome ? "vs" : "@"} {g.opponent}
@@ -463,7 +463,7 @@ export function MatchAnalysisView({
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => track("sportybet_event_opened", f.sportyId ?? f.id)}
-          className="flex items-center justify-center gap-1.5 rounded-xl border border-white/12 bg-[#0C1633] py-2.5 text-[11.5px] font-bold text-slate-200 cursor-pointer hover:border-cyan-300/40"
+          className="flex items-center justify-center gap-1.5 rounded-xl border border-white/12 bg-[var(--sf-panel)] py-2.5 text-[11.5px] font-bold text-slate-200 cursor-pointer hover:border-cyan-300/40"
         >
           <ExternalLink className="h-3.5 w-3.5" />
           View in SportyBet
@@ -495,7 +495,7 @@ export function MatchAnalysisView({
 
       {watch.open && (
         <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 p-3 backdrop-blur-sm sm:items-center">
-          <div className="w-full max-w-md space-y-3 rounded-3xl border border-rose-400/30 bg-[#0B1230] p-4">
+          <div className="w-full max-w-md space-y-3 rounded-3xl border border-rose-400/30 bg-[var(--sf-panel)] p-4">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-2">
                 <Tv className="h-4 w-4 text-rose-400" />
@@ -522,7 +522,7 @@ export function MatchAnalysisView({
                 className={`rounded-2xl border p-3 ${
                   watch.sportybet.hasLiveFeed
                     ? "border-emerald-400/35 bg-emerald-500/10"
-                    : "border-white/10 bg-[#060B22]"
+                    : "border-white/10 bg-[var(--sf-shell)]"
                 }`}
               >
                 <div className="flex items-start gap-2">
@@ -566,7 +566,7 @@ export function MatchAnalysisView({
                       type="button"
                       onClick={() => setWatch((w) => ({ ...w, playing: st.url }))}
                       className={`rounded-full px-2.5 py-1 text-[10px] font-bold cursor-pointer ${
-                        watch.playing === st.url ? "bg-cyan-400 text-[#04121F]" : "border border-white/10 bg-[#141C3E] text-slate-300"
+                        watch.playing === st.url ? "bg-cyan-400 text-[var(--sf-shell)]" : "border border-white/10 bg-[var(--sf-raise)] text-slate-300"
                       }`}
                     >
                       {st.label}
@@ -577,7 +577,7 @@ export function MatchAnalysisView({
             )}
 
             {!watch.loading && watch.match && (
-              <div className="rounded-2xl border border-white/10 bg-[#060B22] px-3 py-2">
+              <div className="rounded-2xl border border-white/10 bg-[var(--sf-shell)] px-3 py-2">
                 <p className="text-[12px] font-bold text-white">
                   {watch.match.homeTeam} vs {watch.match.awayTeam}
                 </p>
@@ -598,7 +598,7 @@ export function MatchAnalysisView({
                     href={o.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#141C3E] px-3 py-2.5 text-[10.5px] font-semibold text-cyan-200"
+                    className="flex items-center justify-between gap-2 rounded-lg border border-[var(--sf-line)] bg-[var(--sf-field)] px-3 py-2.5 text-[11px] font-medium text-[var(--sf-body)]"
                   >
                     <span className="leading-snug">{o.label}</span>
                     <ExternalLink className="h-3 w-3 shrink-0" />
@@ -613,7 +613,7 @@ export function MatchAnalysisView({
       )}
 
       {/* Tabs */}
-      <div role="tablist" aria-label="Match sections" className="grid grid-cols-3 gap-2 rounded-2xl border border-blue-400/20 bg-[#0D142E] p-1.5">
+      <div role="tablist" aria-label="Match sections" className="grid grid-cols-3 gap-1 rounded-lg border border-[var(--sf-line)] bg-[var(--sf-field)] p-1">
         {(["analysis", "stats", "odds"] as const).map((tab) => {
           const isActive = activeTab === tab;
           return (
@@ -623,10 +623,10 @@ export function MatchAnalysisView({
               role="tab"
               aria-selected={isActive}
               onClick={() => setActiveTab(tab)}
-              className={`h-11 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              className={`h-9 rounded-md text-[12px] font-medium transition-colors cursor-pointer ${
                 isActive
-                  ? "bg-gradient-to-r from-cyan-500 via-blue-500 to-indigo-600 text-white shadow-[0_4px_14px_rgba(59,130,246,0.45)]"
-                  : "text-slate-300 hover:text-white"
+                  ? "bg-[var(--sf-raise)] text-[var(--sf-ink)] ring-1 ring-inset ring-[var(--sf-line2)]"
+                  : "text-[var(--sf-muted)] hover:text-[var(--sf-ink)]"
               }`}
             >
               {tab === "analysis" ? "Analysis" : tab === "stats" ? "Stats" : "Odds"}
@@ -655,22 +655,22 @@ export function MatchAnalysisView({
               <div className="flex items-center justify-between gap-4">
                 <div className="relative flex h-28 w-28 shrink-0 items-center justify-center">
                   <svg className="h-28 w-28 -rotate-90" viewBox="0 0 100 100" role="img" aria-label={`${f.home.short} ${fc.home}%, draw ${fc.draw}%, ${f.away.short} ${fc.away}%`}>
-                    <circle cx="50" cy="50" r={radius} stroke="#1E293B" strokeWidth="10" fill="transparent" />
-                    <circle cx="50" cy="50" r={radius} stroke="#22D3EE" strokeWidth="10" strokeDasharray={`${homeArc} ${circumference}`} strokeDashoffset={0} fill="transparent" />
-                    <circle cx="50" cy="50" r={radius} stroke="#818CF8" strokeWidth="10" strokeDasharray={`${drawArc} ${circumference}`} strokeDashoffset={-homeArc} fill="transparent" />
-                    <circle cx="50" cy="50" r={radius} stroke="#C084FC" strokeWidth="10" strokeDasharray={`${awayArc} ${circumference}`} strokeDashoffset={-(homeArc + drawArc)} fill="transparent" />
+                    <circle cx="50" cy="50" r={radius} stroke="var(--sf-raise)" strokeWidth="10" fill="transparent" />
+                    <circle cx="50" cy="50" r={radius} stroke="var(--sf-accent)" strokeWidth="10" strokeDasharray={`${homeArc} ${circumference}`} strokeDashoffset={0} fill="transparent" />
+                    <circle cx="50" cy="50" r={radius} stroke="var(--sf-line2)" strokeWidth="10" strokeDasharray={`${drawArc} ${circumference}`} strokeDashoffset={-homeArc} fill="transparent" />
+                    <circle cx="50" cy="50" r={radius} stroke="var(--sf-muted)" strokeWidth="10" strokeDasharray={`${awayArc} ${circumference}`} strokeDashoffset={-(homeArc + drawArc)} fill="transparent" />
                   </svg>
                   <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
                     <span className="text-xl font-extrabold leading-none text-white">{lead?.pct}%</span>
-                    <span className="mt-1 text-[10px] font-semibold text-cyan-300">{lead?.label}</span>
+                    <span className="mt-1 font-mono text-[9px] uppercase tracking-[0.1em] text-[var(--sf-quiet)]">{lead?.label}</span>
                   </div>
                 </div>
                 <div className="flex-1 space-y-2.5">
                   {(
                     [
-                      ["bg-cyan-400 shadow-[0_0_8px_#22d3ee]", `${f.home.short} win`, fc.home],
-                      ["bg-indigo-400", "Draw", fc.draw],
-                      ["bg-purple-400", `${f.away.short} win`, fc.away],
+                      ["bg-[var(--sf-accent)]", `${f.home.short} win`, fc.home],
+                      ["bg-[var(--sf-line2)]", "Draw", fc.draw],
+                      ["bg-[var(--sf-muted)]", `${f.away.short} win`, fc.away],
                     ] as const
                   ).map(([dot, label, pct]) => (
                     <div key={label} className="flex items-center justify-between gap-2 text-xs">
@@ -684,15 +684,15 @@ export function MatchAnalysisView({
                 </div>
               </div>
               <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-                <div className="rounded-2xl border border-cyan-400/20 bg-[#0D142E] p-2.5">
-                  <div className="text-base font-extrabold text-cyan-300">{fc.scoreline ?? "–"}</div>
-                  <div className="text-[10px] text-slate-400">Likely score</div>
+                <div className="rounded-lg border border-[var(--sf-line)] bg-[var(--sf-field)] p-2.5">
+                  <div className="text-[15px] font-semibold text-[var(--sf-ink)] tabular-nums">{fc.scoreline ?? "–"}</div>
+                  <div className="font-mono text-[9px] uppercase tracking-[0.12em] text-[var(--sf-quiet)]">Likely score</div>
                 </div>
-                <div className="rounded-2xl border border-cyan-400/20 bg-[#0D142E] p-2.5">
+                <div className="rounded-2xl border border-cyan-400/20 bg-[var(--sf-panel)] p-2.5">
                   <div className="text-base font-extrabold text-cyan-300">{fc.over25 !== null ? `${fc.over25}%` : "–"}</div>
                   <div className="text-[10px] text-slate-400">Over 2.5</div>
                 </div>
-                <div className="rounded-2xl border border-purple-400/20 bg-[#0D142E] p-2.5">
+                <div className="rounded-2xl border border-purple-400/20 bg-[var(--sf-panel)] p-2.5">
                   <div className="text-base font-extrabold text-purple-300">{fc.bttsYes !== null ? `${fc.bttsYes}%` : "–"}</div>
                   <div className="text-[10px] text-slate-400">Both score</div>
                 </div>
@@ -785,7 +785,7 @@ export function MatchAnalysisView({
                       className={`min-h-[56px] rounded-xl border px-2 py-2.5 text-center transition-all cursor-pointer ${
                         selectedOutcome === opt.id
                           ? "border-cyan-400 bg-cyan-500/20 text-white shadow-[0_0_12px_rgba(34,211,238,0.25)]"
-                          : "border-white/10 bg-[#0F1734] text-slate-300 hover:text-white"
+                          : "border-white/10 bg-[var(--sf-panel)] text-slate-300 hover:text-white"
                       }`}
                     >
                       <div className="text-sm font-extrabold">{opt.prob}</div>
@@ -897,7 +897,7 @@ export function MatchAnalysisView({
               </div>
               <ul className="space-y-2">
                 {detail.h2h.meetings.map((m, i) => (
-                  <li key={i} className="flex items-center justify-between gap-2 rounded-xl bg-[#0D142E]/80 px-3 py-2 text-xs">
+                  <li key={i} className="flex items-center justify-between gap-2 rounded-xl bg-[var(--sf-panel)]/80 px-3 py-2 text-xs">
                     <span className="w-[84px] shrink-0 text-slate-400 tabular-nums">{plainDate(m.date)}</span>
                     <span className="min-w-0 flex-1 truncate text-center text-slate-200">
                       {m.home} <span className="font-bold text-white">{m.score}</span> {m.away}
@@ -986,7 +986,7 @@ export function MatchAnalysisView({
                 <Users className="h-4 w-4 text-cyan-400" />
                 Line-ups
               </h2>
-              <div className="mb-3 grid grid-cols-2 gap-1.5 rounded-xl bg-[#0D142E] p-1">
+              <div className="mb-3 grid grid-cols-2 gap-1.5 rounded-xl bg-[var(--sf-panel)] p-1">
                 {(["home", "away"] as const).map((side) => (
                   <button
                     key={side}
@@ -1009,7 +1009,7 @@ export function MatchAnalysisView({
                   <div className="space-y-3">
                     <ul className="grid grid-cols-1 gap-1.5">
                       {lu.starters.map((p, i) => (
-                        <li key={`${p.name}-${i}`} className="flex items-center gap-2.5 rounded-xl bg-[#0D142E]/80 px-3 py-1.5 text-xs">
+                        <li key={`${p.name}-${i}`} className="flex items-center gap-2.5 rounded-xl bg-[var(--sf-panel)]/80 px-3 py-1.5 text-xs">
                           <span className="w-6 text-right font-bold tabular-nums text-cyan-300">{p.number ?? ""}</span>
                           <span className="min-w-0 flex-1 truncate font-semibold text-white">{p.name}</span>
                           <span className="text-[10.5px] text-slate-400">{p.position ?? ""}</span>
@@ -1072,7 +1072,7 @@ export function MatchAnalysisView({
                       <div
                         key={label}
                         className={`rounded-2xl border p-3.5 text-center ${
-                          fav ? "border-cyan-400/40 bg-cyan-500/15 text-cyan-200" : "border-blue-400/20 bg-[#101836] text-slate-300"
+                          fav ? "border-cyan-400/40 bg-cyan-500/15 text-cyan-200" : "border-blue-400/20 bg-[var(--sf-panel)] text-slate-300"
                         }`}
                       >
                         <div className="text-[11px] font-semibold">{label}</div>
@@ -1091,7 +1091,7 @@ export function MatchAnalysisView({
                       ["Not both score", f.prices.bttsNo],
                     ] as const
                   ).map(([label, odds]) => (
-                    <div key={label} className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#0D142E] p-3">
+                    <div key={label} className="flex items-center justify-between rounded-2xl border border-white/10 bg-[var(--sf-panel)] p-3">
                       <span className="text-xs text-slate-300">{label}</span>
                       <span className="text-sm font-extrabold text-cyan-300">{odds ? formatOdds(odds) : "–"}</span>
                     </div>
@@ -1139,7 +1139,7 @@ export function MatchAnalysisView({
                         className={`min-h-[52px] rounded-xl border px-2 py-2 text-left transition-all cursor-pointer ${
                           selected
                             ? "border-cyan-400/70 bg-gradient-to-b from-cyan-500/40 to-blue-600/30 shadow-[0_0_12px_rgba(34,211,238,0.3)]"
-                            : "border-white/10 bg-[#101836] hover:border-cyan-400/40"
+                            : "border-white/10 bg-[var(--sf-panel)] hover:border-cyan-400/40"
                         }`}
                       >
                         <div className={`truncate text-[10px] font-bold ${selected ? "text-white" : "text-slate-300"}`}>{def.label}</div>

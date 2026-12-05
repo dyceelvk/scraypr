@@ -19,7 +19,7 @@ export default async function AdminPage() {
   const allowed = await isAdmin().catch(() => false);
   if (!allowed) {
     return (
-      <main className="flex min-h-[100dvh] items-center justify-center bg-[#050816] px-6 text-center text-slate-300">
+      <main className="flex min-h-[100dvh] items-center justify-center bg-[var(--sf-shell)] px-6 text-center text-slate-300">
         <div>
           <h1 className="text-lg font-extrabold text-white">Not found</h1>
           <p className="mt-2 text-sm">This page does not exist.</p>

@@ -21,7 +21,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#060919",
+  themeColor: "var(--sf-shell)",
   width: "device-width",
   initialScale: 1,
   // Let the on-screen keyboard resize the layout viewport instead of sliding a
@@ -32,8 +32,17 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="dark">
-      <body className="min-h-screen bg-[#050816] text-slate-100 antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+    <html lang="en" className="dark" data-theme="dark" suppressHydrationWarning>
+      <head>
+        {/* The theme is applied before the first paint, so a device set to light
+            never sees a flash of the dark shell — or the other way round. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var s=localStorage.getItem("scraypr.theme.v1");var t=(s==="light"||s==="dark")?s:(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");document.documentElement.dataset.theme=t;document.documentElement.classList.toggle("dark",t==="dark");}catch(e){}})();`,
+          }}
+        />
+      </head>
+      <body className="min-h-screen bg-[var(--sf-shell)] text-[var(--sf-ink)] antialiased">
         {children}
       </body>
     </html>

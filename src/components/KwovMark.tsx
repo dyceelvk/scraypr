@@ -3,70 +3,100 @@
 import { useEffect, useState } from "react";
 
 /**
- * The Kwov mark.
+ * The Kwovit mark.
  *
- * A K cut across a meridian: the two things Kwov does — it opens the web (the
- * globe) and it is a letter you can read at 16px. Drawn as SVG so it is sharp on
- * every screen and never depends on an image request.
+ * This is the K + V + I tile from Kwovit's own brand file (the same geometry the
+ * kwovit app draws in its splash: a 68×68 rounded tile, the K stem in bone, the
+ * V arms in the amber gradient, and the small join stroke that closes the V).
+ * It is not redrawn or reinterpreted here — only scaled, and optionally animated
+ * with the splash's own draw-on / pulse / blink timings.
  */
-export function KwovMark({
-  size = 32,
-  tone = "brand",
+const BRAND_STEM = "#F4F4F5";
+const BRAND_EDGE = "#27272A";
+const BRAND_TILE = "#18181B";
+
+export function KwovitTile({
+  size = 34,
+  animate = false,
+  className = "",
 }: {
   size?: number;
-  /** "brand" = gradient strokes, "mono" = single colour (used on busy artwork). */
-  tone?: "brand" | "mono";
+  /** Draw the arms on, then breathe — the splash timing, at any size. */
+  animate?: boolean;
+  className?: string;
 }) {
-  const stroke = tone === "mono" ? "currentColor" : "url(#kwovMarkGrad)";
+  const uid = animate ? "kwovit-grad-animated" : "kwovit-grad-static";
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 48 48"
+      viewBox="0 0 68 68"
       role="img"
       aria-label="Kwov"
-      className="shrink-0"
+      className={`shrink-0 ${className}`}
     >
       <defs>
-        <linearGradient id="kwovMarkGrad" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#22D3EE" />
-          <stop offset="52%" stopColor="#3B82F6" />
-          <stop offset="100%" stopColor="#8B5CF6" />
+        <linearGradient id={`${uid}-arms`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#F97316" />
+          <stop offset="100%" stopColor="#D97706" />
+        </linearGradient>
+        <linearGradient id={`${uid}-glow`} x1="0%" y1="100%" x2="100%" y2="0%">
+          <stop offset="0%" stopColor="#EA580C" stopOpacity="0.22" />
+          <stop offset="100%" stopColor="#FBBF24" stopOpacity="0.08" />
         </linearGradient>
       </defs>
-      <rect x="2.6" y="2.6" width="42.8" height="42.8" rx="13" fill="#06122B" stroke={stroke} strokeWidth="2" />
-      {/* the meridian */}
-      <circle cx="24" cy="24" r="12.6" fill="none" stroke={stroke} strokeWidth="1.6" opacity="0.5" />
-      <path d="M11.7 24h11.1" stroke={stroke} strokeWidth="1.2" opacity="0.4" />
-      <path d="M25.4 24h11" stroke={stroke} strokeWidth="1.2" opacity="0.4" />
-      {/* the K */}
-      <path d="M18.6 15v18" stroke="#E6F1FF" strokeWidth="2.8" strokeLinecap="round" />
-      <path
-        d="M31.4 15 22.6 24l8.8 9"
-        fill="none"
-        stroke={stroke}
-        strokeWidth="2.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+
+      <g className={animate ? "kwovit-tile" : undefined}>
+        <rect x="0" y="0" width="68" height="68" rx="16" fill={BRAND_TILE} stroke={BRAND_EDGE} strokeWidth="1.5" />
+        <rect x="1.5" y="1.5" width="65" height="65" rx="14.5" fill={`url(#${uid}-glow)`} />
+        <rect
+          x="17.5"
+          y="19"
+          width="6.5"
+          height="30"
+          rx="3.25"
+          fill={BRAND_STEM}
+          className={animate ? "kwovit-stem" : undefined}
+        />
+        <path
+          d="M 47 19.5 L 28.5 34"
+          fill="none"
+          stroke={`url(#${uid}-arms)`}
+          strokeWidth="6.5"
+          strokeLinecap="round"
+          className={animate ? "kwovit-arms" : undefined}
+        />
+        <path
+          d="M 28.5 34 L 38.5 48.5 L 47 37.5"
+          fill="none"
+          stroke={`url(#${uid}-arms)`}
+          strokeWidth="6.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={animate ? "kwovit-arms" : undefined}
+        />
+        <path d="M 38.5 48.5 L 40.5 45.8" fill="none" stroke={BRAND_TILE} strokeWidth="2.2" strokeLinecap="round" />
+      </g>
     </svg>
   );
 }
 
+/** Kept as the old name so every existing call site gets the real mark. */
+export function KwovMark({ size = 32 }: { size?: number; tone?: "brand" | "mono" }) {
+  return <KwovitTile size={size} />;
+}
+
 /**
- * Kwov's entry sequence. Every time Kwov is opened this plays — the mark draws
- * itself, the word lands, then the browser fades in underneath. It is short
- * enough (under two seconds) that it never feels like a toll gate, and a tap
- * anywhere skips it.
+ * Kwov's opening sequence — the splash from the kwovit app, played inside
+ * Scraypr: the tile draws itself, the wordmark settles, the cursor blinks.
+ * Short enough to feel like opening something; a tap skips it.
  */
 export function KwovEntry({ onDone }: { onDone: () => void }) {
   const [leaving, setLeaving] = useState(false);
-  // The parent re-renders while the feed loads, so the sequence is keyed to
-  // mount only: the timers below never restart, whatever the parent does.
   const [finished, setFinished] = useState(false);
 
   useEffect(() => {
-    const fade = setTimeout(() => setLeaving(true), 1300);
+    const fade = setTimeout(() => setLeaving(true), 1500);
     return () => clearTimeout(fade);
   }, []);
 
@@ -75,7 +105,7 @@ export function KwovEntry({ onDone }: { onDone: () => void }) {
     const end = setTimeout(() => {
       setFinished(true);
       onDone();
-    }, 450);
+    }, 420);
     return () => clearTimeout(end);
   }, [leaving, finished, onDone]);
 
@@ -90,40 +120,29 @@ export function KwovEntry({ onDone }: { onDone: () => void }) {
       className={`kwov-entry ${leaving ? "out" : ""}`}
     >
       <span className="kwov-entry-mark">
-        <svg width="78" height="78" viewBox="0 0 48 48" aria-hidden="true">
-          <defs>
-            <linearGradient id="kwovEntryGrad" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#22D3EE" />
-              <stop offset="52%" stopColor="#3B82F6" />
-              <stop offset="100%" stopColor="#8B5CF6" />
-            </linearGradient>
-          </defs>
-          <rect
-            className="kwov-draw-box"
-            x="2.6"
-            y="2.6"
-            width="42.8"
-            height="42.8"
-            rx="13"
-            fill="none"
-            stroke="url(#kwovEntryGrad)"
-            strokeWidth="2"
-          />
-          <circle className="kwov-draw-globe" cx="24" cy="24" r="12.6" fill="none" stroke="url(#kwovEntryGrad)" strokeWidth="1.6" />
-          <path className="kwov-draw-stem" d="M18.6 15v18" stroke="#E6F1FF" strokeWidth="2.8" strokeLinecap="round" />
-          <path
-            className="kwov-draw-k"
-            d="M31.4 15 22.6 24l8.8 9"
-            fill="none"
-            stroke="url(#kwovEntryGrad)"
-            strokeWidth="2.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+        <KwovitTile size={76} animate />
       </span>
-      <span className="kwov-entry-word">Kwov</span>
+      <span className="kwov-entry-word">
+        kwov<span className="kwovit-cursor" aria-hidden="true" />
+      </span>
       <span className="kwov-entry-line">the web, without leaving Scraypr</span>
     </button>
+  );
+}
+
+/**
+ * The inline version of that same animation — what Kwov shows while it is
+ * fetching the day's stories. Same mark, same wordmark, same blinking cursor;
+ * it never takes over the screen.
+ */
+export function KwovitLoading({ label = "Opening Kwov…" }: { label?: string }) {
+  return (
+    <div className="kwovit-load" role="status" aria-live="polite">
+      <KwovitTile size={38} animate />
+      <span className="kwovit-load-word">
+        kwov<span className="kwovit-cursor" aria-hidden="true" />
+      </span>
+      <span className="kwovit-load-text">{label}</span>
+    </div>
   );
 }

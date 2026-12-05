@@ -25,6 +25,9 @@ import { bookableLeg, topOutcome } from "@/lib/football/slip";
 import { pushNotices, useNotices, markAllNoticesRead, clearNotices } from "@/lib/use-notifications";
 import { rememberMatches } from "@/lib/saved-snapshots";
 import { PICK_STAKE_POINTS } from "@/lib/predictions";
+
+/** Screens that render their own scrolling region — the shell must not scroll them. */
+const SCREENS_THAT_SCROLL_THEMSELVES = new Set(["chat", "messages", "explore", "admin"]);
 import { track, useTracking } from "@/lib/use-tracking";
 import {
   ScreenId,
@@ -280,6 +283,28 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
     }
   });
   useEffect(() => subscribeFixtures((incoming) => onFixtureNotices(incoming)), [subscribeFixtures]);
+
+  // Picks that outlived their fixture are swept out as soon as the board lands.
+  const prunedOnce = useRef<string>("");
+  useEffect(() => {
+    if (!liveFixtures.length) return;
+    const stamp = `${liveFixtures.length}:${liveFixtures[0]?.id ?? ""}`;
+    if (prunedOnce.current === stamp) return;
+    prunedOnce.current = stamp;
+    const known = new Set<string>();
+    for (const f of liveFixtures) {
+      known.add(f.id);
+      if (f.sportyId) known.add(f.sportyId);
+    }
+    const dropped = bookingSlip.pruneUnknown(known);
+    if (dropped > 0) {
+      showToast(
+        dropped === 1
+          ? "One pick was no longer on the board, so it came off your slip."
+          : `${dropped} picks were no longer on the board, so they came off your slip.`
+      );
+    }
+  }, [liveFixtures, bookingSlip, showToast]);
 
   // Keep the last-seen copy of every saved match on this device, so a saved match
   // still opens after it leaves the board.
@@ -583,7 +608,7 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
 
 
   return (
-    <div className="h-[100dvh] w-full bg-[#03071A] text-slate-100 flex flex-col overflow-hidden">
+    <div className="h-[100dvh] w-full bg-[var(--sf-shell)] text-slate-100 flex flex-col overflow-hidden">
       {/* Top Quick Screen Switcher Bar for easy inspection across all 11 screens */}
       <TopBar {...shellProps} />
 
@@ -595,12 +620,12 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
         <main className="flex-1 min-h-0 w-full grid grid-cols-1 lg:grid-cols-8 gap-4 px-0 sm:px-4 py-0 sm:py-4 items-stretch overflow-y-auto lg:overflow-hidden">
 
         {/* CENTER COLUMN: Primary Mobile-First Scraypr Application Frame */}
-        <section className="lg:col-span-5 w-full max-w-[440px] lg:max-w-none mx-auto lg:rounded-2xl lg:border lg:border-white/6 lg:shadow-none lg:h-auto lg:max-h-none relative h-full min-h-0 max-h-[100dvh] sm:max-h-[790px] sm:h-[790px] sm:rounded-[38px] bg-[#050A1C] sm:border-[3px] sm:border-[#1B2547] sm:shadow-[0_24px_80px_rgba(14,165,233,0.22)] overflow-hidden flex flex-col">
+        <section className="lg:col-span-5 w-full max-w-[440px] lg:max-w-none mx-auto lg:rounded-2xl lg:border lg:border-white/6 lg:shadow-none lg:h-auto lg:max-h-none relative h-full min-h-0 max-h-[100dvh] sm:max-h-[790px] sm:h-[790px] sm:rounded-[38px] bg-[var(--sf-shell)] sm:border-[3px] sm:border-[var(--sf-raise)] sm:shadow-[0_24px_80px_rgba(14,165,233,0.22)] overflow-hidden flex flex-col">
           {/* iOS "Add to Home Screen" guidance — iOS has no install prompt, so we
               show the documented gesture instead of pretending to download. */}
           {showIosInstall && (
             <div className="absolute inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end justify-center p-3">
-              <div className="w-full max-w-sm rounded-3xl bg-[#0B1230] border border-cyan-400/30 p-4 space-y-2">
+              <div className="w-full max-w-sm rounded-3xl bg-[var(--sf-panel)] border border-cyan-400/30 p-4 space-y-2">
                 <h3 className="text-sm font-extrabold text-white">Install Scraypr on iPhone</h3>
                 <ol className="text-[11px] text-slate-300 space-y-1 list-decimal list-inside">
                   <li>Tap the Share button in Safari (the square with an arrow).</li>
@@ -624,7 +649,7 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
               {pointToasts.map((t) => (
                 <div
                   key={t.id}
-                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[#12213F]/95 border border-amber-300/50 shadow-[0_6px_18px_rgba(0,0,0,0.5)] text-[12px] font-bold text-amber-200"
+                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-[var(--sf-panel)]/95 border border-amber-300/50 shadow-[0_6px_18px_rgba(0,0,0,0.5)] text-[12px] font-bold text-amber-200"
                 >
                   <Coins className="w-3.5 h-3.5 text-amber-300" />
                   +{t.points} pts
@@ -636,7 +661,7 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
 
           {/* Toast Feedback Banner */}
           {toastMessage && (
-            <div className="fixed sm:absolute top-14 left-4 right-4 z-50 px-4 py-2.5 rounded-2xl bg-[#0F1838]/95 border border-cyan-400/50 shadow-[0_8px_24px_rgba(34,211,238,0.3)] flex items-center gap-2 text-xs font-semibold text-cyan-200">
+            <div className="fixed sm:absolute top-14 left-4 right-4 z-50 px-4 py-2.5 rounded-2xl bg-[var(--sf-panel)]/95 border border-cyan-400/50 shadow-[0_8px_24px_rgba(34,211,238,0.3)] flex items-center gap-2 text-xs font-semibold text-cyan-200">
               <CheckCircle2 className="w-4 h-4 text-cyan-400 shrink-0" />
               <span>{toastMessage}</span>
             </div>
@@ -644,7 +669,17 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
 
           {/* ONE scroll region. The header/nav are flex siblings outside it, so the
               footer can never drift below the fold or be clipped by overflow. */}
-          <div data-scraypr-scroll className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+          <div
+            data-scraypr-scroll
+            className={
+              /* Full-height screens (chat, direct messages, Kwov, admin) own their
+                 own scroll area. Wrapping them in a second scroller made touch
+                 gestures fight each other and pushed the composer off the screen. */
+              SCREENS_THAT_SCROLL_THEMSELVES.has(activeScreen)
+                ? "flex min-h-0 flex-1 flex-col overflow-hidden"
+                : "min-h-0 flex-1 overflow-y-auto overscroll-contain"
+            }
+          >
           {/* GATE: while the session is being checked, show a quiet loader rather
               than flashing the welcome screen at an already signed-in user. */}
           {authState === "checking" && (
@@ -756,7 +791,7 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
           {/* SCREEN M: KWOV — the company browser, running inside Scraypr.
               Explore (news, videos, pictures, clubs) stays reachable from Account. */}
           {authState === "signed_in" && activeScreen === "explore" && (
-            <div className="h-full min-h-0">
+            <div className="flex min-h-0 flex-1 flex-col">
               <KwovView onExit={() => setActiveScreen("fixtures")} />
             </div>
           )}
@@ -764,7 +799,7 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
           {/* SCREEN N: DIRECT CHAT — opened from the community list; the bottom
               tabs step aside so the composer owns the bottom edge. */}
           {authState === "signed_in" && activeScreen === "messages" && (
-            <div className="h-full min-h-0">
+            <div className="flex min-h-0 flex-1 flex-col">
               <DirectChatView
                 myCode={userProfileCode}
                 myName={user.username || user.fullName || "Scraypr User"}
@@ -780,15 +815,15 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
               the composer sits on the bottom edge, and the back key in the header
               returns to Scraypr. The AI room lives in the header as one action. */}
           {authState === "signed_in" && activeScreen === "chat" && (
-            <div className="flex flex-col h-full min-h-0">
-              <div className="flex-1 min-h-0">
+            <div className="flex min-h-0 flex-1 flex-col">
+              <div className="flex min-h-0 flex-1 flex-col">
                 {chatMode === "ai" ? (
                   <AIChatView
                     onBack={() => setChatMode("community")}
                     initialQuota={aiQuota}
                   />
                 ) : (
-                  <div className="h-full min-h-0 flex flex-col">
+                  <div className="flex min-h-0 flex-1 flex-col">
                     <ChatView
                       conversations={conversations}
                       messages={messages}
@@ -825,14 +860,14 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
                       aria-pressed={on}
                       className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl text-[12px] font-bold cursor-pointer transition-all border ${
                         on
-                          ? "bg-[linear-gradient(135deg,#0EA5E9_0%,#2563EB_55%,#3B2FD1_100%)] border-[#7DD3FC]/60 text-white shadow-[0_4px_16px_rgba(37,99,235,0.45)]"
-                          : "bg-[#0C1633] border-[#22305A] text-slate-300"
+                          ? "bg-[var(--sf-raise)] border-[var(--sf-line2)] text-[var(--sf-ink)]"
+                          : "bg-transparent border-transparent text-[var(--sf-muted)] hover:text-[var(--sf-ink)]"
                       }`}
                     >
                       <Icon className="w-3.5 h-3.5" />
                       {tab.label}
                       {tab.id === "slip" && bookingSlip.legs.length > 0 && (
-                        <span className="ml-0.5 px-1.5 rounded-full bg-[#EF4444] text-white text-[9px] font-extrabold">
+                        <span className="ml-0.5 px-1.5 rounded-full bg-[var(--sf-accent)] font-mono text-[9px] font-semibold text-[var(--sf-on-accent)]">
                           {bookingSlip.legs.length}
                         </span>
                       )}
@@ -933,7 +968,7 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
               {predictions.slice(0, 3).map((p) => (
                 <div
                   key={p.id}
-                  className="p-3 rounded-2xl bg-[#0B122C] border border-white/10 space-y-1 text-xs"
+                  className="p-3 rounded-2xl bg-[var(--sf-panel)] border border-white/10 space-y-1 text-xs"
                 >
                   <div className="flex items-center justify-between text-[10px] text-cyan-300 font-semibold">
                     <span>{p.leagueName}</span>
@@ -984,7 +1019,7 @@ function ScrayprAppInner({ initialScreen }: { initialScreen?: ScreenId }) {
             <button
               type="button"
               onClick={() => setActiveScreen("chat")}
-              className="w-full py-2.5 rounded-xl bg-[#151F44] hover:bg-[#1C2959] border border-cyan-400/30 text-xs font-bold text-cyan-300 cursor-pointer"
+              className="w-full py-2.5 rounded-xl bg-[var(--sf-raise)] hover:bg-[var(--sf-line)] border border-cyan-400/30 text-xs font-bold text-cyan-300 cursor-pointer"
             >
               Open Predictor Chat →
             </button>

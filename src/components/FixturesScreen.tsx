@@ -60,9 +60,9 @@ const DAY_TABS: { id: DayTab | "tables"; label: string; icon: typeof Calendar }[
   { id: "tables", label: "Tables", icon: Table2 },
 ];
 
-const PILL_IDLE = "border-white/[0.08] bg-[#081228]/85 text-slate-100 hover:border-white/20";
-const PILL_ACTIVE =
-  "border-[#7DD3FC]/60 text-white bg-[linear-gradient(135deg,#0EA5E9_0%,#2563EB_55%,#3B2FD1_100%)] shadow-[0_6px_20px_rgba(37,99,235,0.5)]";
+const PILL_IDLE =
+  "border-[var(--sf-line)] bg-transparent text-[var(--sf-muted)] hover:border-[var(--sf-line2)] hover:text-[var(--sf-ink)]";
+const PILL_ACTIVE = "border-[var(--sf-line2)] bg-[var(--sf-raise)] text-[var(--sf-ink)]";
 const GROUP_CAP = 30;
 
 /* ------------------------------ Pure selection ------------------------------ */
@@ -267,35 +267,17 @@ export function FixturesScreen({
 
   return (
     <div className="flex flex-col pb-14">
-      {/* ── Hero: stadium behind the title and controls ───────────────────── */}
-      <div className="relative">
-        {!heroFailed && (
-          <div className="absolute inset-0 overflow-hidden">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={r2Src("/media/scraypr/art/stadium.jpg")}
-              alt=""
-              aria-hidden="true"
-              onError={() => setHeroFailed(true)}
-              className="h-full w-full object-cover"
-              style={{ objectPosition: "62% 42%" }}
-            />
-            <div className="absolute inset-0 bg-[linear-gradient(100deg,#050A1C_4%,rgba(5,10,28,0.95)_26%,rgba(5,10,28,0.62)_55%,rgba(5,10,28,0.12)_78%,rgba(5,10,28,0.45)_100%)]" />
-            <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-b from-transparent via-[#050A1C]/70 to-[#050A1C]" />
-          </div>
-        )}
-
-        <div className="relative px-4 pt-[26px]">
+      {/* ── Masthead: flat, one hairline, nothing behind it ────────────────── */}
+      <div className="border-b border-[var(--sf-line)] bg-[var(--sf-shell)]">
+        <div className="px-4 pb-1 pt-4">
           <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <span className="relative flex h-12 w-10 shrink-0 items-center justify-center">
-                <span className="absolute inset-x-1 top-0.5 h-2 rounded-full bg-amber-200/40 blur-[3px]" />
-                <Trophy className="h-10 w-10 text-amber-400 drop-shadow-[0_3px_10px_rgba(251,191,36,0.55)]" strokeWidth={1.7} />
-              </span>
-              <div>
-                <h1 className="text-[28px] font-extrabold leading-none tracking-tight text-white">Fixtures</h1>
-                <p className="mt-1.5 text-[12.5px] font-medium text-slate-300">Live matches. Big games.</p>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 font-mono text-[9.5px] uppercase tracking-[0.16em] text-[var(--sf-quiet)]">
+                <span>Matchday</span>
+                <span className="text-[var(--sf-line2)]">/</span>
+                <span className="text-[var(--sf-muted)]">{dayCounts.today} today</span>
               </div>
+              <h1 className="mt-1.5 text-[24px] font-semibold leading-none tracking-[-0.02em] text-[var(--sf-ink)]">Fixtures</h1>
             </div>
 
             {liveCount > 0 ? (
@@ -305,18 +287,18 @@ export function FixturesScreen({
                   onModeChange("matches");
                   onDayChange("live");
                 }}
-                className="mt-2.5 inline-flex h-[40px] shrink-0 items-center gap-2 rounded-[13px] border border-red-400/55 bg-[#2A0D14]/70 px-3 text-[14px] font-bold text-white cursor-pointer"
+                className="mt-0.5 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-[var(--sf-line2)] bg-[var(--sf-panel)] px-2.5 text-[11.5px] font-semibold text-[var(--sf-ink)] cursor-pointer"
                 aria-label={`${liveCount} live ${liveCount === 1 ? "match" : "matches"} — show them`}
               >
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-red-400" />
+                <span className="relative flex h-1.5 w-1.5">
+                  <span className="sf-live-dot absolute inline-flex h-full w-full animate-ping rounded-full opacity-60" />
+                  <span className="sf-live-dot relative inline-flex h-1.5 w-1.5 rounded-full" />
                 </span>
-                {liveCount} Live
+                {liveCount} live
               </button>
             ) : (
-              <span className="mt-2.5 inline-flex h-[40px] shrink-0 items-center gap-1.5 rounded-[13px] border border-cyan-400/55 bg-[#061426]/70 px-3 text-[14px] font-bold text-white">
-                <Calendar className="h-4 w-4 text-cyan-300" />
+              <span className="mt-0.5 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-[var(--sf-line)] px-2.5 text-[11.5px] font-semibold text-[var(--sf-muted)]">
+                <Calendar className="h-3.5 w-3.5" />
                 {dayCounts.today} today
               </span>
             )}
@@ -346,14 +328,14 @@ export function FixturesScreen({
                       onDayChange(tab.id);
                     }
                   }}
-                  className={`inline-flex h-[46px] shrink-0 items-center justify-center gap-1.5 rounded-[17px] border px-4 text-[14px] font-semibold cursor-pointer transition-colors ${
+                  className={`inline-flex h-[34px] shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 text-[12.5px] font-medium cursor-pointer transition-colors ${
                     active ? PILL_ACTIVE : PILL_IDLE
                   }`}
                 >
-                  <Icon className={`h-[17px] w-[17px] ${tab.id === "live" && n > 0 && !active ? "text-red-400" : active ? "text-white" : "text-slate-300"}`} />
+                  <Icon className={`h-[14px] w-[14px] ${tab.id === "live" && n > 0 && !active ? "sf-live-dot" : active ? "text-[var(--sf-ink)]" : "text-[var(--sf-quiet)]"}`} />
                   {tab.label}
                   {tab.id === "live" && n > 0 && (
-                    <span className="rounded-full bg-red-500 px-1.5 py-px text-[10.5px] font-extrabold leading-none text-white">{n}</span>
+                    <span className="sf-live-dot rounded-full px-1.5 py-px font-mono text-[9.5px] font-semibold leading-none text-[var(--sf-on-accent)]">{n}</span>
                   )}
                 </button>
               );
@@ -364,8 +346,8 @@ export function FixturesScreen({
             <>
 
               {/* search */}
-              <label className="mt-3 flex h-[46px] items-center gap-3 rounded-[17px] border border-white/[0.08] bg-[#081228]/85 px-4">
-                <Search className="h-[19px] w-[19px] shrink-0 text-slate-400" />
+              <label className="mt-3 flex h-[40px] items-center gap-2.5 rounded-lg border border-[var(--sf-line)] bg-[var(--sf-field)] px-3">
+                <Search className="h-[15px] w-[15px] shrink-0 text-[var(--sf-quiet)]" />
                 <input
                   type="text"
                   inputMode="search"
@@ -373,7 +355,7 @@ export function FixturesScreen({
                   aria-label="Search fixtures"
                   value={search}
                   onChange={(e) => onSearchChange(e.target.value)}
-                  className="w-full bg-transparent text-[14.5px] text-white placeholder:text-slate-400 focus:outline-none"
+                  className="w-full bg-transparent text-[13px] text-[var(--sf-ink)] placeholder:text-[var(--sf-quiet)] focus:outline-none"
                 />
                 {search && (
                   <button type="button" aria-label="Clear search" onClick={() => onSearchChange("")} className="shrink-0 cursor-pointer text-slate-400">
@@ -401,13 +383,13 @@ export function FixturesScreen({
                       type="button"
                       aria-pressed={active}
                       onClick={() => onLeagueFilterChange(c.id)}
-                      className={`inline-flex h-[44px] shrink-0 items-center gap-1.5 rounded-full border pl-3 pr-3.5 text-[12.5px] font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                      className={`inline-flex h-[32px] shrink-0 items-center gap-1.5 rounded-full border pl-3 pr-3 text-[11.5px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
                         active ? PILL_ACTIVE : PILL_IDLE
                       }`}
                     >
                       {c.icon}
                       {c.label}
-                      <span className="text-[11px] opacity-70 tabular-nums">{c.n}</span>
+                      <span className="font-mono text-[10px] opacity-60 tabular-nums">{c.n}</span>
                     </button>
                   );
                 })}
@@ -419,13 +401,13 @@ export function FixturesScreen({
                       type="button"
                       aria-pressed={active}
                       onClick={() => onLeagueFilterChange(active ? "top" : l.id)}
-                      className={`inline-flex h-[44px] shrink-0 items-center gap-1.5 rounded-full border pl-1.5 pr-3 text-[12.5px] font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                      className={`inline-flex h-[32px] shrink-0 items-center gap-1.5 rounded-full border pl-1 pr-2.5 text-[11.5px] font-medium whitespace-nowrap cursor-pointer transition-colors ${
                         active ? PILL_ACTIVE : PILL_IDLE
                       }`}
                     >
-                      <LeagueMark leagueId={l.id} size={24} />
+                      <LeagueMark leagueId={l.id} size={18} />
                       {l.short.length > 18 ? l.name : l.short}
-                      <span className="text-[11px] opacity-70 tabular-nums">{l.n}</span>
+                      <span className="font-mono text-[10px] opacity-60 tabular-nums">{l.n}</span>
                     </button>
                   );
                 })}
@@ -442,7 +424,7 @@ export function FixturesScreen({
         ) : (
           <>
             {/* live status line */}
-            <div className="flex items-center justify-between gap-2 text-[11.5px] text-slate-400">
+            <div className="flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.08em] text-[var(--sf-quiet)]">
               <span className="flex min-w-0 items-center gap-1.5" aria-live="polite">
                 {!online ? (
                   <>
@@ -457,8 +439,8 @@ export function FixturesScreen({
                 ) : (
                   <>
                     <span className="relative flex h-1.5 w-1.5 shrink-0">
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
-                      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--sf-ok)] opacity-60" />
+                      <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[var(--sf-ok)]" />
                     </span>
                     <span className="truncate">
                       Live · updated {agoText(lastUpdated, now)} · times in {zoneLabel(tz)}
@@ -506,7 +488,7 @@ export function FixturesScreen({
             )}
 
             {status === "error" && (
-              <div className="space-y-3 rounded-[22px] border border-white/[0.08] bg-[#081228]/85 p-6 text-center">
+              <div className="space-y-3 rounded-[22px] border border-white/[0.08] bg-[var(--sf-panel)]/85 p-6 text-center">
                 <p className="text-[13px] font-semibold text-white">Couldn&apos;t load fixtures</p>
                 <p className="text-[12px] text-slate-300">{errorMessage ?? "Check your connection and try again."}</p>
                 <button
@@ -520,7 +502,7 @@ export function FixturesScreen({
             )}
 
             {status === "ready" && visible.length === 0 && (
-              <div className="space-y-2.5 rounded-[22px] border border-white/[0.08] bg-[#081228]/85 p-6 text-center">
+              <div className="space-y-2.5 rounded-[22px] border border-white/[0.08] bg-[var(--sf-panel)]/85 p-6 text-center">
                 {day === "live" ? (
                   <>
                     <p className="text-[13.5px] font-semibold text-white">No live matches right now</p>
@@ -578,7 +560,7 @@ export function FixturesScreen({
                   {renderGroup(
                     `${day}:${g.league.id}`,
                     g.items,
-                    <h2 className="flex items-center gap-2 pt-1 text-[13px] font-extrabold uppercase tracking-wide text-[#38D6F5]">
+                    <h2 className="flex items-center gap-2 pt-1 font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-[var(--sf-ink)]">
                       <LeagueMark leagueId={g.league.id} size={22} />
                       <span className="min-w-0 truncate">{g.league.name}</span>
                       <span className="text-[11px] font-semibold text-slate-500">{g.items.length}</span>
@@ -594,7 +576,7 @@ export function FixturesScreen({
                   {renderGroup(
                     `week:${g.key}`,
                     g.items,
-                    <h2 className="pt-1 text-[13px] font-extrabold uppercase tracking-wide text-[#38D6F5]">
+                    <h2 className="pt-1 font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-[var(--sf-ink)]">
                       {g.label}
                       <span className="ml-2 text-[11px] font-semibold text-slate-500">{g.items.length}</span>
                     </h2>
