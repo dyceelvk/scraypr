@@ -1072,16 +1072,23 @@ export function SettingsView({
                 <p className="text-xs text-slate-300 leading-relaxed">
                   Your Ultimate Sports Prediction Companion covering Premier League, LaLiga, Serie A, Bundesliga, Ligue 1, and UEFA Champions League.
                 </p>
-                <div className="p-3 rounded-2xl bg-[var(--sf-panel)] border border-cyan-400/25 text-[11px] text-slate-300 space-y-1.5">
-                  <p className="font-bold text-cyan-300">
-                    Brand & Graphic Asset Audit Notice:
-                  </p>
-                  <p>
-                    • <strong>Logo & Favicon:</strong> Reconstructed as exact aspect-ratio SVG vectors (<code>/sportykit-logo.svg</code> & <code>src/app/icon.svg</code>) directly from the Sportykit reference design, as the initial starter template contained no pre-bundled raster files.
-                  </p>
-                  <p>
-                    • <strong>Club & League Badges:</strong> Rendered via custom multi-layer vector shields modeled on the reference screenshot; official licensed raster PNG crests can be dropped in if supplied.
-                  </p>
+                {/* Marquee facts, not an engineering changelog: what a person
+                    opening "About" actually wants to know. The build-audit notes
+                    that used to live here belonged in the repo, not on screen. */}
+                <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 p-3 rounded-2xl bg-[var(--sf-panel)] border border-[var(--sf-line)] text-[11.5px]">
+                  <dt className="text-slate-500">Version</dt>
+                  <dd className="text-slate-200 font-semibold">{APP_VERSION}</dd>
+                  <dt className="text-slate-500">Platform</dt>
+                  <dd className="text-slate-200">Web · Android</dd>
+                  <dt className="text-slate-500">Odds</dt>
+                  <dd className="text-slate-200">Live SportyBet markets</dd>
+                  <dt className="text-slate-500">Coverage</dt>
+                  <dd className="text-slate-200">EPL, LaLiga, Serie A, Bundesliga, Ligue 1, UCL</dd>
+                </dl>
+                <div className="flex items-center gap-3 text-[11.5px]">
+                  <a href="/terms" className="font-bold text-[var(--sf-accent)] underline">Terms</a>
+                  <a href="/terms#privacy" className="font-bold text-[var(--sf-accent)] underline">Privacy</a>
+                  <span className="text-slate-500">Free to use — no plan, no upgrade.</span>
                 </div>
               </>
             )}
