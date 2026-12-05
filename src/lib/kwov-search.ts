@@ -582,6 +582,15 @@ function strip(html: string) {
   return html
     .replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, (block) => block.slice(9, -3))
     .replace(/<[^>]*>/g, "")
+    // Bing and the news feeds ship entities inside snippets; left alone they
+    // print as "Aug 16, 2026&nbsp;; All Arsenal fixtures" in the result row.
+    .replace(/&nbsp;|&ensp;|&emsp;|&thinsp;|&#160;|&#xa0;/gi, " ")
+    .replace(/&mdash;|&#8212;|&#x2014;/gi, "—")
+    .replace(/&ndash;|&#8211;|&#x2013;/gi, "–")
+    .replace(/&hellip;|&#8230;|&#x2026;/gi, "…")
+    .replace(/&rsquo;|&lsquo;|&#8216;|&#8217;|&#x2018;|&#x2019;/gi, "'")
+    .replace(/&ldquo;|&rdquo;|&#8220;|&#8221;|&#x201c;|&#x201d;/gi, '"')
+    .replace(/&[a-z]+;/gi, " ")
     .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&apos;/g, "'")
     .replace(/&#x27;|&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
     .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
