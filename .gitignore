@@ -38,3 +38,9 @@ yarn-error.log*
 /screenshots
 /tmp
 upload-src.mjs
+
+# Android build output and Gradle caches — regenerated, never committed.
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
